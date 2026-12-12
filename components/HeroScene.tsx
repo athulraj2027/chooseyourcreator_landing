@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useIsDark } from "@/lib/theme";
 
 /** Decorative Three.js background: a rolling dot wave and floating 3D tiles. */
 export function HeroScene() {
   const host = useRef<HTMLDivElement>(null);
+  const dark = useIsDark();
 
   useEffect(() => {
     const el = host.current;
@@ -44,7 +46,7 @@ export function HeroScene() {
       }
       const waveGeometry = new THREE.BufferGeometry();
       waveGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
-      const waveMaterial = new THREE.PointsMaterial({ color: 0x111113, size: 0.05, transparent: true, opacity: 0.28 });
+      const waveMaterial = new THREE.PointsMaterial({ color: dark ? 0xf3f3f5 : 0x111113, size: 0.05, transparent: true, opacity: 0.28 });
       const wave = new THREE.Points(waveGeometry, waveMaterial);
       wave.position.y = -5;
       wave.rotation.x = 0.18;
@@ -75,7 +77,7 @@ export function HeroScene() {
       const tileGeometry = extrude(rounded, 0.28);
       const paint = (color: number) => new THREE.MeshStandardMaterial({ color, roughness: 0.35, metalness: 0.05 });
       const white = paint(0xffffff);
-      const black = paint(0x17171a);
+      const black = paint(dark ? 0x34343d : 0x17171a);
 
       const layout = [
         { icon: play, x: -0.74, y: 0.42, face: black, mark: white },
@@ -165,7 +167,7 @@ export function HeroScene() {
       cancelled = true;
       cleanup();
     };
-  }, []);
+  }, [dark]);
 
   return <div ref={host} aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden" />;
 }

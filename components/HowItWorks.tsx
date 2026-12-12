@@ -90,19 +90,19 @@ export function HowItWorks({ images }: { images: (string | null)[] }) {
                   <span
                     aria-hidden="true"
                     className={`absolute left-0 top-6 grid size-10 place-items-center rounded-full border-2 border-(--accent) text-sm font-semibold transition-all duration-500 ${
-                      on ? "pulse scale-110 bg-(--accent) text-white" : done ? "bg-(--accent) text-white" : "bg-white text-(--accent)"
+                      on ? "pulse scale-110 bg-(--accent) text-on-ink" : done ? "bg-(--accent) text-on-ink" : "bg-surface text-(--accent)"
                     }`}
                   >
                     {done ? "✓" : i + 1}
                   </span>
                   <div
-                    className={`max-w-md rounded-[2rem] border border-ink/15 bg-white p-2.5 transition-all duration-500 ${
+                    className={`max-w-md rounded-[2rem] border border-ink/15 bg-surface p-2.5 transition-all duration-500 ${
                       on
                         ? "shadow-[0_28px_55px_-24px_rgb(0_0_0/0.3),0_2px_12px_rgb(0_0_0/0.05)] motion-safe:scale-[1.02]"
                         : "shadow-[0_12px_30px_-20px_rgb(0_0_0/0.22)] motion-safe:scale-[0.97] motion-safe:opacity-65"
                     }`}
                   >
-                    <div className={`relative h-36 overflow-hidden rounded-[1.5rem] sm:h-40 ${on ? "bg-wash" : "bg-white"}`}>
+                    <div className={`relative h-36 overflow-hidden rounded-[1.5rem] sm:h-40 ${on ? "bg-wash" : "bg-surface"}`}>
                       {images[i] ? (
                         <Image src={images[i]} alt={`Illustration: ${title}`} fill sizes="(min-width: 640px) 448px, 100vw" className="object-cover" />
                       ) : (
@@ -110,7 +110,7 @@ export function HowItWorks({ images }: { images: (string | null)[] }) {
                       )}
                     </div>
                     <div className="px-4 pb-4 pt-5 sm:px-6">
-                      <p className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-500 ${on ? "bg-ink text-white" : "bg-wash text-muted"}`}>
+                      <p className={`mb-3 inline-block rounded-full px-3 py-1 text-xs font-semibold transition-colors duration-500 ${on ? "bg-ink text-on-ink" : "bg-wash text-muted"}`}>
                         Step {i + 1}
                       </p>
                       <h3 className="h-display text-xl sm:text-2xl">{title}</h3>

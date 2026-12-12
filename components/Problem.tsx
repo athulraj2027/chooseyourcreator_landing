@@ -175,7 +175,7 @@ export function Problem() {
                 <div className="shot-phone [zoom:var(--z)]">
                   <ChatScreenshot chat={shot} />
                 </div>
-                <figcaption className="h-display relative mx-auto -mt-3 w-max max-w-full -rotate-3 rounded-lg border-2 border-accent bg-white px-2 py-1 text-[11px] text-accent shadow-md lg:text-sm">
+                <figcaption className="h-display relative mx-auto -mt-3 w-max max-w-full -rotate-3 rounded-lg border-2 border-accent bg-surface px-2 py-1 text-[11px] text-accent shadow-md lg:text-sm">
                   {shot.verdict}
                 </figcaption>
               </figure>
@@ -205,7 +205,7 @@ export function Problem() {
                 <ChatScreenshot chat={current} />
               </div>
             </div>
-            <p aria-live="polite" className="h-display rounded-lg border-2 border-accent bg-white px-3 py-1 text-lg text-accent">{current.verdict}</p>
+            <p aria-live="polite" className="h-display rounded-lg border-2 border-accent bg-surface px-3 py-1 text-lg text-accent">{current.verdict}</p>
             <div className="flex items-center gap-2 text-sm">
               <button type="button" onClick={() => show(open! - 1)} aria-label="Previous chat" className="btn-ghost rounded-full px-4">←</button>
               <button type="button" onClick={() => dialog.current!.close()} className="btn-ghost rounded-full px-5">Close</button>

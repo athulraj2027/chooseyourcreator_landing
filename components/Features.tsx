@@ -55,8 +55,8 @@ const FEATURES: { scene: SceneKind; title: string; text: string; chips: string[]
 ];
 
 const TONES: Record<Tone, { card: string; frame: string; text: string; chip: string }> = {
-  dark: { card: "border-ink text-white bg-ink", frame: "bg-white/[0.07]", text: "text-white/75", chip: "bg-white/10" },
-  light: { card: "border-ink/15 bg-white", frame: "bg-wash", text: "text-muted", chip: "bg-wash" },
+  dark: { card: "light-scope border-ink text-white bg-ink dark:border-white/15 dark:bg-[#1c1c22]", frame: "bg-white/[0.07]", text: "text-white/75", chip: "bg-white/10" },
+  light: { card: "border-ink/15 bg-surface", frame: "bg-wash", text: "text-muted", chip: "bg-wash" },
 };
 
 export function Features() {

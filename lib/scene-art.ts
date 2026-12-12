@@ -15,7 +15,10 @@ type Builder = (kit: ReturnType<typeof makeKit>, root: Three.Group, tl: gsap.cor
 
 const TINY = { x: 0.001, y: 0.001, z: 0.001 };
 
-function makeKit(T: typeof Three, outline: string) {
+function makeKit(T: typeof Three, onDark: boolean) {
+  const outline = onDark ? "#f4f4f6" : INK;
+  // For shapes standing directly on the card, where near-black would vanish on a dark one.
+  const solo = onDark ? "#6b6b78" : INK;
   const flat = (color: string) => new T.MeshBasicMaterial({ color });
 
   const roundedRect = (w: number, h: number, r: number) => {
@@ -107,7 +110,7 @@ function makeKit(T: typeof Three, outline: string) {
     return group;
   };
 
-  return { T, place, slab, disc, bar, star, solid, ball, ring, tube, person, tick };
+  return { T, solo, place, slab, disc, bar, star, solid, ball, ring, tube, person, tick };
 }
 
 /** Tween arguments that change a sticker's face colour. */
@@ -146,9 +149,9 @@ const BUILDERS: Record<SceneKind, Builder> = {
   },
 
   // A pitch flies one way, an invite comes back.
-  apply({ T, place, slab, disc, person, ring, tube, solid }, root, tl) {
+  apply({ T, solo, place, slab, disc, person, ring, tube, solid }, root, tl) {
     const creator = place(person(0.72, POP), -2.35, 0);
-    const brand = place(person(0.72, INK), 2.35, 0);
+    const brand = place(person(0.72, solo), 2.35, 0);
     root.add(creator, brand);
     for (let i = 1; i < 12; i++) {
       const t = i / 12;
@@ -267,9 +270,9 @@ const BUILDERS: Record<SceneKind, Builder> = {
   },
 
   // Both sides rate: five stars arrive over the meeting.
-  review({ T, place, person, star, ring }, root, tl) {
+  review({ T, solo, place, person, star, ring }, root, tl) {
     const left = place(person(0.62, POP), -1.5, -0.8);
-    const right = place(person(0.62, INK), 1.5, -0.8);
+    const right = place(person(0.62, solo), 1.5, -0.8);
     const spark = ring(0.3, 0.05, RED);
     spark.material.opacity = 0;
     root.add(left, right, place(spark, 0, -0.8, 0.2));
@@ -350,7 +353,7 @@ const BUILDERS: Record<SceneKind, Builder> = {
   },
 
   // Draft layers lift apart and come back approved.
-  deliverables({ T, place, slab, bar, tick }, root, tl) {
+  deliverables({ T, solo, place, slab, bar, tick }, root, tl) {
     const stack = new T.Group();
     stack.rotation.set(-1.05, 0, 0.62);
     const layers = [GREY, SOFT, POP].map((color, i) => {
@@ -360,7 +363,7 @@ const BUILDERS: Record<SceneKind, Builder> = {
     });
     layers[2].add(place(bar(1.3, 0.16, WHITE), 0, 0.25, 0.18), place(bar(0.9, 0.16, WHITE), -0.2, -0.15, 0.18));
     root.add(place(stack, -0.2, -0.35));
-    const done = place(tick(0.45, INK), 1.6, 1.05, 0.8);
+    const done = place(tick(0.45, solo), 1.6, 1.05, 0.8);
     done.scale.setScalar(0.001);
     root.add(done);
     tl.to(layers[1].position, { z: 0.95, duration: 0.7, ease: "back.out(1.8)" })
@@ -422,7 +425,7 @@ const BUILDERS: Record<SceneKind, Builder> = {
   },
 
   // A globe of creators with a few picked out.
-  discovery({ T, place, disc, ball, ring }, root, tl) {
+  discovery({ T, solo, place, disc, ball, ring }, root, tl) {
     const globe = new T.Group();
     const points: number[] = [];
     for (let i = 0; i < 420; i++) {
@@ -432,13 +435,13 @@ const BUILDERS: Record<SceneKind, Builder> = {
       points.push(Math.cos(a) * r * 1.5, y * 1.5, Math.sin(a) * r * 1.5);
     }
     const geometry = new T.BufferGeometry().setAttribute("position", new T.Float32BufferAttribute(points, 3));
-    globe.add(new T.Points(geometry, new T.PointsMaterial({ color: INK, size: 0.075 })));
+    globe.add(new T.Points(geometry, new T.PointsMaterial({ color: solo, size: 0.075 })));
     const pins = [[1.2, 0.7, 0.6], [-0.9, -0.2, 1.2], [0.4, -1.1, 0.95], [-1.1, 0.95, -0.35], [0.9, 0.1, -1.2]].map(([x, y, z], i) => {
       const pin = place(ball(0.17, i % 2 ? RED : POP), x, y, z);
       globe.add(pin);
       return pin;
     });
-    const orbit = ring(2.05, 0.03, INK);
+    const orbit = ring(2.05, 0.03, solo);
     orbit.rotation.x = 1.25;
     const runner = new T.Group();
     runner.add(place(disc(0.24, POP), 2.05, 0));
@@ -450,10 +453,10 @@ const BUILDERS: Record<SceneKind, Builder> = {
   },
 };
 
-/** Build one illustration and its (paused) loop. `outline` is the border colour. */
-export function buildScene(T: typeof Three, kind: SceneKind, outline: string) {
+/** Build one illustration and its (paused) loop. `onDark` flips the outline colours. */
+export function buildScene(T: typeof Three, kind: SceneKind, onDark: boolean) {
   const root = new T.Group();
   const timeline = gsap.timeline({ paused: true, repeat: -1, repeatDelay: 0.3, defaults: { ease: "power2.out" } });
-  BUILDERS[kind](makeKit(T, outline), root, timeline);
+  BUILDERS[kind](makeKit(T, onDark), root, timeline);
   return { root, timeline };
 }

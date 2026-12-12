@@ -53,7 +53,7 @@ export function WaitlistForm({ id }: { id: string }) {
 
   return (
     <form noValidate onSubmit={submit} className="mx-auto w-full max-w-md">
-      <fieldset className="relative mb-3 inline-grid grid-cols-2 rounded-lg border border-line bg-white p-1 text-sm">
+      <fieldset className="relative mb-3 inline-grid grid-cols-2 rounded-lg border border-line bg-surface p-1 text-sm">
         <legend className="sr-only">I am joining as</legend>
         <span
           aria-hidden="true"
@@ -81,7 +81,7 @@ export function WaitlistForm({ id }: { id: string }) {
           </label>
         ))}
       </fieldset>
-      <div className="flex flex-col gap-2 rounded-xl border border-line bg-white p-1.5 shadow-md sm:flex-row">
+      <div className="flex flex-col gap-2 rounded-xl border border-line bg-surface p-1.5 shadow-md sm:flex-row">
         <label htmlFor={`${id}-email`} className="sr-only">Email address</label>
         <input
           id={`${id}-email`}
@@ -93,7 +93,7 @@ export function WaitlistForm({ id }: { id: string }) {
           onChange={() => state.kind === "error" && setState({ kind: "idle" })}
           autoComplete="email"
           placeholder={role === "brand" ? "you@yourbrand.com" : "you@email.com"}
-          className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="min-w-0 flex-1 rounded-lg bg-transparent px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand"
         />
         {/* Honeypot for bots */}
         <input name="company" tabIndex={-1} autoComplete="off" aria-hidden="true" className="absolute -left-[9999px]" />
@@ -101,7 +101,7 @@ export function WaitlistForm({ id }: { id: string }) {
           {state.kind === "sending" ? "Joining…" : "Join the waitlist"}
         </button>
       </div>
-      <p id={`${id}-error`} role="alert" className="mt-2 min-h-5 text-sm text-red-600">
+      <p id={`${id}-error`} role="alert" className="mt-2 min-h-5 text-sm text-accent">
         {state.kind === "error" ? state.message : ""}
       </p>
       <p className="text-xs text-ink/70">Free to join. We only email you about the launch.</p>

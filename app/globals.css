@@ -4,21 +4,68 @@
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-inter-tight), var(--font-geist), sans-serif;
   --font-hand: var(--font-caveat), cursive;
-  --color-ink: #111113;
-  --color-muted: #62626a;
-  --color-line: #e8e8ea;
-  --color-wash: #fafafa;
-  --color-brand: #111113;
-  --color-brand-dark: #000000;
-  --color-brand-soft: #f2f2f3;
-  --color-accent: #d81a22;
-  --color-pop: #5b47f5;
-  --color-pop-dark: #3d29c9;
-  --color-pop-soft: #efecff;
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-wash: var(--wash);
+  --color-brand: var(--brand);
+  --color-brand-dark: var(--brand-dark);
+  --color-brand-soft: var(--brand-soft);
+  --color-accent: var(--accent);
+  --color-pop: var(--pop);
+  --color-pop-dark: var(--pop-dark);
+  --color-pop-soft: var(--pop-soft);
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-on-ink: var(--on-ink);
+}
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root,
+.light-scope {
+  --ink: #111113;
+  --muted: #62626a;
+  --line: #e8e8ea;
+  --wash: #fafafa;
+  --brand: #111113;
+  --brand-dark: #000000;
+  --brand-soft: #f2f2f3;
+  --accent: #d81a22;
+  --pop: #5b47f5;
+  --pop-dark: #3d29c9;
+  --pop-soft: #efecff;
+  --paper: #ffffff;
+  --surface: #ffffff;
+  --on-ink: #ffffff;
+  --dot: rgb(0 0 0 / 0.16);
+  color-scheme: light;
+}
+:root.dark {
+  --ink: #f3f3f5;
+  --muted: #a3a3ad;
+  --line: #2b2b32;
+  --wash: #19191e;
+  --brand: #f3f3f5;
+  --brand-dark: #ffffff;
+  --brand-soft: #24242b;
+  --accent: #ff5a61;
+  --pop: #6d5bff;
+  --pop-dark: #4a37d9;
+  --pop-soft: #231e4a;
+  --paper: #0e0e11;
+  --surface: #141418;
+  --on-ink: #111113;
+  --dot: rgb(255 255 255 / 0.16);
+  color-scheme: dark;
+}
+/* Parts that keep their light-theme colours, such as phone screens. */
+@layer base {
+  .light-scope { color: var(--ink); }
 }
 
 html { scroll-behavior: smooth; }
-body { @apply bg-white font-sans text-ink antialiased; }
+body { @apply bg-paper font-sans text-ink antialiased; }
 
 @utility h-display { @apply font-display font-medium tracking-[-0.025em]; }
 @utility btn { @apply relative overflow-hidden inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
@@ -26,12 +73,12 @@ body { @apply bg-white font-sans text-ink antialiased; }
 @layer components {
   .h2 { @apply h-display text-3xl leading-[1.05] sm:text-5xl; }
   .shell { @apply mx-auto w-full max-w-[1120px]; }
-  .btn-primary { @apply btn border-brand-dark bg-brand text-white hover:bg-brand-dark; }
-  .btn-ghost { @apply btn border-line bg-white text-ink shadow-sm hover:bg-wash; }
+  .btn-primary { @apply btn border-brand-dark bg-brand text-on-ink hover:bg-brand-dark; }
+  .btn-ghost { @apply btn border-line bg-surface text-ink shadow-sm hover:bg-wash; }
   .mark { @apply text-brand underline decoration-brand/40 decoration-2 underline-offset-[6px]; }
-  .card { @apply rounded-xl border border-line bg-white shadow-[0_1px_2px_rgb(0_0_0/0.04)]; }
+  .card { @apply rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]; }
   .dots {
-    background-image: radial-gradient(rgb(0 0 0 / 0.16) 1.2px, transparent 1.2px);
+    background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
     background-size: 9px 9px;
     mask-image: radial-gradient(ellipse 70% 75% at 50% 45%, #000 20%, transparent 100%);
   }

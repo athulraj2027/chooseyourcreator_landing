@@ -8,6 +8,7 @@ import { Island } from "@/components/Island";
 import { Motion } from "@/components/Motion";
 import { Problem } from "@/components/Problem";
 import { ProductPreview } from "@/components/ProductPreview";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { stepImages } from "@/lib/step-images";
 import { WaitlistForm } from "@/components/WaitlistForm";
 
@@ -36,7 +37,7 @@ const FAQS = [
 function Logo() {
   return (
     <a href="#top" className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
-      <Image src="/logo.png" alt="" width={45} height={44} priority />
+      <Image src="/logo.png" alt="" width={45} height={44} priority className="dark:rounded-full dark:bg-white dark:p-1" />
       ChooseYourCreator
     </a>
   );
@@ -133,7 +134,7 @@ export default function Home() {
         </section>
 
         <section className="mx-auto mb-10 w-[calc(100%-2.5rem)] max-w-[1056px] rounded-[2.5rem] bg-wash px-5 py-20 text-center">
-          <Image src="/logo.png" alt="" width={123} height={120} className="bob mx-auto mb-4" />
+          <Image src="/logo.png" alt="" width={123} height={120} className="bob mx-auto mb-4 dark:rounded-full dark:bg-white dark:p-3" />
           <h2 data-reveal className="h2 mx-auto max-w-2xl">Make your next collab your <span className="mark">easiest</span> one</h2>
           <p className="mx-auto mb-8 mt-4 max-w-md text-muted">Be among the first brands and creators to try it.</p>
           <WaitlistForm id="footer" />
@@ -142,12 +143,15 @@ export default function Home() {
 
       <footer>
         <div className="shell">
-          <div data-reveal className="mx-5 rounded-[2.5rem] bg-linear-to-br from-ink to-black px-6 py-10 text-white sm:mx-8 sm:px-10">
+          <div data-reveal className="light-scope mx-5 rounded-[2.5rem] dark:ring-1 dark:ring-white/15 bg-linear-to-br from-ink to-black px-6 py-10 text-white sm:mx-8 sm:px-10">
             <p className="h-display text-3xl">Choose your creator. <br />Put it in writing.</p>
           </div>
           <div className="flex flex-col gap-4 px-6 py-8 text-sm text-muted sm:flex-row sm:items-center sm:justify-between sm:px-8">
             <Logo />
-            <p>© {new Date().getFullYear()} ChooseYourCreator</p>
+            <div className="flex items-center gap-4">
+              <p>© {new Date().getFullYear()} ChooseYourCreator</p>
+              <ThemeToggle />
+            </div>
           </div>
         </div>
       </footer>

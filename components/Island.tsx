@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import { ThemeToggle } from "./ThemeToggle";
 
 const LINKS = [
   { id: "how", label: "How it works" },
@@ -37,13 +38,13 @@ export function Island() {
   const small = compact && !open;
 
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-3 z-20 flex justify-center px-3">
+    <header className="light-scope pointer-events-none fixed inset-x-0 top-3 z-20 flex justify-center px-3">
       <div
         onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
         onPointerLeave={() => setOpen(false)}
         onFocus={(event) => event.target.matches(":focus-visible") && setOpen(true)}
         onBlur={(event) => !event.currentTarget.contains(event.relatedTarget) && setOpen(false)}
-        className={`island pointer-events-auto flex h-14 w-full items-center max-sm:w-auto justify-between gap-3 rounded-full bg-ink p-2 text-white shadow-[0_18px_40px_-16px_rgb(0_0_0/0.55)] transition-[max-width] duration-700 ease-[cubic-bezier(0.34,1.45,0.64,1)] motion-reduce:transition-none ${
+        className={`island pointer-events-auto flex h-14 w-full items-center justify-between gap-3 rounded-full bg-ink p-2 text-white dark:bg-[#1c1c22] dark:ring-1 dark:ring-white/15 shadow-[0_18px_40px_-16px_rgb(0_0_0/0.55)] transition-[max-width] duration-700 ease-[cubic-bezier(0.34,1.45,0.64,1)] motion-reduce:transition-none ${
           small ? "max-w-[430px]" : "max-w-[860px]"
         }`}
       >
@@ -52,10 +53,10 @@ export function Island() {
           <span className="ml-1 grid size-8 place-items-center rounded-full bg-white">
             <Image src="/logo.png" alt="" width={25} height={24} priority />
           </span>
-          <span className={small ? "sr-only" : "max-sm:sr-only"}>ChooseYourCreator</span>
+          <span className={small ? "sr-only" : "max-[359px]:sr-only"}>ChooseYourCreator</span>
         </a>
 
-        <div className="relative flex min-w-0 flex-1 items-center justify-center self-stretch max-sm:hidden">
+        <div className="relative flex min-w-0 flex-1 items-center justify-center self-stretch">
           <nav
             className={`hidden gap-7 whitespace-nowrap text-sm text-white/70 transition-opacity duration-300 md:flex ${
               small ? "pointer-events-none absolute opacity-0" : "opacity-100 delay-150"
@@ -75,7 +76,8 @@ export function Island() {
           )}
         </div>
 
-        <a href="#join" className="btn-ghost shrink-0 rounded-full py-2.5">Join waitlist</a>
+        <ThemeToggle className="ml-auto max-sm:hidden" />
+        <a href="#join" className="btn-ghost shrink-0 rounded-full py-2.5 max-sm:px-3 max-sm:text-xs">Join waitlist</a>
       </div>
     </header>
   );

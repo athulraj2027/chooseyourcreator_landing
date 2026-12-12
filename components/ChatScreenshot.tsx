@@ -171,7 +171,7 @@ function WhatsApp({ chat }: { chat: Chat }) {
 /** 250 x 502 px; callers scale it with CSS zoom. */
 export function ChatScreenshot({ chat }: { chat: Chat }) {
   return (
-    <div className="w-[250px] rounded-[2.4rem] bg-black p-1.5 text-left">
+    <div className="light-scope w-[250px] rounded-[2.4rem] bg-black p-1.5 text-left dark:ring-1 dark:ring-white/25">
       <div className="flex h-[490px] flex-col overflow-hidden rounded-[2rem] bg-white">
         {chat.app === "instagram" ? <Instagram chat={chat} /> : <WhatsApp chat={chat} />}
       </div>

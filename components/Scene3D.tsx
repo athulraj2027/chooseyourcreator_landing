@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { useEffect, useRef } from "react";
 import type * as Three from "three";
 import type { SceneKind } from "@/lib/scene-art";
+import { useIsDark } from "@/lib/theme";
 
 /**
  * Browsers allow only a handful of WebGL contexts, so one hidden renderer draws
@@ -66,6 +67,8 @@ function draw(time: number) {
 
 export function Scene3D({ kind, dark = false }: { kind: SceneKind; dark?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  // Dark cards are dark in both themes; everything is in dark mode.
+  const onDark = useIsDark() || dark;
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -92,7 +95,7 @@ export function Scene3D({ kind, dark = false }: { kind: SceneKind; dark?: boolea
         }
 
         const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-        const { root, timeline } = buildScene(T, kind, dark ? "#f4f4f6" : "#111113");
+        const { root, timeline } = buildScene(T, kind, onDark);
         const scene = new T.Scene();
         scene.add(root);
         const item: Item = { canvas, scene, camera: new T.PerspectiveCamera(30), root, visible: false, still, drawn: "", pointer: 0 };
@@ -135,7 +138,7 @@ export function Scene3D({ kind, dark = false }: { kind: SceneKind; dark?: boolea
       loader.disconnect();
       cleanup();
     };
-  }, [kind, dark]);
+  }, [kind, onDark]);
 
   return <canvas ref={ref} aria-hidden="true" className="block h-full w-full" />;
 }

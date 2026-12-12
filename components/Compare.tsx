@@ -84,12 +84,12 @@ export function Compare() {
               </p>
             </div>
             <div data-win className="md:order-3">
-              <div className="flex items-center gap-4 rounded-[2rem] bg-ink p-4 text-white shadow-[0_20px_35px_-22px_rgb(0_0_0/0.6)] transition-transform duration-300 hover:-rotate-1 hover:scale-[1.03] sm:px-5">
+              <div className="flex items-center gap-4 rounded-[2rem] bg-ink p-4 text-on-ink shadow-[0_20px_35px_-22px_rgb(0_0_0/0.6)] transition-transform duration-300 hover:-rotate-1 hover:scale-[1.03] sm:px-5">
                 <Mark yes />
                 <p>
                   <span className="sr-only">With ChooseYourCreator: </span>
                   <span className="h-display block text-xl leading-tight sm:text-2xl">{win}</span>
-                  <span className="mt-1 block text-sm text-white/65">{detail}</span>
+                  <span className="mt-1 block text-sm text-on-ink/65">{detail}</span>
                 </p>
               </div>
             </div>

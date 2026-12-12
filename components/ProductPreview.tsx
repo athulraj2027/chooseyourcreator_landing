@@ -244,13 +244,13 @@ export function ProductPreview() {
             </div>
           </div>
 
-          <div className="mx-auto w-[340px] max-w-full" style={{ zoom: scale }}>
+          <div className="light-scope mx-auto w-[340px] max-w-full" style={{ zoom: scale }}>
             <div data-phone className="relative">
               {/* Side buttons */}
               <span aria-hidden="true" className="absolute -left-[3px] top-28 h-9 w-1 rounded-l bg-ink" />
               <span aria-hidden="true" className="absolute -left-[3px] top-44 h-14 w-1 rounded-l bg-ink" />
               <span aria-hidden="true" className="absolute -right-[3px] top-36 h-20 w-1 rounded-r bg-ink" />
-              <div className="rounded-[3.25rem] bg-ink p-2.5 shadow-[0_45px_80px_-35px_rgb(0_0_0/0.55)]">
+              <div className="rounded-[3.25rem] bg-ink p-2.5 dark:ring-1 dark:ring-white/25 shadow-[0_45px_80px_-35px_rgb(0_0_0/0.55)]">
                 <div className="flex h-[660px] flex-col overflow-hidden rounded-[2.65rem] bg-white">
                   {/* Status bar and Dynamic Island */}
                   <div aria-hidden="true" className="relative flex h-12 shrink-0 items-center justify-between px-7 text-xs font-semibold">
