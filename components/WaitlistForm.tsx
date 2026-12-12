@@ -16,6 +16,13 @@ export function WaitlistForm({ id }: { id: string }) {
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
+    // Our own message instead of the browser's validation bubble.
+    const email = String(form.get("email") ?? "").trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
+      setState({ kind: "error", message: email ? "Enter a valid email address." : "Enter your email address." });
+      event.currentTarget.querySelector<HTMLInputElement>("[name=email]")?.focus();
+      return;
+    }
     setState({ kind: "sending" });
     try {
       const res = await fetch("/api/waitlist", {
@@ -45,7 +52,7 @@ export function WaitlistForm({ id }: { id: string }) {
   }
 
   return (
-    <form onSubmit={submit} className="mx-auto w-full max-w-md">
+    <form noValidate onSubmit={submit} className="mx-auto w-full max-w-md">
       <fieldset className="relative mb-3 inline-grid grid-cols-2 rounded-lg border border-line bg-white p-1 text-sm">
         <legend className="sr-only">I am joining as</legend>
         <span
@@ -80,7 +87,10 @@ export function WaitlistForm({ id }: { id: string }) {
           id={`${id}-email`}
           name="email"
           type="email"
-          required
+          aria-required="true"
+          aria-invalid={state.kind === "error"}
+          aria-describedby={`${id}-error`}
+          onChange={() => state.kind === "error" && setState({ kind: "idle" })}
           autoComplete="email"
           placeholder={role === "brand" ? "you@yourbrand.com" : "you@email.com"}
           className="min-w-0 flex-1 rounded-lg px-3 py-2.5 text-base outline-none focus-visible:ring-2 focus-visible:ring-brand"
@@ -91,7 +101,7 @@ export function WaitlistForm({ id }: { id: string }) {
           {state.kind === "sending" ? "Joining…" : "Join the waitlist"}
         </button>
       </div>
-      <p role="alert" className="mt-2 min-h-5 text-sm text-red-600">
+      <p id={`${id}-error`} role="alert" className="mt-2 min-h-5 text-sm text-red-600">
         {state.kind === "error" ? state.message : ""}
       </p>
       <p className="text-xs text-ink/70">Free to join. We only email you about the launch.</p>
