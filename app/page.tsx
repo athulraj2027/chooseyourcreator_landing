@@ -52,6 +52,8 @@ export default function Home() {
     <div id="top">
       <Motion />
       <Island />
+      {/* Phones: a round button in the corner, like the iPhone lock screen's camera. */}
+      <ThemeToggle className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-20 size-14 bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur-md active:scale-90 sm:hidden" />
 
       <main>
         <section className="relative flex min-h-svh flex-col items-center justify-center border-b border-line px-5 pt-[68px] text-center">
@@ -141,7 +143,7 @@ export default function Home() {
         </section>
       </main>
 
-      <footer>
+      <footer className="max-sm:pb-20">
         <div className="shell">
           <div data-reveal className="light-scope mx-5 rounded-[2.5rem] dark:ring-1 dark:ring-white/15 bg-linear-to-br from-ink to-black px-6 py-10 text-white sm:mx-8 sm:px-10">
             <p className="h-display text-3xl">Choose your creator. <br />Put it in writing.</p>
@@ -150,7 +152,7 @@ export default function Home() {
             <Logo />
             <div className="flex items-center gap-4">
               <p>© {new Date().getFullYear()} ChooseYourCreator</p>
-              <ThemeToggle />
+              <ThemeToggle className="max-sm:hidden" />
             </div>
           </div>
         </div>
