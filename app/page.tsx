@@ -52,8 +52,6 @@ export default function Home() {
     <div id="top">
       <Motion />
       <Island />
-      {/* Phones: a round button in the corner, like the iPhone lock screen's camera. */}
-      <ThemeToggle className="fixed bottom-[calc(1.25rem+env(safe-area-inset-bottom))] right-5 z-20 size-14 bg-black/55 text-white shadow-lg ring-1 ring-white/20 backdrop-blur-md active:scale-90 sm:hidden" />
 
       <main>
         <section className="relative flex min-h-svh flex-col items-center justify-center border-b border-line px-5 pt-[68px] text-center">
@@ -84,6 +82,9 @@ export default function Home() {
             <p data-hero className="mx-auto mt-6 max-w-xl text-lg leading-7 tracking-tight text-muted sm:text-xl">
               Find the right creator or your next campaign, put the deal in writing, and track it from first message to final review.
             </p>
+            <Link data-hero href="/signup" className="btn-primary mt-6 inline-flex items-center gap-1.5 rounded-full !px-5 !py-2 text-sm">
+              Get started <ArrowRight className="size-3.5" aria-hidden="true" />
+            </Link>
           </div>
         </section>
 

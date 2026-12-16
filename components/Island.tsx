@@ -38,7 +38,7 @@ export function Island() {
   const small = compact && !open;
 
   return (
-    <header className="light-scope pointer-events-none fixed inset-x-0 top-1.5 z-20 flex flex-col items-center gap-2 px-3">
+    <header className="light-scope pointer-events-none fixed inset-x-0 top-1.5 z-20 flex justify-center px-3">
       <div
         onPointerEnter={(event) => event.pointerType === "mouse" && setOpen(true)}
         onPointerLeave={() => setOpen(false)}
@@ -53,7 +53,7 @@ export function Island() {
           <span className="ml-1 grid size-8 place-items-center rounded-full bg-white">
             <Image src="/logo.png" alt="" width={25} height={24} priority />
           </span>
-          <span className={small ? "sr-only" : "max-[359px]:sr-only"}>ChooseYourCreator</span>
+          <span className={small ? "sr-only max-sm:not-sr-only" : "max-[359px]:sr-only"}>ChooseYourCreator</span>
         </a>
 
         <div className="relative flex min-w-0 flex-1 items-center justify-center self-stretch">
@@ -69,20 +69,16 @@ export function Island() {
             ))}
           </nav>
           {small && (
-            <span key={section} aria-hidden="true" className="pop flex items-center gap-2 truncate text-sm font-medium">
+            <span key={section} aria-hidden="true" className="pop flex items-center gap-2 truncate text-sm font-medium max-sm:hidden">
               <span className="size-1.5 shrink-0 rounded-full bg-accent" />
               {section || "Welcome"}
             </span>
           )}
         </div>
 
-        <ThemeToggle className="ml-auto max-sm:hidden" />
-        <a href="/login" className="nav-link shrink-0 px-2 text-sm text-white/80 hover:text-white max-sm:hidden">Log in</a>
+        <ThemeToggle className="ml-auto" />
+        <a href="/signup" className="btn-ghost shrink-0 rounded-full py-2.5 max-sm:hidden">Get started</a>
       </div>
-      {/* Small call to action just under the bar */}
-      <a href="/signup" className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-1.5 text-xs font-semibold text-white shadow-[0_10px_24px_-12px_rgb(0_0_0/0.6)] transition-transform hover:scale-105 active:scale-95 dark:bg-white dark:text-[#111113]">
-        Get started <span aria-hidden="true">→</span>
-      </a>
     </header>
   );
 }
