@@ -5,6 +5,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, getTokens, onSessionChange, setTokens, type Tokens } from "./api";
 import type { BrandProfile, CreatorProfile, Role, User } from "./types";
 
+export type PendingSignup = { signupToken: string; email: string; expiresInSeconds: number; resendAfterSeconds: number };
+export type SignupOutcome = { status: "created" } | ({ status: "verify" } & PendingSignup);
+
 type Status = "loading" | "authed" | "anon" | "error";
 
 type AuthContext = {
@@ -17,7 +20,9 @@ type AuthContext = {
   name: string;
   login: (email: string, password: string) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
-  signup: (body: unknown) => Promise<void>;
+  /** Google signups create the account at once; an email signup only starts: confirm the emailed code with `verifySignup`. */
+  signup: (body: unknown) => Promise<SignupOutcome>;
+  verifySignup: (signupToken: string, code: string) => Promise<void>;
   logout: () => Promise<void>;
   /** Re-reads the user and profile (after editing the profile, verifying a phone, ...). */
   reload: () => Promise<void>;
@@ -124,8 +129,22 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const signup = useCallback(
-    async (body: unknown) => {
-      const data = await api<{ user: User; tokens: Tokens }>("/onboarding/signup", { method: "POST", body, auth: false });
+    async (body: unknown): Promise<SignupOutcome> => {
+      const data = await api<Partial<PendingSignup> & { verificationRequired?: boolean; tokens?: Tokens }>("/onboarding/signup", { method: "POST", body, auth: false });
+      if (data.verificationRequired) {
+        // Email signup: nothing exists yet, so there is no session until the code is confirmed.
+        return { status: "verify", signupToken: data.signupToken!, email: data.email!, expiresInSeconds: data.expiresInSeconds ?? 1800, resendAfterSeconds: data.resendAfterSeconds ?? 60 };
+      }
+      setTokens(data.tokens!);
+      adopt(await fetchSession());
+      return { status: "created" };
+    },
+    [adopt],
+  );
+
+  const verifySignup = useCallback(
+    async (signupToken: string, code: string) => {
+      const data = await api<{ tokens: Tokens }>("/onboarding/signup/verify", { method: "POST", body: { signupToken, code }, auth: false });
       setTokens(data.tokens);
       adopt(await fetchSession());
     },
@@ -159,11 +178,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       loginWithGoogle,
       signup,
+      verifySignup,
       logout,
       reload,
       retry: () => setAttempt((n) => n + 1),
     }),
-    [status, session, login, loginWithGoogle, signup, logout, reload],
+    [status, session, login, loginWithGoogle, signup, verifySignup, logout, reload],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

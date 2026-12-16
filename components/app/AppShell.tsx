@@ -138,7 +138,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   const items = role === "BRAND" ? BRAND_NAV : CREATOR_NAV;
   const avatar = creator?.avatarUrl ?? brand?.logoUrl ?? null;
-  const unverified = user && !user.emailVerifiedAt && !user.phoneVerifiedAt;
+  const unverified = user && !user.phoneVerifiedAt;
   const unreadCount = unread.data?.unreadCount ?? 0;
 
   const account = (
