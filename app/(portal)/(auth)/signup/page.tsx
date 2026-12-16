@@ -60,7 +60,7 @@ function Onboarding() {
         await api("/affiliate/referral-codes/check", { query: { code: answers.referralCode.trim() }, auth: false });
       } catch (e) {
         setChecking(false);
-        setLocalError(e instanceof ApiError && e.status === 400 ? "That referral code is not valid. Check it, or skip this question." : "We couldn't check the code right now. Try again, or skip this question.");
+        setLocalError(e instanceof ApiError && e.status === 429 ? "Too many requests. Please wait a moment and try again." : e instanceof ApiError && e.status === 400 ? "That referral code is not valid. Check it, or skip this question." : "We couldn't check the code right now. Try again, or skip this question.");
         return focusFirstInvalid();
       }
       setChecking(false);

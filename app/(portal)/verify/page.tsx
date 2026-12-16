@@ -1,12 +1,10 @@
 "use client";
 
-import Image from "next/image";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Mail, Smartphone } from "lucide-react";
 import { Button, ErrorToast, TextField } from "@/components/ui";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { AuthHeader } from "@/components/AuthHeader";
 import { ApiError, api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { checkOtp, checkPhoneRequired, focusFirstInvalid } from "@/lib/validate";
@@ -32,6 +30,9 @@ function useCooldown() {
 }
 
 /** Reads "wait 42s" out of a cooldown error. */
+/** The resend cooldown ("Please wait 42s before requesting…"), as opposed to the general rate limit. */
+const isCooldown = (e: unknown) => e instanceof ApiError && e.status === 429 && /before requesting/i.test(e.message);
+
 const secondsIn = (e: unknown) => {
   const m = e instanceof ApiError ? /(\d+)s/.exec(e.message) : null;
   return m ? Number(m[1]) : 60;
@@ -55,14 +56,8 @@ export default function VerifyPage() {
   return (
     <div className="relative flex min-h-svh flex-col">
       <div aria-hidden="true" className="dots pointer-events-none absolute inset-0 opacity-70" />
-      <header className="relative z-10 flex items-center justify-between px-5 py-4 sm:px-8">
-        <Link href="/" className="flex items-center gap-2 font-display text-lg font-semibold tracking-tight">
-          <Image src="/logo.png" alt="" width={38} height={37} priority className="dark:rounded-full dark:bg-white dark:p-1" />
-          ChooseYourCreator
-        </Link>
-        <ThemeToggle className="hover:bg-wash" />
-      </header>
-      <main className="relative z-10 flex flex-1 items-start justify-center px-4 pb-16 pt-4 sm:items-center sm:pt-0">
+      <AuthHeader />
+      <main className="relative z-10 flex flex-1 items-start justify-center px-4 pb-16 pt-24 sm:items-center sm:pt-16">
         <div className="form-shell w-full max-w-md p-6 sm:p-8">
           {pending.email ? <EmailStep /> : <PhoneStep />}
           <button type="button" onClick={() => void logout().then(() => router.replace("/login"))} className="mt-6 block w-full cursor-pointer text-center text-xs text-muted underline">
@@ -96,7 +91,7 @@ function EmailStep() {
       setCooldown(res.email?.cooldownSeconds ?? 60);
       if (!quiet) setNotice("We sent you a new code.");
     } catch (e) {
-      if (e instanceof ApiError && e.status === 429) {
+      if (isCooldown(e)) {
         setCooldown(secondsIn(e));
         setNotice("A code was sent a moment ago. Check your inbox.");
       } else if (!quiet) setError(e);
@@ -132,7 +127,7 @@ function EmailStep() {
     }
   }
 
-  const wrong = error instanceof ApiError && (error.status === 401 || error.status === 429);
+  const wrong = error instanceof ApiError && error.status === 401;
   return (
     <form
       noValidate
@@ -185,7 +180,7 @@ function PhoneStep() {
       setCode("");
       setPhase("code");
     } catch (e) {
-      if (e instanceof ApiError && e.status === 429) {
+      if (isCooldown(e)) {
         // A code for this number was just sent: carry on to entering it.
         setCooldown(secondsIn(e));
         if (!resend) setPhase("code");
@@ -214,7 +209,7 @@ function PhoneStep() {
     }
   }
 
-  const wrong = error instanceof ApiError && (error.status === 401 || error.status === 429);
+  const wrong = error instanceof ApiError && error.status === 401;
 
   if (phase === "number") {
     return (

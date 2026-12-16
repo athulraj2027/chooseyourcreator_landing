@@ -39,6 +39,7 @@ export function fieldErrors(error: unknown): Record<string, string> {
 }
 
 export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 429 && !/before requesting/i.test(error.message)) return "Too many requests. Please wait a moment and try again.";
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
   return "Something went wrong";
