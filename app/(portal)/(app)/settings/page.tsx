@@ -293,7 +293,6 @@ function Verify() {
   return (
     <div className="max-w-xl space-y-4">
       <p className="text-sm text-muted">Verified contact details protect your account and are needed for some actions.</p>
-      {user?.email && <OtpRow channel="EMAIL" target={user.email} verified={!!user.emailVerifiedAt} />}
       <OtpRow channel="PHONE" target={phone} onTarget={setPhone} verified={!!user?.phoneVerifiedAt} />
     </div>
   );

@@ -1,33 +1,17 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { Mail, Smartphone } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Smartphone } from "lucide-react";
 import { Button, ErrorToast, TextField } from "@/components/ui";
 import { AuthHeader } from "@/components/AuthHeader";
 import { ApiError, api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { checkOtp, checkPhoneRequired, focusFirstInvalid } from "@/lib/validate";
-import { CODES_SENT_KEY, needsVerification, pendingVerification } from "@/lib/verification";
+import { useCooldown } from "@/lib/useCooldown";
+import { needsVerification } from "@/lib/verification";
 
 const OTP_CLASS = "[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.4em]";
-
-const mask = (v: string | null | undefined) => {
-  if (!v) return "";
-  const [name = "", domain = ""] = v.split("@");
-  return `${name.slice(0, 2)}•••@${domain}`;
-};
-
-/** Counts down a resend cooldown in seconds. */
-function useCooldown() {
-  const [left, setLeft] = useState(0);
-  useEffect(() => {
-    if (left <= 0) return;
-    const t = setTimeout(() => setLeft((c) => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [left]);
-  return [left, setLeft] as const;
-}
 
 /** Reads "wait 42s" out of a cooldown error. */
 /** The resend cooldown ("Please wait 42s before requesting…"), as opposed to the general rate limit. */
@@ -41,7 +25,6 @@ const secondsIn = (e: unknown) => {
 export default function VerifyPage() {
   const { status, user, logout } = useAuth();
   const router = useRouter();
-  const pending = pendingVerification(user);
 
   // Guards: signed out -> login; nothing left to verify -> dashboard.
   useEffect(() => {
@@ -59,7 +42,7 @@ export default function VerifyPage() {
       <AuthHeader />
       <main className="relative z-10 flex flex-1 items-start justify-center px-4 pb-16 pt-24 sm:items-center sm:pt-16">
         <div className="form-shell w-full max-w-md p-6 sm:p-8">
-          {pending.email ? <EmailStep /> : <PhoneStep />}
+          <PhoneStep />
           <button type="button" onClick={() => void logout().then(() => router.replace("/login"))} className="mt-6 block w-full cursor-pointer text-center text-xs text-muted underline">
             Sign out
           </button>
@@ -69,95 +52,10 @@ export default function VerifyPage() {
   );
 }
 
-/** Step 1 (email sign-ups only): confirm the code sent to the email address. */
-function EmailStep() {
-  const { user, reload } = useAuth();
-  const [code, setCode] = useState("");
-  const [err, setErr] = useState<string | undefined>();
-  const [serverErr, setServerErr] = useState<string | undefined>();
-  const [error, setError] = useState<unknown>(null);
-  const [busy, setBusy] = useState(false);
-  const [sending, setSending] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [cooldown, setCooldown] = useCooldown();
-  const asked = useRef(false);
-
-  const send = useCallback(async (quiet = false) => {
-    setSending(true);
-    setError(null);
-    setNotice(null);
-    try {
-      const res = await api<{ email?: { cooldownSeconds?: number } }>("/auth/verification/send", { method: "POST" });
-      setCooldown(res.email?.cooldownSeconds ?? 60);
-      if (!quiet) setNotice("We sent you a new code.");
-    } catch (e) {
-      if (isCooldown(e)) {
-        setCooldown(secondsIn(e));
-        setNotice("A code was sent a moment ago. Check your inbox.");
-      } else if (!quiet) setError(e);
-    } finally {
-      setSending(false);
-    }
-  }, [setCooldown]);
-
-  // Arriving from signup: the code is already on its way. Arriving from login: send one.
-  useEffect(() => {
-    if (asked.current) return;
-    asked.current = true;
-    const sentAt = Number(sessionStorage.getItem(CODES_SENT_KEY) ?? 0);
-    if (Date.now() - sentAt < 60_000) setCooldown(Math.max(1, 60 - Math.floor((Date.now() - sentAt) / 1000)));
-    else void send(true);
-  }, [send, setCooldown]);
-
-  async function submit() {
-    const bad = checkOtp("email")(code);
-    setErr(bad ?? undefined);
-    if (bad) return focusFirstInvalid();
-    setBusy(true);
-    setError(null);
-    setServerErr(undefined);
-    try {
-      await api("/auth/verification/verify", { method: "POST", body: { emailCode: code.trim() } });
-      sessionStorage.removeItem(CODES_SENT_KEY);
-      await reload(); // the page then moves on to the phone step by itself
-    } catch (e) {
-      setServerErr(fieldErrors(e).emailCode);
-      setError(e);
-      setBusy(false);
-    }
-  }
-
-  const wrong = error instanceof ApiError && error.status === 401;
-  return (
-    <form
-      noValidate
-      onSubmit={(e) => {
-        e.preventDefault();
-        void submit();
-      }}
-    >
-      <p className="text-xs font-medium text-muted">Step 1 of 2</p>
-      <h1 className="h-display mt-1 text-3xl">Verify your email</h1>
-      <p className="mt-1 flex items-center gap-1.5 text-sm text-muted">
-        <Mail className="size-4 shrink-0" aria-hidden="true" /> We sent a 6-digit code to {mask(user?.email)}
-      </p>
-      <div className="mt-6 space-y-4">
-        <TextField label="Email code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className={OTP_CLASS} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} check={checkOtp("email")} error={err ?? serverErr} />
-        {notice && <p className="text-xs text-muted">{notice}</p>}
-        <ErrorToast error={!serverErr ? error : null} message={wrong ? "That code is wrong or has expired. Try again." : undefined} />
-        <Button type="submit" loading={busy} className="w-full !py-2.5">
-          Verify email
-        </Button>
-        <ResendLink cooldown={cooldown} sending={sending} onClick={() => void send()} />
-      </div>
-    </form>
-  );
-}
-
-/** Step 2 (everyone, Google included): add a phone number, then confirm it with a code. */
+/** The only step left: add a phone number, then confirm it with a code (the email is verified before signup completes). */
 function PhoneStep() {
   const { user, reload } = useAuth();
-  const stepNo = user?.email && user.emailVerifiedAt ? "Last step" : "Step 2 of 2";
+  const stepNo = "Last step";
   const [phase, setPhase] = useState<"number" | "code">("number");
   const [phone, setPhone] = useState(user?.phone ?? "");
   const [code, setCode] = useState("");

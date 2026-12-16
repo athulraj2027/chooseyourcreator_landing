@@ -15,7 +15,6 @@ export type User = {
   role: Role;
   status: string;
   phoneVerifiedAt: string | null;
-  emailVerifiedAt: string | null;
   createdAt: string;
 };
 

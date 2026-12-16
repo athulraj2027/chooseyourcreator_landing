@@ -5,15 +5,18 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ArrowLeft, Building2, Check, User } from "lucide-react";
 import { WheelPicker } from "@/components/WheelPicker";
-import { CODES_SENT_KEY } from "@/lib/verification";
-import { checkEmail, checkPassword, focusFirstInvalid } from "@/lib/validate";
+import { useCooldown } from "@/lib/useCooldown";
+import { checkEmail, checkOtp, checkPassword, focusFirstInvalid } from "@/lib/validate";
 import { GoogleButton, googleEnabled } from "@/components/GoogleButton";
 import { Button, ChipSelect, ErrorToast, FieldError, TextAreaField, TextField } from "@/components/ui";
 import { ApiError, api, fieldErrors } from "@/lib/api";
-import { useAuth } from "@/lib/auth";
+import { useAuth, type PendingSignup } from "@/lib/auth";
 import { cn } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
 import { buildProfile, OnboardingProvider, questionsFor, useOnboarding, type Question, type Role } from "@/lib/onboarding";
+
+/** The started email signup survives a reload (the token only; the server holds the rest). */
+const PENDING_KEY = "cyc.signup.pending";
 
 const blank = (s: string) => (s.trim() === "" ? undefined : s.trim());
 
@@ -26,7 +29,7 @@ export default function SignupPage() {
 }
 
 function Onboarding() {
-  const { signup } = useAuth();
+  const { signup, verifySignup } = useAuth();
   const router = useRouter();
   const { options } = useMeta();
   const { role, index, answers, setRole, setIndex, set, reset } = useOnboarding();
@@ -43,6 +46,21 @@ function Onboarding() {
   const [password, setPassword] = useState("");
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [accountErrors, setAccountErrors] = useState<Record<string, string>>({});
+  const [pending, setPending] = useState<PendingSignup | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(PENDING_KEY);
+      if (saved) setPending(JSON.parse(saved) as PendingSignup);
+    } catch {
+      sessionStorage.removeItem(PENDING_KEY);
+    }
+  }, []);
+
+  function clearPending() {
+    sessionStorage.removeItem(PENDING_KEY);
+    setPending(null);
+  }
 
   const questions = role ? questionsFor(role) : [];
   const onAccount = started && role !== null && index >= questions.length;
@@ -100,9 +118,15 @@ function Onboarding() {
       : { provider: "EMAIL", email: email.trim(), password, referralSource: answers.referralSource };
     const body = { ...credentials, role, profile: buildProfile(role, answers), ...(role === "CREATOR" ? { referralCode: blank(answers.referralCode) } : {}) };
     try {
-      await signup(body);
+      const outcome = await signup(body);
+      if (outcome.status === "verify") {
+        // Nothing exists yet: confirm the emailed code to create the account. The answers stay saved in case of a typo.
+        sessionStorage.setItem(PENDING_KEY, JSON.stringify(outcome));
+        setPending(outcome);
+        setBusy(false);
+        return;
+      }
       reset();
-      sessionStorage.setItem(CODES_SENT_KEY, String(Date.now()));
       router.replace("/verify");
     } catch (e) {
       // Send the person to the question the server rejected.
@@ -115,6 +139,14 @@ function Onboarding() {
   }
 
   const err = (key: string) => accountErrors[key] ?? fields[key];
+
+  async function confirm(code: string) {
+    if (!pending) return;
+    await verifySignup(pending.signupToken, code);
+    clearPending();
+    reset();
+    router.replace("/verify");
+  }
 
   return (
     <div className="form-shell w-full max-w-lg p-6 sm:p-8">
@@ -193,7 +225,16 @@ function Onboarding() {
         </form>
       )}
 
-      {onAccount && (
+      {onAccount && pending && (
+        <CodeStep
+          pending={pending}
+          onConfirm={confirm}
+          onChangeEmail={clearPending}
+          onExpired={clearPending}
+        />
+      )}
+
+      {onAccount && !pending && (
         <form
           noValidate
           onSubmit={(e) => {
@@ -321,5 +362,81 @@ function WheelQuestion({ q, error }: { q: Extract<Question, { type: "wheel" }>; 
       <WheelPicker label={q.title} min={q.min} max={q.max} value={current || q.initial} onChange={(v) => set(q.field, String(v) as never)} />
       <div className="mt-2 flex justify-center"><FieldError message={error} /></div>
     </div>
+  );
+}
+
+/** Last step of an email signup: the account is created only once this code is confirmed. */
+function CodeStep({ pending, onConfirm, onChangeEmail, onExpired }: { pending: PendingSignup; onConfirm: (code: string) => Promise<void>; onChangeEmail: () => void; onExpired: () => void }) {
+  const [code, setCode] = useState("");
+  const [codeErr, setCodeErr] = useState<string | undefined>();
+  const [error, setError] = useState<unknown>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [cooldown, setCooldown] = useCooldown();
+
+  useEffect(() => {
+    setCooldown(pending.resendAfterSeconds);
+  }, [pending, setCooldown]);
+
+  async function submit() {
+    const bad = checkOtp("email")(code);
+    setCodeErr(bad ?? undefined);
+    if (bad) return focusFirstInvalid();
+    setBusy(true);
+    setError(null);
+    try {
+      await onConfirm(code.trim());
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 400) return onExpired(); // the pending signup is gone: start the last step again
+      setCodeErr(e instanceof ApiError && e.status === 401 ? "That code is wrong or has expired. Try again." : undefined);
+      setError(e);
+      setBusy(false);
+    }
+  }
+
+  async function resend() {
+    setSending(true);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await api<{ resendAfterSeconds?: number }>("/onboarding/signup/resend", { method: "POST", body: { signupToken: pending.signupToken }, auth: false });
+      setCooldown(res.resendAfterSeconds ?? 60);
+      setNotice("We sent you a new code.");
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 400) return onExpired();
+      const m = e instanceof ApiError && e.status === 429 ? /(\d+)s/.exec(e.message) : null;
+      if (m) setCooldown(Number(m[1]));
+      else setError(e);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        void submit();
+      }}
+    >
+      <button type="button" onClick={onChangeEmail} className="mb-4 inline-flex cursor-pointer items-center gap-1 text-xs text-muted hover:text-ink">
+        <ArrowLeft className="size-3.5" /> Use a different email
+      </button>
+      <h1 className="h-display text-3xl">Check your email</h1>
+      <p className="mt-1 text-sm text-muted">We sent a 6-digit code to {pending.email}. Your account is created once you confirm it.</p>
+      <div className="mt-6 space-y-4">
+        <TextField label="Email code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className="[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.4em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} check={checkOtp("email")} error={codeErr} autoFocus />
+        {notice && <p className="text-xs text-muted">{notice}</p>}
+        <ErrorToast error={!codeErr ? error : null} />
+        <Button type="submit" loading={busy} className="w-full !py-2.5">
+          Create account
+        </Button>
+        <button type="button" disabled={cooldown > 0 || sending} onClick={() => void resend()} className="cursor-pointer text-xs text-muted underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60">
+          {cooldown > 0 ? `Resend code in ${cooldown}s` : sending ? "Sending…" : "Resend code"}
+        </button>
+      </div>
+    </form>
   );
 }
