@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Building2, Check, Sparkles } from "lucide-react";
+import { ArrowLeft, Building2, Check, User } from "lucide-react";
 import { WheelPicker } from "@/components/WheelPicker";
 import { CODES_SENT_KEY } from "@/lib/verification";
 import { checkEmail, checkPassword, focusFirstInvalid } from "@/lib/validate";
@@ -131,7 +131,7 @@ function Onboarding() {
           <div className="mt-6 grid gap-3 sm:grid-cols-2">
             {(
               [
-                { id: "CREATOR", title: "I'm a creator", text: "Find paid campaigns, sign agreements and get paid.", icon: Sparkles },
+                { id: "CREATOR", title: "I'm a creator", text: "Find paid campaigns, sign agreements and get paid.", icon: User },
                 { id: "BRAND", title: "I'm a brand", text: "Post campaigns and work with creators you can trust.", icon: Building2 },
               ] as const
             ).map(({ id, title, text, icon: Icon }) => (
