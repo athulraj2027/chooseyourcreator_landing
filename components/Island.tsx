@@ -71,13 +71,14 @@ export function Island() {
           {small && (
             <span key={section} aria-hidden="true" className="pop flex items-center gap-2 truncate text-sm font-medium">
               <span className="size-1.5 shrink-0 rounded-full bg-accent" />
-              {section || "Early access"}
+              {section || "Welcome"}
             </span>
           )}
         </div>
 
         <ThemeToggle className="ml-auto max-sm:hidden" />
-        <a href="#join" className="btn-ghost shrink-0 rounded-full py-2.5 max-sm:px-3 max-sm:text-xs">Join waitlist</a>
+        <a href="/login" className="nav-link shrink-0 px-2 text-sm text-white/80 hover:text-white max-sm:hidden">Log in</a>
+        <a href="/signup" className="btn-ghost shrink-0 rounded-full py-2.5 max-sm:px-3 max-sm:text-xs">Get started</a>
       </div>
     </header>
   );

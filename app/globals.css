@@ -67,6 +67,7 @@
 html { scroll-behavior: smooth; }
 body { @apply bg-paper font-sans text-ink antialiased; }
 
+@utility no-scrollbar { scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 @utility h-display { @apply font-display font-medium tracking-[-0.025em]; }
 @utility btn { @apply relative overflow-hidden inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
 
@@ -77,6 +78,8 @@ body { @apply bg-paper font-sans text-ink antialiased; }
   .btn-ghost { @apply btn border-line bg-surface text-ink shadow-sm hover:bg-wash; }
   .mark { @apply text-brand underline decoration-brand/40 decoration-2 underline-offset-[6px]; }
   .card { @apply rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]; }
+  /* Forms sit directly on the page background: no card, border or fill. */
+  .form-shell { @apply bg-transparent; }
   .dots {
     background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
     background-size: 9px 9px;

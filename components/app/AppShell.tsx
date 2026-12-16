@@ -1,0 +1,239 @@
+"use client";
+
+import Image from "next/image";
+import { needsVerification } from "@/lib/verification";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import {
+  BarChart3,
+  Bell,
+  Building2,
+  CreditCard,
+  FileSignature,
+  Gift,
+  Heart,
+  LayoutDashboard,
+  LifeBuoy,
+  LogOut,
+  Megaphone,
+  Menu,
+  MessageSquare,
+  Search,
+  Settings,
+  ShieldAlert,
+  Star,
+  Users,
+  Wallet,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { Avatar, Button, Spinner } from "@/components/ui";
+import { useAuth } from "@/lib/auth";
+import { useApi } from "@/lib/query";
+import { cn } from "@/lib/format";
+import type { Role } from "@/lib/types";
+
+type NavItem = { href: string; label: string; icon: LucideIcon };
+
+const CREATOR_NAV: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/campaigns", label: "Find campaigns", icon: Search },
+  { href: "/applications", label: "Applications", icon: Megaphone },
+  { href: "/agreements", label: "Agreements", icon: FileSignature },
+  { href: "/messages", label: "Messages", icon: MessageSquare },
+  { href: "/brands", label: "Brands", icon: Building2 },
+  { href: "/following", label: "Following", icon: Heart },
+  { href: "/earnings", label: "Earnings", icon: Wallet },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/reviews", label: "Reviews", icon: Star },
+  { href: "/referrals", label: "Refer & earn", icon: Gift },
+  { href: "/support", label: "Support", icon: LifeBuoy },
+];
+
+const BRAND_NAV: NavItem[] = [
+  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
+  { href: "/campaigns", label: "Campaigns", icon: Megaphone },
+  { href: "/creators", label: "Find creators", icon: Search },
+  { href: "/agreements", label: "Agreements", icon: FileSignature },
+  { href: "/messages", label: "Messages", icon: MessageSquare },
+  { href: "/followers", label: "Followers", icon: Users },
+  { href: "/analytics", label: "Analytics", icon: BarChart3 },
+  { href: "/reviews", label: "Reviews", icon: Star },
+  { href: "/billing", label: "Plan & billing", icon: CreditCard },
+  { href: "/support", label: "Support", icon: LifeBuoy },
+];
+
+function Logo() {
+  return (
+    <Link href="/dashboard" className="flex items-center gap-2 font-display text-[17px] font-semibold tracking-tight">
+      <Image src="/logo.png" alt="" width={34} height={33} className="dark:rounded-full dark:bg-white dark:p-1" />
+      ChooseYourCreator
+    </Link>
+  );
+}
+
+function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+  const pathname = usePathname();
+  return (
+    <nav className="flex flex-col gap-0.5">
+      {items.map(({ href, label, icon: Icon }) => {
+        const active = pathname === href || pathname.startsWith(`${href}/`);
+        return (
+          <Link
+            key={href}
+            href={href}
+            onClick={onNavigate}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+              active ? "bg-ink text-on-ink" : "text-muted hover:bg-wash hover:text-ink",
+            )}
+          >
+            <Icon className="size-4 shrink-0" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const { status, role, user, name, creator, brand, logout, retry } = useAuth();
+  const router = useRouter();
+  const pathname = usePathname();
+  const [drawer, setDrawer] = useState(false);
+
+  const unread = useApi<{ unreadCount: number }>("/notifications/unread-count", undefined, { enabled: status === "authed", refetchInterval: 60_000 });
+
+  useEffect(() => {
+    if (status === "anon") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
+    if (status === "authed" && needsVerification(user)) router.replace("/verify");
+  }, [status, user, router, pathname]);
+
+  useEffect(() => setDrawer(false), [pathname]);
+
+  if (status === "error") {
+    return (
+      <div className="grid min-h-svh place-items-center px-6 text-center">
+        <div>
+          <p className="font-medium">We can't reach the server</p>
+          <p className="mt-1 text-sm text-muted">Check your connection, then try again.</p>
+          <Button className="mt-4" onClick={retry}>
+            Try again
+          </Button>
+        </div>
+      </div>
+    );
+  }
+  if (status !== "authed" || !role || needsVerification(user)) {
+    return (
+      <div className="grid min-h-svh place-items-center">
+        <Spinner className="size-7" />
+      </div>
+    );
+  }
+
+  const items = role === "BRAND" ? BRAND_NAV : CREATOR_NAV;
+  const avatar = creator?.avatarUrl ?? brand?.logoUrl ?? null;
+  const unverified = user && !user.emailVerifiedAt && !user.phoneVerifiedAt;
+  const unreadCount = unread.data?.unreadCount ?? 0;
+
+  const account = (
+    <div className="border-t border-line pt-3">
+      <Link href="/settings" className="flex items-center gap-3 rounded-lg p-2 hover:bg-wash">
+        <Avatar name={name} src={avatar} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-medium">{name}</span>
+          <span className="block truncate text-xs text-muted">{role === "BRAND" ? "Brand" : "Creator"}{(creator?.handle ?? brand?.handle) ? ` · @${creator?.handle ?? brand?.handle}` : ""}</span>
+        </span>
+        <Settings className="size-4 text-muted" />
+      </Link>
+      <button type="button" onClick={() => void logout().then(() => router.replace("/login"))} className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-wash hover:text-ink">
+        <LogOut className="size-4" />
+        Sign out
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr]">
+      <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-surface p-4 lg:flex">
+        <Logo />
+        <div className="-mx-1 flex-1 overflow-y-auto px-1">
+          <NavLinks items={items} />
+        </div>
+        {account}
+      </aside>
+
+      <div className="min-w-0">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-paper/85 px-4 backdrop-blur-md sm:px-6">
+          <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-wash lg:hidden">
+            <Menu className="size-5" />
+          </button>
+          <div className="lg:hidden">
+            <Logo />
+          </div>
+          <div className="ml-auto flex items-center gap-1">
+            <ThemeToggle className="hover:bg-wash" />
+            <Link href="/notifications" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`} className="relative grid size-10 place-items-center rounded-full hover:bg-wash">
+              <Bell className="size-[18px]" />
+              {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
+            </Link>
+            <Link href="/settings" aria-label="Settings" className="ml-1">
+              <Avatar name={name} src={avatar} size={32} />
+            </Link>
+          </div>
+        </header>
+
+        {unverified && (
+          <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs sm:px-6">
+            <ShieldAlert className="size-4 shrink-0 text-amber-600" />
+            <span>Verify your email or phone to secure your account and unlock everything.</span>
+            <Link href="/settings?tab=verify" className="ml-auto shrink-0 font-semibold underline">
+              Verify
+            </Link>
+          </div>
+        )}
+
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+      </div>
+
+      {drawer && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={() => setDrawer(false)} />
+          <div className="pop absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-5 bg-surface p-4 shadow-2xl">
+            <div className="flex items-center justify-between">
+              <Logo />
+              <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-wash">
+                <X className="size-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              <NavLinks items={items} onNavigate={() => setDrawer(false)} />
+            </div>
+            {account}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Wrap a page only one role can use. */
+export function RoleGate({ role, children }: { role: Role; children: React.ReactNode }) {
+  const { role: current } = useAuth();
+  if (current !== role) {
+    return (
+      <div className="rounded-2xl border border-dashed border-line px-6 py-14 text-center">
+        <p className="font-medium">This page is for {role === "BRAND" ? "brands" : "creators"}</p>
+        <Link href="/dashboard" className="btn-ghost mt-4">
+          Back to dashboard
+        </Link>
+      </div>
+    );
+  }
+  return <>{children}</>;
+}

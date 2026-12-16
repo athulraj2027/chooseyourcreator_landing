@@ -10,10 +10,10 @@ const caveat = Caveat({ subsets: ["latin"], variable: "--font-caveat" });
 export const metadata: Metadata = {
   title: "ChooseYourCreator — Brand deals, done properly",
   description:
-    "Post campaigns or apply to them, sign a written agreement, chat, deliver and review in one place. Join the waitlist.",
+    "Post campaigns or apply to them, sign a written agreement, chat, deliver and review in one place.",
   openGraph: {
     title: "Stop running brand deals out of your DMs",
-    description: "Where brands and creators find each other and put the deal in writing. Join the waitlist.",
+    description: "Where brands and creators find each other and put the deal in writing.",
     type: "website",
   },
 };

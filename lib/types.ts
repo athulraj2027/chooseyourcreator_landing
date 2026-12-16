@@ -1,0 +1,446 @@
+/** Shapes returned by the API (see the backend's docs/). Optional fields are ones the server may omit. */
+
+export type Role = "CREATOR" | "BRAND" | "ADMIN";
+export type Platform = "INSTAGRAM" | "YOUTUBE" | "FACEBOOK";
+
+export type Paged<T> = {
+  items: T[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+};
+
+export type User = {
+  id: string;
+  email: string | null;
+  phone: string | null;
+  role: Role;
+  status: string;
+  phoneVerifiedAt: string | null;
+  emailVerifiedAt: string | null;
+  createdAt: string;
+};
+
+export type CreatorProfile = {
+  id: string;
+  userId?: string;
+  displayName: string;
+  handle: string | null;
+  avatarUrl: string | null;
+  bio: string | null;
+  country: string | null;
+  city: string | null;
+  age?: number;
+  gender?: string;
+  languages: string[];
+  niches: string[];
+  platforms: Platform[];
+  formats: string[];
+  startingRate: number | null;
+  currency: string;
+  openToOffers: boolean;
+  isAvailable: boolean;
+  followersCount?: number;
+  rating?: number | null;
+};
+
+export type BrandProfile = {
+  id: string;
+  userId?: string;
+  companyName: string;
+  handle: string | null;
+  websiteUrl: string | null;
+  logoUrl: string | null;
+  description: string | null;
+  industry: string | null;
+  accountType: "BRAND" | "AGENCY";
+  contactRole?: string | null;
+  targetNiches: string[];
+  targetPlatforms: Platform[];
+  targetCountries: string[];
+  targetLanguages: string[];
+  currency: string;
+  followersCount?: number;
+  freeCampaignsUsed?: number;
+};
+
+export type BrandRef = { id: string; companyName: string; handle: string; logoUrl: string | null; accountType?: string };
+export type CreatorRef = { id: string; displayName: string; handle: string; avatarUrl: string | null; userId?: string; country?: string | null; niches?: string[]; platforms?: Platform[] };
+
+export type Deliverable = { id: string; format: string; quantity: number; title: string; instructions: string | null };
+export type PlatformQuota = {
+  id: string;
+  platform: Platform;
+  creatorsNeeded: number;
+  creatorsAccepted: number;
+  budgetMin: number | null;
+  budgetMax: number | null;
+  deliverables: Deliverable[];
+};
+
+export type Campaign = {
+  id: string;
+  brand?: BrandRef;
+  brandId?: string;
+  title: string;
+  description: string;
+  visibility: "PUBLIC" | "PRIVATE";
+  status: "DRAFT" | "OPEN" | "PAUSED" | "FULL" | "COMPLETED" | "CANCELLED";
+  compensationType: string;
+  totalCreatorsNeeded: number;
+  totalCreatorsAccepted: number;
+  budgetMinPerCreator: number;
+  budgetMaxPerCreator: number;
+  currency: string;
+  minFollowers: number | null;
+  maxFollowers: number | null;
+  minAvgViews: number | null;
+  minEngagementRate: number | null;
+  requiredNiches: string[];
+  requiredCountries: string[];
+  requiredLanguages: string[];
+  strictRequirements: boolean;
+  requireVerifiedSocial: boolean;
+  applicationDeadline: string | null;
+  startDate: string;
+  endDate: string;
+  platformQuotas?: PlatformQuota[];
+  createdAt: string;
+};
+
+export type Application = {
+  id: string;
+  campaignId: string;
+  creatorId: string;
+  targetPlatform: Platform;
+  pitch: string;
+  proposedRate: number;
+  currency: string;
+  followersSnapshot: number | null;
+  avgViewsSnapshot: number | null;
+  engagementSnapshot: number | null;
+  meetsCriteria: boolean;
+  status: "APPLIED" | "SHORTLISTED" | "APPROVED" | "REJECTED" | "WITHDRAWN";
+  reviewNote: string | null;
+  createdAt: string;
+  campaign?: Campaign;
+  creator?: CreatorRef;
+};
+
+export type Invitation = {
+  id: string;
+  campaignId: string;
+  creatorId: string;
+  targetPlatform: Platform;
+  message: string | null;
+  offeredRate: number;
+  currency: string;
+  status: "PENDING" | "ACCEPTED" | "DECLINED" | "EXPIRED" | "CANCELLED";
+  expiresAt: string | null;
+  createdAt: string;
+  campaign?: Campaign;
+  creator?: CreatorRef;
+};
+
+export type AgreementStatus =
+  | "PENDING_SIGNATURES"
+  | "PENDING_PAYMENT"
+  | "ACTIVE"
+  | "COMPLETED"
+  | "DISPUTED"
+  | "CANCELLED"
+  | "TERMINATED"
+  | "EXPIRED"
+  | "REFUNDED";
+
+export type Agreement = {
+  id: string;
+  agreementNumber: string;
+  campaignId: string;
+  campaignTitle: string;
+  targetPlatform: Platform;
+  origin: string;
+  status: AgreementStatus;
+  compensationType: string;
+  agreedAmount: number;
+  currency: string;
+  commissionBps: number;
+  grossAmountPaise: number;
+  platformFeePaise: number;
+  creatorNetPaise: number;
+  paymentSchedule: string;
+  usageRights: string;
+  termsVersion: number;
+  deliverablesTotal: number;
+  deliverablesApproved: number;
+  brandSignedAt: string | null;
+  creatorSignedAt: string | null;
+  paymentDeadlineAt: string | null;
+  fundedAt: string | null;
+  startDate: string;
+  endDate: string;
+  signByDeadline: string | null;
+  completedAt: string | null;
+  brand: BrandRef;
+  creator: CreatorRef;
+  createdAt: string;
+};
+
+export type AgreementDeliverable = {
+  id: string;
+  format: string;
+  title: string;
+  instructions: string | null;
+  itemIndex: number;
+  dueDate: string | null;
+  status: string;
+  revisionsUsed: number;
+  maxRevisions: number;
+  submittedAt: string | null;
+  reviewDueAt: string | null;
+  approvedAt: string | null;
+  latestSubmission: Submission | null;
+};
+
+export type Submission = {
+  id: string;
+  round: number;
+  submissionType: string;
+  contentUrl: string | null;
+  thumbnailUrl: string | null;
+  captionText: string | null;
+  creatorNotes: string | null;
+  reviewDecision: string;
+  reviewNote: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+};
+
+export type Milestone = {
+  id: string;
+  milestoneType: string;
+  title: string;
+  percentage: number;
+  amount: number;
+  currency: string;
+  status: string;
+  dueAt: string | null;
+  releasedAt?: string | null;
+};
+
+export type AgreementDetail = Agreement & {
+  barterDescription: string | null;
+  exclusivityDays: number;
+  exclusivityCategory: string | null;
+  maxRevisions: number;
+  autoApproveDays: number;
+  customClauses: string | null;
+  requireDigiLocker: boolean;
+  termsHash: string;
+  version: number;
+  terminationReason: string | null;
+  signatures: { id: string; signerRole: string; legalName: string; signedAt: string; signerOrganization: string | null }[];
+  deliverables: AgreementDeliverable[];
+  milestones: Milestone[];
+  disputes?: { id: string; reasonCode: string; description: string; status: string; createdAt: string }[];
+};
+
+export type SocialAccount = {
+  id: string;
+  platform: Platform;
+  handle: string;
+  displayName: string | null;
+  profileUrl: string | null;
+  avatarUrl: string | null;
+  followersCount: number | null;
+  engagementRate: number | null;
+  status: string;
+  isPrimary: boolean;
+  lastSyncedAt: string | null;
+};
+
+export type BankAccount = {
+  id: string;
+  accountHolderName: string;
+  accountNumberLast4: string;
+  ifscCode: string;
+  bankName: string | null;
+  upiId: string | null;
+  verificationStatus: string;
+  isPrimary: boolean;
+};
+
+export type Payout = {
+  id: string;
+  agreementId: string;
+  grossAmountPaise: number;
+  platformFeePaise: number;
+  netAmountPaise: number;
+  currency: string;
+  status: string;
+  utr: string | null;
+  failureReason: string | null;
+  kind?: string;
+  createdAt: string;
+  settledAt: string | null;
+};
+
+export type Conversation = {
+  id: string;
+  counterparty: { role: Role; userId: string; profileId: string; name: string; handle: string; imageUrl: string | null };
+  lastMessage: { body?: string | null; type?: string; createdAt?: string; isMine?: boolean } | null;
+  unreadCount: number;
+  peerLastReadAt: string | null;
+  createdAt: string;
+  canSend?: boolean;
+  sendBlockedReason?: string | null;
+};
+
+export type ChatMessage = {
+  id: string;
+  conversationId: string;
+  senderRole: Role;
+  isMine: boolean;
+  type: "TEXT" | "IMAGE" | "VOICE" | "FILE";
+  body: string | null;
+  attachment: { filename: string; contentType: string; sizeBytes: number; durationSeconds?: number; downloadUrl: string } | null;
+  isEdited: boolean;
+  isDeleted: boolean;
+  deliveryStatus: string;
+  deliveredAt: string | null;
+  createdAt: string;
+};
+
+export type AppNotification = {
+  id: string;
+  type: string;
+  title: string;
+  body: string;
+  data: Record<string, unknown> | null;
+  isRead: boolean;
+  createdAt: string;
+};
+
+export type Review = {
+  id: string;
+  agreementId: string;
+  campaignId: string;
+  direction: "BRAND_TO_CREATOR" | "CREATOR_TO_BRAND";
+  rating: number;
+  wouldWorkAgain: boolean;
+  subRatings: Record<string, number> | null;
+  headline: string | null;
+  comment: string | null;
+  tags: string[];
+  status: string;
+  publishedAt: string | null;
+  blindRevealAt: string | null;
+  replyText: string | null;
+  createdAt: string;
+};
+
+export type PendingReview = {
+  agreementId: string;
+  agreementNumber: string;
+  campaignTitle: string;
+  targetPlatform: Platform;
+  direction: Review["direction"];
+  counterpartName: string;
+  counterpartHandle: string;
+  counterpartSubmitted: boolean;
+  windowClosesAt: string;
+};
+
+export type ReviewStats = {
+  totalReviews: number;
+  averageRating: number;
+  bayesianScore: number;
+  wouldWorkAgainPct: number;
+  ratingCounts: Record<string, number>;
+  subRatingAverages: Record<string, number>;
+};
+
+export type Ticket = {
+  id: string;
+  ticketNumber: string;
+  category: string;
+  priority: string;
+  status: string;
+  subject: string;
+  agreement: { id: string; agreementNumber: string; campaignTitle: string } | null;
+  messageCount: number;
+  lastActivityAt: string;
+  createdAt: string;
+  description?: string;
+  hasStaffResponse?: boolean;
+  messages?: { id: string; authorRole: string; isMine: boolean; isInternal: boolean; body: string; createdAt: string }[];
+  permissions?: { canEdit: boolean; canDelete: boolean; canReply: boolean };
+};
+
+export type TrackedPost = {
+  id: string;
+  deliverableId: string;
+  deliverableTitle: string;
+  agreementId: string;
+  campaignId: string;
+  campaignTitle: string;
+  platform: Platform;
+  postUrl: string;
+  title: string | null;
+  thumbnailUrl: string | null;
+  publishedAt: string | null;
+  status: string;
+  lastFetchedAt: string | null;
+  needsReconnect: boolean;
+  metrics: Record<"views" | "likes" | "comments" | "shares" | "saves" | "reach" | "impressions", number | null>;
+};
+
+export type Plan = {
+  id: string;
+  code: string;
+  tier: string;
+  name: string;
+  description: string | null;
+  currency: string;
+  monthlyPricePaise: number;
+  annualPricePaise: number;
+  trialDays: number;
+  isDefaultFree: boolean;
+  maxActiveCampaigns: number;
+  maxCreatorsPerCampaign: number;
+  maxPlatformsPerCampaign: number;
+  allowPrivateCampaigns: boolean;
+  monthlyInviteLimit: number;
+  commissionBps?: number;
+  analyticsLevel?: string;
+};
+
+export type Invoice = {
+  id: string;
+  orderId: string;
+  invoiceNumber: string;
+  billingInterval: string;
+  totalAmountPaise: number;
+  gstAmountPaise: number;
+  currency: string;
+  status: string;
+  isCustomBill: boolean;
+  billTitle: string | null;
+  createdAt: string;
+};
+
+export type Address = {
+  id: string;
+  label: string | null;
+  recipientName: string;
+  phone: string;
+  line1: string;
+  line2: string | null;
+  landmark: string | null;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+  isDefault: boolean;
+};
+
+export type MetaOption = { value: string; label: string };
+export type Meta = Record<string, MetaOption[]>;

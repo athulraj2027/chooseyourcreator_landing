@@ -1,4 +1,6 @@
 import Image from "next/image";
+import Link from "next/link";
+import { ArrowRight, BadgeCheck, Handshake, LogIn, Plus, Sparkles } from "lucide-react";
 import { Fragment } from "react";
 import { Compare } from "@/components/Compare";
 import { Features } from "@/components/Features";
@@ -10,7 +12,6 @@ import { Problem } from "@/components/Problem";
 import { ProductPreview } from "@/components/ProductPreview";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { stepImages } from "@/lib/step-images";
-import { WaitlistForm } from "@/components/WaitlistForm";
 
 const SIDES = [
   {
@@ -27,11 +28,10 @@ const SIDES = [
 
 const FAQS = [
   ["What is ChooseYourCreator?", "A marketplace where brands run creator campaigns: applications and invites, agreements, deliverables, chat and reviews in one place."],
-  ["Is it live?", "Not yet. We're building it now. Join the waitlist and we'll email you when early access opens."],
-  ["Does joining the waitlist cost anything?", "No. Joining is free and doesn't commit you to anything."],
+  ["Is it live?", "Yes. Create a free account as a creator or a brand and start in minutes."],
+  ["Does it cost anything to sign up?", "No. Creating an account is free. Brands can pick a paid plan later for higher limits."],
   ["Which platforms do you support?", "We're building for Instagram, YouTube and Facebook campaigns."],
-  ["Do I need a huge following?", "No. Creators of any size can join the waitlist. Individual campaigns may set their own criteria."],
-  ["What will you do with my email?", "Only send you updates about the launch. To be removed, reply to any of them."],
+  ["Do I need a huge following?", "No. Creators of any size can sign up. Individual campaigns may set their own criteria."],
 ];
 
 function Logo() {
@@ -61,16 +61,13 @@ export default function Home() {
           <HeroScene />
           <div className="relative w-full">
             <p data-hero className="card mb-6 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-medium">
-              <span className="size-1.5 rounded-full bg-accent" /> Early access opening soon
+              <span className="size-1.5 rounded-full bg-accent" /> Now open: sign up free
             </p>
             <h1 className="h-display mx-auto max-w-3xl text-[2.6rem] leading-[1.05] sm:text-7xl">
               <span data-hero className="inline-block">Stop</span>{" "}
               <span data-hero className="inline-block">running</span>{" "}
               <span data-hero aria-hidden="true" className="card mx-1 inline-grid size-[0.95em] -rotate-6 place-items-center align-[-0.12em] shadow-md">
-                <svg viewBox="0 0 24 24" className="size-[55%] text-brand" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 12a8 8 0 0 1-11.5 7.2L4 20l1-4.8A8 8 0 1 1 21 12Z" />
-                  <path d="M8.5 12h.01M12 12h.01M15.500 12h.01" />
-                </svg>
+                <Handshake className="size-[55%] text-brand" strokeWidth={2} />
               </span>{" "}
               {["brand", "deals", "out", "of", "your"].map((word) => (
                 <Fragment key={word}>
@@ -87,9 +84,6 @@ export default function Home() {
             <p data-hero className="mx-auto mt-6 max-w-xl text-lg leading-7 tracking-tight text-muted sm:text-xl">
               Find the right creator or your next campaign, put the deal in writing, and track it from first message to final review.
             </p>
-            <div data-hero id="join" className="mt-9 scroll-mt-28">
-              <WaitlistForm id="hero" />
-            </div>
           </div>
         </section>
 
@@ -104,12 +98,12 @@ export default function Home() {
         <section id="who" className="shell grid scroll-mt-16 gap-5 px-5 py-16 sm:px-8 md:grid-cols-2">
           {SIDES.map((side) => (
             <div data-reveal key={side.who} className="rounded-[2.5rem] bg-wash px-6 py-10 sm:px-10">
-              <Eyebrow>{side.who}</Eyebrow>
+              <Eyebrow><Sparkles className="mr-1.5 inline size-5 align-[-0.2em]" aria-hidden="true" />{side.who}</Eyebrow>
               <h2 className="h-display text-3xl">{side.title}</h2>
               <ul data-stagger className="mt-6 divide-y divide-ink/10 border-y border-ink/10">
                 {side.points.map((point) => (
                   <li key={point} className="flex gap-3 py-3.5 text-sm">
-                    <span className="text-brand" aria-hidden="true">✓</span>
+                    <BadgeCheck className="size-5 shrink-0 text-brand" aria-hidden="true" />
                     {point}
                   </li>
                 ))}
@@ -127,7 +121,7 @@ export default function Home() {
               <details key={question} className="group">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-sm font-medium">
                   {question}
-                  <span aria-hidden="true" className="text-lg text-muted transition-transform duration-300 group-open:rotate-45">+</span>
+                  <Plus aria-hidden="true" className="size-5 shrink-0 text-muted transition-transform duration-300 group-open:rotate-45" />
                 </summary>
                 <p className="pb-4 text-sm leading-6 text-muted">{answer}</p>
               </details>
@@ -138,8 +132,11 @@ export default function Home() {
         <section className="mx-auto mb-10 w-[calc(100%-2.5rem)] max-w-[1056px] rounded-[2.5rem] bg-wash px-5 py-20 text-center">
           <Image src="/logo.png" alt="" width={123} height={120} className="bob mx-auto mb-4 dark:rounded-full dark:bg-white dark:p-3" />
           <h2 data-reveal className="h2 mx-auto max-w-2xl">Make your next collab your <span className="mark">easiest</span> one</h2>
-          <p className="mx-auto mb-8 mt-4 max-w-md text-muted">Be among the first brands and creators to try it.</p>
-          <WaitlistForm id="footer" />
+          <p className="mx-auto mb-8 mt-4 max-w-md text-muted">Join the brands and creators doing deals properly.</p>
+          <div className="flex flex-wrap items-center justify-center gap-3">
+                <Link href="/signup" className="btn-primary inline-flex items-center gap-2 rounded-full px-8 py-4 text-base">Get started <ArrowRight className="size-4" aria-hidden="true" /></Link>
+                <Link href="/login" className="btn-ghost inline-flex items-center gap-2 rounded-full px-8 py-4 text-base"><LogIn className="size-4" aria-hidden="true" /> Log in</Link>
+              </div>
         </section>
       </main>
 

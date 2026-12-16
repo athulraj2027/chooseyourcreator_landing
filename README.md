@@ -1,18 +1,15 @@
-# ChooseYourCreator landing page
+# ChooseYourCreator web
 
-Waitlist landing page (Next.js 16, Tailwind 4). Sign-ups are written to a Google Sheet.
+Landing page and web app (Next.js 16, Tailwind 4).
 
 ```bash
 npm install
 npm run dev
 ```
+## Web app (creators and brands)
 
-## Connect the Google Sheet
+Besides the landing page at `/`, this project is the creator/brand web app: sign up / log in, campaigns, applications, agreements, payments, chat, notifications, analytics, billing, support and settings. Admin accounts use the separate admin panel.
 
-1. Create a Google Sheet, then open **Extensions > Apps Script**.
-2. Replace the code with `google-apps-script/Code.local.gs` if you have it (the secret is already filled in). Otherwise use `Code.gs` and set `SECRET` to a long random string.
-3. **Deploy > New deployment > Web app**. Execute as **Me**, who has access **Anyone**. Authorise it.
-4. Copy `.env.example` to `.env.local`. Set `GOOGLE_SHEET_WEBHOOK_URL` to the `/exec` URL and `GOOGLE_SHEET_SECRET` to the same string as `SECRET`.
-5. Restart `npm run dev` and submit the form. A `Waitlist` tab appears with the row.
-
-Set the same two variables on your host when you deploy. After editing the script, publish a new version of the deployment.
+1. Start the backend API (default `http://localhost:4000`).
+2. Set `NEXT_PUBLIC_API_URL` in `.env.local` (and optionally `NEXT_PUBLIC_GOOGLE_CLIENT_ID` for Google sign-in).
+3. `npm run dev` serves the site on **http://localhost:3001**.

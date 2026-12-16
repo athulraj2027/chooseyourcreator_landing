@@ -98,7 +98,7 @@ export function Compare() {
       </ul>
 
       <p data-reveal className="mt-14 text-center">
-        <a href="#join" className="btn-primary rounded-full px-8 py-4 text-base">Stop chasing, join the waitlist</a>
+        <a href="/signup" className="btn-primary rounded-full px-8 py-4 text-base">Stop chasing, get started</a>
       </p>
     </section>
   );
