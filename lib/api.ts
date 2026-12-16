@@ -51,6 +51,24 @@ let tokens: Tokens | null = null;
 let loaded = false;
 const listeners = new Set<() => void>();
 
+/** Routing hint for proxy.ts: present while a session is stored. Holds no secret. */
+export const AUTH_COOKIE = "cyc_auth";
+
+function syncAuthCookie(session: Tokens | null) {
+  if (typeof document === "undefined") return;
+  if (!session) {
+    document.cookie = `${AUTH_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+    return;
+  }
+  const seconds = Math.max(60, Math.floor((new Date(session.refreshTokenExpiresAt).getTime() - Date.now()) / 1000) || 0);
+  document.cookie = `${AUTH_COOKIE}=1; Path=/; Max-Age=${seconds}; SameSite=Lax`;
+}
+
+/** The session is gone or was never valid: drop the routing hint too, so the guard stops sending the user to the dashboard. */
+export function clearAuthCookie() {
+  syncAuthCookie(null);
+}
+
 function load() {
   if (loaded || typeof window === "undefined") return;
   loaded = true;
@@ -60,6 +78,7 @@ function load() {
   } catch {
     tokens = null;
   }
+  syncAuthCookie(tokens); // keeps sessions from before the cookie existed working
 }
 
 export function getTokens(): Tokens | null {
@@ -76,6 +95,7 @@ export function setTokens(next: Tokens | null) {
   } catch {
     // Private mode: the session lasts until the tab closes.
   }
+  syncAuthCookie(next);
   listeners.forEach((fn) => fn());
 }
 
