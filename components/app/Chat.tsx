@@ -17,7 +17,7 @@ export function Chat({ activeId }: { activeId?: string }) {
     <div className="card -mx-1 grid h-[calc(100svh-9.5rem)] min-h-[28rem] overflow-hidden !p-0 md:grid-cols-[18rem_1fr] lg:h-[calc(100svh-8rem)]">
       <aside className={cn("flex-col overflow-y-auto border-r border-line", activeId ? "hidden md:flex" : "flex")}>
         <div className="border-b border-line px-4 py-3 text-sm font-semibold">Messages</div>
-        {list.isPending ? <Loading /> : list.error ? <div className="p-3"><ErrorBox error={list.error} onRetry={() => void list.refetch()} /></div> : list.data!.items.length === 0 ? (
+        {list.isPending ? <Loading variant="rows" /> : list.error ? <div className="p-3"><ErrorBox error={list.error} onRetry={() => void list.refetch()} /></div> : list.data!.items.length === 0 ? (
           <p className="p-5 text-sm text-muted">No conversations yet. Start one from an application or invitation.</p>
         ) : (
           list.data!.items.map((c) => (
@@ -139,7 +139,7 @@ function Thread({ id }: { id: string }) {
     }
   }
 
-  if (convo.isPending) return <Loading />;
+  if (convo.isPending) return <Loading variant="rows" />;
   if (convo.error) return <div className="p-4"><ErrorBox error={convo.error} /></div>;
   const c = convo.data!.conversation;
   const canMoreOlder = hasMore ?? (latest.data?.hasMore ?? false);
@@ -156,7 +156,7 @@ function Thread({ id }: { id: string }) {
       </div>
 
       <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
-        {latest.isPending ? <Loading /> : (
+        {latest.isPending ? <Loading variant="rows" /> : (
           <>
             {canMoreOlder && <div className="text-center"><Button variant="subtle" size="sm" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>}
             {messages.length === 0 && <p className="py-10 text-center text-sm text-muted">Say hello 👋</p>}
