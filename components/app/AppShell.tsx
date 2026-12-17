@@ -103,7 +103,7 @@ function Logo() {
 function NavLinks({ items, counts, onNavigate }: { items: NavItem[]; counts: Record<string, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
   const currentTab = useSearchParams().get("tab");
-  const [closed, setClosed] = useState<Record<string, boolean>>({});
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
     <nav className="flex flex-col gap-0.5">
       {items.map(({ href, label, icon: Icon, children }) => {
@@ -120,25 +120,20 @@ function NavLinks({ items, counts, onNavigate }: { items: NavItem[]; counts: Rec
             </Link>
           );
         }
-        const open = active && !closed[href];
+        const open = expanded[href] ?? active;
         const activeTab = children.some((c) => c.tab === currentTab) ? currentTab : children[0]!.tab;
         return (
           <div key={href}>
-            <div className="flex items-center">
-              <Link href={`${href}?tab=${children[0]!.tab}`} onClick={onNavigate} className={cn(rowClass, "flex-1", active && "bg-wash")}>
-                <Icon className="size-4 shrink-0" />
-                {label}
-              </Link>
-              <button
-                type="button"
-                aria-label={`${open ? "Collapse" : "Expand"} ${label}`}
-                aria-expanded={open}
-                onClick={() => setClosed((c) => ({ ...c, [href]: active ? !c[href] : false }))}
-                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-muted hover:bg-wash hover:text-ink"
-              >
-                <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
-              </button>
-            </div>
+            <button
+              type="button"
+              aria-expanded={open}
+              onClick={() => setExpanded((e) => ({ ...e, [href]: !open }))}
+              className={cn(rowClass, "w-full cursor-pointer text-left", active && "bg-wash")}
+            >
+              <Icon className="size-4 shrink-0" />
+              <span className="flex-1">{label}</span>
+              <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} />
+            </button>
             {open && (
               <div className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-line pl-2">
                 {children.map((c) => {
