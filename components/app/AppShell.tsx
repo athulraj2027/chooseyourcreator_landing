@@ -236,7 +236,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr]">
       <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-surface p-4 lg:flex">
         <Logo />
-        <div className="-mx-1 flex-1 overflow-y-auto px-1">
+        <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">
           <Suspense><NavLinks items={items} counts={counts} /></Suspense>
         </div>
         {account}
@@ -285,7 +285,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 <X className="size-4" />
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
+            <div className="no-scrollbar flex-1 overflow-y-auto">
               <Suspense><NavLinks items={items} counts={counts} onNavigate={() => setDrawer(false)} /></Suspense>
             </div>
             {account}
