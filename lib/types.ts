@@ -21,6 +21,10 @@ export type User = {
 export type CreatorProfile = {
   id: string;
   userId?: string;
+  /** Owner's account contact details (own-profile responses only). */
+  email?: string | null;
+  phone?: string | null;
+  phoneVerifiedAt?: string | null;
   displayName: string;
   handle: string | null;
   avatarUrl: string | null;
