@@ -27,3 +27,17 @@ npm run dev        # http://localhost:3001
 npx tsc --noEmit   # type check
 npx next build     # production build
 ```
+
+## Styling and UI conventions (keep every page consistent)
+
+Look at an existing page of the same kind before building a new one, and reuse the pieces below instead of writing new styles.
+
+- **Colours are tokens, never hex.** Defined in `app/globals.css`, with a dark set under `:root.dark`: `ink`, `muted`, `line`, `wash`, `paper`, `surface` (cards), `brand`, `accent` (red, errors), `pop` / `pop-dark` / `pop-soft` (violet, the highlight colour), `canvas` (sidebar gray), `backdrop` (page area gray), `chart-1..6` (data colours). Write `bg-surface`, `text-muted`, `border-line`, `var(--chart-2)`; check dark mode when you add a colour.
+- **Page frame.** The sidebar is `bg-canvas`, the content area `bg-backdrop`, content sits in white `card`s (`rounded-xl border border-line bg-surface`). Every page starts with `PageHeader` (title, short subtitle, optional actions). Headings use `h-display`. Group content under `SectionTitle`.
+- **Sidebar.** Items are grouped into sections with small muted uppercase headings and a line (Work, Community, Growth, Account) in `components/app/AppShell.tsx`. Add a new page to the section it belongs to. A sub-option is highlighted only while its page is open.
+- **Filters are collapsed by default.** Every list or dashboard that filters uses `FilterPanel` and `FilterSelect` from `components/app/filters.tsx`: the search box (`lead`) stays visible beside a "Filters" button with a count of active filters; everything else opens on tap, with Clear and Hide. Every list that filters also offers a `Sort` `FilterSelect` (highlighted only when it differs from the default), and the API endpoint must support it. Use `FilterSelect`, never a native `<select>`, for filter dropdowns (native `SelectField` stays for form fields). Reset page to 1 whenever a filter changes.
+- **Buttons and badges.** `Button` / `LinkButton` (`primary`, `ghost`, `danger`, `subtle`), `Badge` tones `green | amber | red | blue | gray`, and `StatusBadge` (colours come from `statusTone` in `lib/format.ts`: green good, amber waiting, red stopped).
+- **Warnings and attention.** Amber box (`border-amber-500/40 bg-amber-500/10`) with a `TriangleAlert` icon and one clear action button. Errors use `ErrorBox`; empty lists use `Empty`; loading uses `Loading` / skeletons.
+- **Dashboards and data.** KPI boxes (`Kpi`) and charts come from `components/app/charts.tsx` (hand-built, no chart library): `ChartCard`, `BarChart`, `LineChart`, `Donut`, `HBars`, `StackedBar`. Colours are the `chart-*` tokens. Values must be readable by tap, not only hover. Aggregation and date-range helpers live in `lib/dashboard.ts`.
+- **Icons** are `lucide-react`, `size-4` inline and `size-5` in empty states. Icon chips are `rounded-lg` squares.
+- **Phones first** (see above): 44px-tall controls where possible, 16px input text on phones, no hover-only behaviour, stacked layouts that open up at `sm:` / `md:` / `lg:`.

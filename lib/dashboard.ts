@@ -25,9 +25,9 @@ export const PERIODS: { id: Period; label: string }[] = [
   { id: "custom", label: "Custom" },
 ];
 
-/** How many filters other than the period are set (shown as a count on the mobile Filters button). */
+/** How many filters differ from the defaults (shown as a count on the Filters button). */
 export function activeFilterCount(f: DashboardFilters) {
-  return [f.platform, f.agreementStatus, f.compensation].filter(Boolean).length + (f.period === "custom" ? 1 : 0);
+  return [f.platform, f.agreementStatus, f.compensation].filter(Boolean).length + (f.period !== DEFAULT_FILTERS.period ? 1 : 0);
 }
 
 // ---- date ranges -----------------------------------------------------------------------------
