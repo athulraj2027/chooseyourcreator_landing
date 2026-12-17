@@ -172,7 +172,7 @@ export function ChipSelect({ label, options, value, onChange, max, error }: { la
               onClick={() => onChange(on ? value.filter((v) => v !== o.value) : [...value, o.value])}
               className={cn(
                 "cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-40",
-                on ? "border-ink bg-ink text-on-ink" : "border-ink/10 bg-ink/[0.04] text-muted hover:border-ink/40 hover:text-ink",
+                on ? "border-brand bg-brand text-on-ink" : "border-ink/10 bg-ink/[0.04] text-muted hover:border-ink/40 hover:text-ink",
               )}
             >
               {o.label}

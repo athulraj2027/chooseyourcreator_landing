@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowLeft, Building2, Check, User } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { WheelPicker } from "@/components/WheelPicker";
 import { useCooldown } from "@/lib/useCooldown";
 import { checkEmail, checkOtp, checkPassword, focusFirstInvalid } from "@/lib/validate";
@@ -12,17 +12,19 @@ import { Button, ChipSelect, ErrorToast, FieldError, TextAreaField, TextField } 
 import { ApiError, api, fieldErrors } from "@/lib/api";
 import { useAuth, type PendingSignup } from "@/lib/auth";
 import { cn } from "@/lib/format";
+import { sidePath } from "@/lib/side";
 import { useMeta } from "@/lib/meta";
 import { buildProfile, OnboardingProvider, questionsFor, useOnboarding, type Question, type Role } from "@/lib/onboarding";
 
 /** The started email signup survives a reload (the token only; the server holds the rest). */
-const PENDING_KEY = "cyc.signup.pending";
+const pendingKey = (role: Role) => `cyc.signup.pending.${role.toLowerCase()}`;
 
 const blank = (s: string) => (s.trim() === "" ? undefined : s.trim());
 
-export default function SignupPage() {
+/** One question per screen. Each role has its own page, its own questions and its own saved draft. */
+export function SignupForm({ role }: { role: Role }) {
   return (
-    <OnboardingProvider>
+    <OnboardingProvider role={role}>
       <Onboarding />
     </OnboardingProvider>
   );
@@ -32,9 +34,9 @@ function Onboarding() {
   const { signup, verifySignup } = useAuth();
   const router = useRouter();
   const { options } = useMeta();
-  const { role, index, answers, setRole, setIndex, set, reset } = useOnboarding();
+  const { role, index, answers, setIndex, set, reset } = useOnboarding();
+  const PENDING_KEY = pendingKey(role);
 
-  const [started, setStarted] = useState(role !== null && index > 0);
   const [busy, setBusy] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -55,18 +57,16 @@ function Onboarding() {
     } catch {
       sessionStorage.removeItem(PENDING_KEY);
     }
-  }, []);
+  }, [PENDING_KEY]);
 
   function clearPending() {
     sessionStorage.removeItem(PENDING_KEY);
     setPending(null);
   }
 
-  const questions = role ? questionsFor(role) : [];
-  const onAccount = started && role !== null && index >= questions.length;
-  const total = questions.length + 2; // role + questions + account
-  const position = !started || !role ? 0 : onAccount ? questions.length + 1 : index + 1; // filled segments: 0 = role step
-  const question = started && role && !onAccount ? questions[index] : undefined;
+  const questions = questionsFor(role);
+  const onAccount = index >= questions.length;
+  const question = questions[index];
 
   async function next(q: Question) {
     const msg = q.check?.(answers) ?? null;
@@ -91,7 +91,6 @@ function Onboarding() {
   function back() {
     setLocalError(null);
     if (onAccount) return setIndex(questions.length - 1);
-    if (index === 0) return setStarted(false);
     setIndex(index - 1);
   }
 
@@ -109,7 +108,6 @@ function Onboarding() {
   }
 
   async function submit(token: string | null = googleToken) {
-    if (!role) return;
     if (!token && !validateAccount()) return;
     setBusy(true);
     setError(null);
@@ -149,45 +147,14 @@ function Onboarding() {
   }
 
   return (
-    <div className="form-shell w-full max-w-lg p-6 sm:p-8">
+    <div className="form-shell w-full max-w-md">
       <div className="mb-5 flex gap-1" aria-hidden="true">
-        {Array.from({ length: total }, (_, i) => (
-          <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= position ? "bg-ink" : "bg-line")} />
+        {Array.from({ length: questions.length + 1 }, (_, i) => (
+          <span key={i} className={cn("h-1 flex-1 rounded-full transition-colors", i <= index ? "bg-brand" : "bg-line")} />
         ))}
       </div>
 
-      {!started && (
-        <>
-          <h1 className="h-display text-3xl">Join ChooseYourCreator</h1>
-          <p className="mt-1 text-sm text-muted">How will you use it?</p>
-          <div className="mt-6 grid gap-3 sm:grid-cols-2">
-            {(
-              [
-                { id: "CREATOR", title: "I'm a creator", text: "Find paid campaigns, sign agreements and get paid.", icon: User },
-                { id: "BRAND", title: "I'm a brand", text: "Post campaigns and work with creators you can trust.", icon: Building2 },
-              ] as const
-            ).map(({ id, title, text, icon: Icon }) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setRole(id as Role)}
-                aria-pressed={role === id}
-                className={cn("relative cursor-pointer rounded-2xl border p-4 text-left transition-colors", role === id ? "border-ink bg-ink/[0.08]" : "border-ink/10 bg-ink/[0.04] hover:border-ink/40")}
-              >
-                {role === id && <Check className="absolute right-3 top-3 size-4" />}
-                <Icon className="mb-3 size-5 text-pop" />
-                <p className="font-medium">{title}</p>
-                <p className="mt-1 text-xs text-muted">{text}</p>
-              </button>
-            ))}
-          </div>
-          <Button className="mt-6 w-full !py-2.5" disabled={!role} onClick={() => (setStarted(true), setLocalError(null))}>
-            Continue
-          </Button>
-        </>
-      )}
-
-      {question && role && (
+      {question && (
         <form
           noValidate
           onSubmit={(e) => {
@@ -195,9 +162,7 @@ function Onboarding() {
             void next(question);
           }}
         >
-          <button type="button" onClick={back} className="mb-4 inline-flex cursor-pointer items-center gap-1 text-xs text-muted hover:text-ink">
-            <ArrowLeft className="size-3.5" /> Back
-          </button>
+          {index > 0 && <BackButton onClick={back}>Back</BackButton>}
           <p className="text-xs font-medium text-muted">
             Question {index + 1} of {questions.length}
           </p>
@@ -209,7 +174,7 @@ function Onboarding() {
           <ErrorToast error={error} />
           <div className="mt-6 flex gap-2">
             {!question.required && (
-              <Button variant="ghost" className="!py-2.5" onClick={() => {
+              <Button variant="ghost" className="min-h-12 !rounded-full !text-base" onClick={() => {
                   // Skipping a question drops anything half-typed in it (a rejected referral code must not be sent).
                   if (question.type === "text") set(question.field, "" as never);
                   setLocalError(null);
@@ -218,7 +183,7 @@ function Onboarding() {
                 Skip
               </Button>
             )}
-            <Button type="submit" loading={checking} className="flex-1 !py-2.5">
+            <Button type="submit" loading={checking} className="flex-1 min-h-12 !rounded-full !text-base">
               Continue
             </Button>
           </div>
@@ -242,10 +207,8 @@ function Onboarding() {
             void submit();
           }}
         >
-          <button type="button" onClick={back} className="mb-4 inline-flex cursor-pointer items-center gap-1 text-xs text-muted hover:text-ink">
-            <ArrowLeft className="size-3.5" /> Back
-          </button>
-          <h1 className="h-display text-3xl">Last step: create your account</h1>
+          <BackButton onClick={back}>Back</BackButton>
+          <h1 className="h-display text-3xl">Last step: create your {role === "CREATOR" ? "creator" : "brand"} account</h1>
           <p className="mt-1 text-sm text-muted">Your answers are saved. Add your login to finish. We'll ask for your phone number next.</p>
           <div className="mt-6 space-y-4">
             {googleToken ? (
@@ -262,7 +225,7 @@ function Onboarding() {
               </>
             )}
             <ErrorToast error={error} />
-            <Button type="submit" loading={busy} className="w-full !py-2.5">
+            <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
               Create account
             </Button>
             {googleEnabled && !googleToken && (
@@ -287,13 +250,20 @@ function Onboarding() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Already have an account?{" "}
-        <Link href="/login" className="font-medium text-ink underline">
+        <Link href={sidePath("/login", role)} className="inline-flex min-h-11 items-center font-medium text-ink underline">
           Sign in
         </Link>
       </p>
     </div>
   );
+}
 
+function BackButton({ onClick, children }: { onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} className="-mt-2 mb-1 inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm text-muted hover:text-ink">
+      <ArrowLeft className="size-4" /> {children}
+    </button>
+  );
 }
 
 /** One input per question type, all bound to the onboarding context. */
@@ -326,7 +296,7 @@ function QuestionInput({ q, error, options }: { q: Question; error: string | und
                 type="button"
                 aria-pressed={value === o.value}
                 onClick={() => set(q.field, o.value as never)}
-                className={cn("cursor-pointer rounded-xl border px-4 py-3 text-left text-sm transition-colors", value === o.value ? "border-ink bg-ink/[0.08] font-medium" : "border-ink/10 bg-ink/[0.04] hover:border-ink/40")}
+                className={cn("cursor-pointer rounded-xl border px-4 py-3 text-left text-sm transition-colors", value === o.value ? "border-brand bg-brand/10 font-medium" : "border-ink/10 bg-ink/[0.04] hover:border-ink/40")}
               >
                 {o.label}
               </button>
@@ -337,7 +307,11 @@ function QuestionInput({ q, error, options }: { q: Question; error: string | und
       );
     }
     case "multi":
-      return <ChipSelect options={options(q.group)} value={answers[q.field]} onChange={(next) => set(q.field, next)} max={q.max} error={error} />;
+      return (
+        <div className="[&_button]:min-h-11 [&_button]:px-4 [&_button]:text-sm">
+          <ChipSelect options={options(q.group)} value={answers[q.field]} onChange={(next) => set(q.field, next)} max={q.max} error={error} />
+        </div>
+      );
     case "wheel":
       return <WheelQuestion q={q} error={error} />;
     case "pair":
@@ -421,19 +395,17 @@ function CodeStep({ pending, onConfirm, onChangeEmail, onExpired }: { pending: P
         void submit();
       }}
     >
-      <button type="button" onClick={onChangeEmail} className="mb-4 inline-flex cursor-pointer items-center gap-1 text-xs text-muted hover:text-ink">
-        <ArrowLeft className="size-3.5" /> Use a different email
-      </button>
+      <BackButton onClick={onChangeEmail}>Use a different email</BackButton>
       <h1 className="h-display text-3xl">Check your email</h1>
       <p className="mt-1 text-sm text-muted">We sent a 6-digit code to {pending.email}. Your account is created once you confirm it.</p>
       <div className="mt-6 space-y-4">
         <TextField label="Email code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className="[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.4em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} check={checkOtp("email")} error={codeErr} autoFocus />
         {notice && <p className="text-xs text-muted">{notice}</p>}
         <ErrorToast error={!codeErr ? error : null} />
-        <Button type="submit" loading={busy} className="w-full !py-2.5">
+        <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
           Create account
         </Button>
-        <button type="button" disabled={cooldown > 0 || sending} onClick={() => void resend()} className="cursor-pointer text-xs text-muted underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60">
+        <button type="button" disabled={cooldown > 0 || sending} onClick={() => void resend()} className="min-h-11 cursor-pointer text-sm text-muted underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60">
           {cooldown > 0 ? `Resend code in ${cooldown}s` : sending ? "Sending…" : "Resend code"}
         </button>
       </div>

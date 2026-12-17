@@ -3,8 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Smartphone } from "lucide-react";
-import { Button, ErrorToast, TextField } from "@/components/ui";
-import { AuthHeader } from "@/components/AuthHeader";
+import { Button, ConfirmModal, ErrorToast, TextField } from "@/components/ui";
+import { AuthShell } from "@/components/auth/AuthShell";
 import { ApiError, api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { checkOtp, checkPhoneRequired, focusFirstInvalid } from "@/lib/validate";
@@ -23,8 +23,10 @@ const secondsIn = (e: unknown) => {
 };
 
 export default function VerifyPage() {
-  const { status, user, logout } = useAuth();
+  const { status, user, role, logout } = useAuth();
   const router = useRouter();
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
 
   // Guards: signed out -> login; nothing left to verify -> dashboard.
   useEffect(() => {
@@ -37,18 +39,26 @@ export default function VerifyPage() {
   }
 
   return (
-    <div className="relative flex min-h-svh flex-col">
-      <div aria-hidden="true" className="dots pointer-events-none absolute inset-0 opacity-70" />
-      <AuthHeader />
-      <main className="relative z-10 flex flex-1 items-start justify-center px-4 pb-16 pt-24 sm:items-center sm:pt-16">
-        <div className="form-shell w-full max-w-md p-6 sm:p-8">
+    <AuthShell side={role === "BRAND" ? "BRAND" : "CREATOR"} headline="One last step." text="Confirm your phone number to finish.">
+      <div className="form-shell w-full max-w-md">
           <PhoneStep />
-          <button type="button" onClick={() => void logout().then(() => router.replace("/login"))} className="mt-6 block w-full cursor-pointer text-center text-xs text-muted underline">
+          <button type="button" onClick={() => setConfirmOut(true)} className="mt-6 block w-full cursor-pointer text-center text-xs text-muted underline">
             Sign out
           </button>
-        </div>
-      </main>
-    </div>
+      </div>
+      <ConfirmModal
+        open={confirmOut}
+        onClose={() => setConfirmOut(false)}
+        title="Sign out?"
+        text="Your phone number isn't verified yet. You can sign in again later to finish."
+        confirmLabel="Sign out"
+        loading={signingOut}
+        onConfirm={() => {
+          setSigningOut(true);
+          void logout().then(() => router.replace("/login"));
+        }}
+      />
+    </AuthShell>
   );
 }
 

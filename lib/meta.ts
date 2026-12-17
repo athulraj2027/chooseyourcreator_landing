@@ -23,6 +23,8 @@ const FALLBACK: Meta = {
     { value: "OTHER", label: "Other" },
   ],
   genders: toOptions(["MALE", "FEMALE", "OTHER"]),
+  // Stored as the label text: the API keeps the brand contact's role as free text.
+  brandRoles: ["CEO / Founder", "Marketing manager", "Manager", "Other"].map((value) => ({ value, label: value })),
   brandAccountTypes: toOptions(["BRAND", "AGENCY"]),
   campaignCompensationTypes: toOptions(["FIXED", "RANGE", "BARTER", "HYBRID"]),
   agreementUsageRights: toOptions(["ORGANIC_ONLY", "PAID_ADS_30D", "PAID_ADS_90D", "PERPETUAL_WORLDWIDE", "CUSTOM"]),

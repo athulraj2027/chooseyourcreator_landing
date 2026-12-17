@@ -11,10 +11,14 @@ import type { NextRequest } from "next/server";
  */
 const AUTH_COOKIE = "cyc_auth";
 
-/** Pages for visitors only: a signed-in user is sent to the dashboard instead. */
-const GUEST_ONLY = ["/", "/login", "/signup", "/forgot-password"];
+/** The side this browser last signed in to, "creator" or "brand" (set by lib/side.ts). */
+const SIDE_COOKIE = "cyc_side";
 
-/** Pages that need a signed-in user: everyone else is sent to the login page. */
+/** Pages for visitors only: a signed-in user is sent to the dashboard instead. */
+const GUEST_ONLY = ["/", "/for-creators"];
+const GUEST_PREFIXES = ["/login", "/signup", "/forgot-password"];
+
+/** Pages that need a signed-in user: everyone else is sent to sign in. */
 const PRIVATE_PREFIXES = [
   "/dashboard",
   "/campaigns",
@@ -38,20 +42,30 @@ const PRIVATE_PREFIXES = [
   "/verify",
 ];
 
-const isPrivate = (path: string) => PRIVATE_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+const under = (path: string, prefixes: string[]) => prefixes.some((p) => path === p || path.startsWith(`${p}/`));
+const isPrivate = (path: string) => under(path, PRIVATE_PREFIXES);
+const isGuestOnly = (path: string) => GUEST_ONLY.includes(path) || under(path, GUEST_PREFIXES);
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   const signedIn = request.cookies.get(AUTH_COOKIE)?.value === "1";
+  const saved = request.cookies.get(SIDE_COOKIE)?.value;
+  const side = saved === "creator" || saved === "brand" ? saved : null;
 
-  if (signedIn && GUEST_ONLY.includes(pathname)) {
+  if (signedIn && isGuestOnly(pathname)) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
+  // Creators and brands sign up and sign in on separate pages, reached from their own landing page. There is no page
+  // that asks for a role: a returning visitor goes to their side's page, anyone else to the landing page.
   if (!signedIn && isPrivate(pathname)) {
-    const url = new URL("/login", request.url);
+    if (!side) return NextResponse.redirect(new URL("/", request.url));
+    const url = new URL(`/login/${side}`, request.url);
     url.searchParams.set("next", pathname + search);
     return NextResponse.redirect(url);
+  }
+  if (GUEST_PREFIXES.includes(pathname)) {
+    return NextResponse.redirect(new URL(side ? `${pathname}/${side}${search}` : "/", request.url));
   }
 
   return NextResponse.next();

@@ -51,52 +51,51 @@ const EMPTY: OnboardingAnswers = {
 };
 
 interface Stored {
-  role: Role | null;
   index: number;
   answers: OnboardingAnswers;
 }
 
 interface OnboardingContextValue extends Stored {
-  setRole: (role: Role) => void;
+  role: Role;
   setIndex: (index: number) => void;
   set: <K extends keyof OnboardingAnswers>(key: K, value: OnboardingAnswers[K]) => void;
   reset: () => void;
 }
 
-// Answers survive a refresh within the tab. Passwords and Google tokens are never stored.
-const KEY = "cyc.onboarding";
+// Answers survive a refresh within the tab, saved per role so the two signups never mix. Passwords and Google tokens are never stored.
+const storageKey = (role: Role) => `cyc.onboarding.${role.toLowerCase()}`;
 const Ctx = createContext<OnboardingContextValue | null>(null);
 
-export function OnboardingProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<Stored>({ role: null, index: 0, answers: EMPTY });
+export function OnboardingProvider({ role, children }: { role: Role; children: React.ReactNode }) {
+  const key = storageKey(role);
+  const [state, setState] = useState<Stored>({ index: 0, answers: EMPTY });
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
     try {
-      const raw = sessionStorage.getItem(KEY);
+      const raw = sessionStorage.getItem(key);
       if (raw) {
         const saved = JSON.parse(raw) as Stored;
-        setState({ role: saved.role, index: saved.index, answers: { ...EMPTY, ...saved.answers } });
+        setState({ index: saved.index, answers: { ...EMPTY, ...saved.answers } });
       }
     } catch {
       /* ignore a corrupt value */
     }
     setReady(true);
-  }, []);
+  }, [key]);
 
   useEffect(() => {
-    if (ready) sessionStorage.setItem(KEY, JSON.stringify(state));
-  }, [state, ready]);
+    if (ready) sessionStorage.setItem(key, JSON.stringify(state));
+  }, [state, ready, key]);
 
-  const setRole = useCallback((role: Role) => setState((s) => ({ ...s, role, index: s.role === role ? s.index : 0 })), []);
   const setIndex = useCallback((index: number) => setState((s) => ({ ...s, index })), []);
   const set = useCallback(<K extends keyof OnboardingAnswers>(key: K, value: OnboardingAnswers[K]) => setState((s) => ({ ...s, answers: { ...s.answers, [key]: value } })), []);
   const reset = useCallback(() => {
-    sessionStorage.removeItem(KEY);
-    setState({ role: null, index: 0, answers: EMPTY });
-  }, []);
+    sessionStorage.removeItem(key);
+    setState({ index: 0, answers: EMPTY });
+  }, [key]);
 
-  const value = useMemo(() => ({ ...state, setRole, setIndex, set, reset }), [state, setRole, setIndex, set, reset]);
+  const value = useMemo(() => ({ ...state, role, setIndex, set, reset }), [state, role, setIndex, set, reset]);
   if (!ready) return null;
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -125,27 +124,27 @@ export type Question = {
   | { type: "pair" }
 );
 
-const min = (field: "brandName" | "roleInCompany", n: number, msg: string) => (a: OnboardingAnswers) => (a[field].trim().length < n ? msg : null);
+const min = (field: "brandName", n: number, msg: string) => (a: OnboardingAnswers) => (a[field].trim().length < n ? msg : null);
 
 export const CREATOR_QUESTIONS: Question[] = [
-  { key: "referralSource", type: "choice", field: "referralSource", group: "referralSources", title: "How did you hear about us?", required: true, check: (a) => (a.referralSource ? null : "Choose one") },
+  { key: "platforms", type: "multi", field: "platforms", group: "platforms", title: "Where do you create?", hint: "Pick every platform you post on.", required: true, check: (a) => (a.platforms.length ? null : "Pick at least one platform") },
+  { key: "niches", type: "multi", field: "niches", group: "niches", max: 5, title: "What do you create about?", hint: "Pick up to 5 niches.", required: true, check: (a) => (a.niches.length ? null : "Pick at least one niche") },
   { key: "age", type: "wheel", field: "age", min: 13, max: 99, initial: 21, title: "How old are you?", required: true, check: (a) => (Number.isInteger(Number(a.age)) && Number(a.age) >= 13 && Number(a.age) <= 120 ? null : "Enter your age (13 or over)") },
   { key: "gender", type: "choice", field: "gender", group: "genders", title: "How do you identify?", required: true, check: (a) => (a.gender ? null : "Choose one") },
-  { key: "niches", type: "multi", field: "niches", group: "niches", max: 5, title: "What do you create about?", hint: "Pick up to 5 niches.", required: true, check: (a) => (a.niches.length ? null : "Pick at least one niche") },
-  { key: "platforms", type: "multi", field: "platforms", group: "platforms", title: "Where do you create?", hint: "Pick every platform you post on.", required: true, check: (a) => (a.platforms.length ? null : "Pick at least one platform") },
+  { key: "referralSource", type: "choice", field: "referralSource", group: "referralSources", title: "How did you hear about us?", required: true, check: (a) => (a.referralSource ? null : "Choose one") },
   { key: "referralCode", type: "text", field: "referralCode", placeholder: "CYC…", title: "Got a referral code?", hint: "Optional. It can only be added now, not later.", required: false, check: (a) => (a.referralCode.trim() && !/^[A-Za-z0-9]{4,32}$/.test(a.referralCode.trim()) ? "Codes are 4 to 32 letters and numbers" : null) },
   { key: "displayName", type: "text", field: "displayName", title: "Almost done. What should we call you?", hint: "Your name as brands will see it.", required: true, check: (a) => (a.displayName.trim().length < 2 ? "Enter your name" : null) },
 ];
 
 export const BRAND_QUESTIONS: Question[] = [
-  { key: "referralSource", type: "choice", field: "referralSource", group: "referralSources", title: "How did you hear about us?", required: true, check: (a) => (a.referralSource ? null : "Choose one") },
-  { key: "about", type: "textarea", field: "about", maxLength: 1000, title: "What does your brand do?", required: true, check: (a) => (a.about.trim().length < 5 ? "Tell us a little about the brand" : null) },
-  { key: "industry", type: "choice", field: "industry", group: "niches", title: "Which industry are you in?", required: true, check: (a) => (a.industry ? null : "Choose an industry") },
   { key: "accountType", type: "choice", field: "accountType", group: "brandAccountTypes", title: "Are you a brand or an agency?", required: true },
-  { key: "platforms", type: "multi", field: "platforms", group: "platforms", title: "Where do you advertise?", hint: "Pick every platform you run campaigns on.", required: true, check: (a) => (a.platforms.length ? null : "Pick at least one platform") },
-  { key: "roleInCompany", type: "text", field: "roleInCompany", placeholder: "Founder, Marketing lead…", title: "What's your role there?", required: true, check: min("roleInCompany", 2, "Your role is required") },
+  { key: "industry", type: "choice", field: "industry", group: "niches", title: "Which industry are you in?", required: true, check: (a) => (a.industry ? null : "Choose an industry") },
+  { key: "platforms", type: "multi", field: "platforms", group: "platforms", title: "Where do you want to run campaigns?", hint: "Pick every platform you need creators on.", required: true, check: (a) => (a.platforms.length ? null : "Pick at least one platform") },
+  { key: "about", type: "textarea", field: "about", maxLength: 1000, title: "What does your company do?", required: true, check: (a) => (a.about.trim().length < 5 ? "Tell us a little about the company" : null) },
+  { key: "roleInCompany", type: "choice", field: "roleInCompany", group: "brandRoles", title: "What's your role there?", required: true, check: (a) => (a.roleInCompany ? null : "Choose your role") },
   { key: "websiteUrl", type: "text", field: "websiteUrl", inputType: "url", placeholder: "https://", title: "Do you have a website?", hint: "Optional.", required: false, check: (a) => (a.websiteUrl.trim() && !/^https?:\/\/\S+\.\S+/.test(a.websiteUrl.trim()) ? "Start with https://" : null) },
-  { key: "brandName", type: "text", field: "brandName", title: "Almost done. What's your brand called?", required: true, check: min("brandName", 2, "Brand name is required") },
+  { key: "referralSource", type: "choice", field: "referralSource", group: "referralSources", title: "How did you hear about us?", required: true, check: (a) => (a.referralSource ? null : "Choose one") },
+  { key: "brandName", type: "text", field: "brandName", title: "Almost done. What's your company called?", hint: "The name creators will see.", required: true, check: min("brandName", 2, "Enter your company name") },
 ];
 
 export const questionsFor = (role: Role) => (role === "CREATOR" ? CREATOR_QUESTIONS : BRAND_QUESTIONS);

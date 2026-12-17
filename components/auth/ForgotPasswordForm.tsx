@@ -5,8 +5,10 @@ import { useState } from "react";
 import { Button, ErrorToast, TextField } from "@/components/ui";
 import { checkEmail, focusFirstInvalid } from "@/lib/validate";
 import { api, fieldErrors } from "@/lib/api";
+import { sidePath, type Side } from "@/lib/side";
 
-export default function ForgotPasswordPage() {
+export function ForgotPasswordForm({ role }: { role: Side }) {
+  const loginPath = sidePath("/login", role);
   const [step, setStep] = useState<"email" | "reset" | "done">("email");
   const [email, setEmail] = useState("");
   const [code, setCode] = useState("");
@@ -29,7 +31,7 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="form-shell w-full max-w-md p-6 sm:p-8">
+    <div className="form-shell w-full max-w-md">
       {step === "email" && (
         <form
           className="space-y-4"
@@ -51,7 +53,7 @@ export default function ForgotPasswordPage() {
           </div>
           <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} check={checkEmail} error={localEmail ?? fields.email} />
           <ErrorToast error={!fields.email ? error : null} />
-          <Button type="submit" loading={busy} className="w-full !py-2.5">
+          <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
             Send code
           </Button>
         </form>
@@ -75,7 +77,7 @@ export default function ForgotPasswordPage() {
           <TextField label="Code" inputMode="numeric" required value={code} onChange={(e) => setCode(e.target.value)} error={fields.code} />
           <TextField label="New password" type="password" autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} error={fields.newPassword} hint="At least 8 characters" />
           <ErrorToast error={!fields.code && !fields.newPassword ? error : null} />
-          <Button type="submit" loading={busy} className="w-full !py-2.5">
+          <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
             Set new password
           </Button>
         </form>
@@ -85,7 +87,7 @@ export default function ForgotPasswordPage() {
         <div className="text-center">
           <h1 className="h-display text-3xl">Password updated</h1>
           <p className="mt-1 text-sm text-muted">Sign in with your new password.</p>
-          <Link href="/login" className="btn-primary mt-6 w-full !py-2.5">
+          <Link href={loginPath} className="btn-primary mt-6 w-full min-h-12 !rounded-full !text-base">
             Go to sign in
           </Link>
         </div>
@@ -93,7 +95,7 @@ export default function ForgotPasswordPage() {
 
       {step !== "done" && (
         <p className="mt-6 text-center text-sm text-muted">
-          <Link href="/login" className="underline">
+          <Link href={loginPath} className="inline-flex min-h-11 items-center underline">
             Back to sign in
           </Link>
         </p>
