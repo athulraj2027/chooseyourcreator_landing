@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { api, ApiError, getTokens, onSessionChange, setTokens, type Tokens } from "./api";
+import { rememberSide, type Side } from "./side";
 import type { BrandProfile, CreatorProfile, Role, User } from "./types";
 
 export type PendingSignup = { signupToken: string; email: string; expiresInSeconds: number; resendAfterSeconds: number };
@@ -18,8 +19,9 @@ type AuthContext = {
   brand: BrandProfile | null;
   /** The signed-in person's display name, whichever profile they have. */
   name: string;
-  login: (email: string, password: string) => Promise<void>;
-  loginWithGoogle: (idToken: string) => Promise<void>;
+  /** `as` is the kind of account the sign-in page is for; the other kind is refused with WRONG_ACCOUNT_TYPE. */
+  login: (email: string, password: string, as: Side) => Promise<void>;
+  loginWithGoogle: (idToken: string, as: Side) => Promise<void>;
   /** Google signups create the account at once; an email signup only starts: confirm the emailed code with `verifySignup`. */
   signup: (body: unknown) => Promise<SignupOutcome>;
   verifySignup: (signupToken: string, code: string) => Promise<void>;
@@ -60,6 +62,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setStatus("anon");
       throw new ApiError(403, "FORBIDDEN", "Admin accounts sign in to the admin panel, not here.");
     }
+    rememberSide(next.user.role);
     setSession(next);
     setStatus("authed");
   }, []);
@@ -100,11 +103,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [queryClient],
   );
 
-  const login = useCallback(
-    async (email: string, password: string) => {
-      const data = await api<{ user: User; tokens: Tokens }>("/auth/login", { method: "POST", body: { email, password }, auth: false });
+  const startSession = useCallback(
+    async (data: { user: User; tokens: Tokens }, as: Side) => {
       setTokens(data.tokens);
       try {
+        if (data.user.role !== as && data.user.role !== "ADMIN") {
+          // The server has already opened a session: close it before pointing the person to the right page.
+          await api("/auth/logout", { method: "POST", body: { refreshToken: data.tokens.refreshToken } }).catch(() => undefined);
+          throw new ApiError(403, "WRONG_ACCOUNT_TYPE", `This is a ${data.user.role === "CREATOR" ? "creator" : "brand"} account.`);
+        }
         adopt(await fetchSession());
       } catch (error) {
         setTokens(null);
@@ -114,18 +121,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     [adopt],
   );
 
+  const login = useCallback(
+    async (email: string, password: string, as: Side) =>
+      startSession(await api("/auth/login", { method: "POST", body: { email, password }, auth: false }), as),
+    [startSession],
+  );
+
   const loginWithGoogle = useCallback(
-    async (idToken: string) => {
-      const data = await api<{ user: User; tokens: Tokens }>("/auth/google/signin", { method: "POST", body: { idToken }, auth: false });
-      setTokens(data.tokens);
-      try {
-        adopt(await fetchSession());
-      } catch (error) {
-        setTokens(null);
-        throw error;
-      }
-    },
-    [adopt],
+    async (idToken: string, as: Side) =>
+      startSession(await api("/auth/google/signin", { method: "POST", body: { idToken }, auth: false }), as),
+    [startSession],
   );
 
   const signup = useCallback(

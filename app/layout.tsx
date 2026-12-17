@@ -1,11 +1,9 @@
 import type { Metadata } from "next";
-import { Caveat, Geist, Inter_Tight } from "next/font/google";
+import { Geist, Inter_Tight } from "next/font/google";
 import "./globals.css";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-geist" });
 const interTight = Inter_Tight({ subsets: ["latin"], variable: "--font-inter-tight" });
-
-const caveat = Caveat({ subsets: ["latin"], variable: "--font-caveat" });
 
 export const metadata: Metadata = {
   title: "ChooseYourCreator — Brand deals, done properly",
@@ -23,7 +21,7 @@ const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t?t==="dark":ma
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${geist.variable} ${interTight.variable} ${caveat.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${geist.variable} ${interTight.variable}`}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
