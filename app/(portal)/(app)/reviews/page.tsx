@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useTab } from "@/lib/tabs";
 import { Star } from "lucide-react";
+import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { ReviewCard } from "@/components/app/reviews";
 import { Badge, Button, Card, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SelectField, StatusBadge, Switch, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
@@ -108,14 +109,31 @@ function StarPicker({ value, onChange, small }: { value: number; onChange: (n: n
   );
 }
 
+const REVIEW_SORTS = [{ value: "newest", label: "Newest" }, { value: "highest", label: "Highest rated" }, { value: "lowest", label: "Lowest rated" }];
+
+/** Rating and sort filter shared by the received and given tabs. */
+function ReviewFilters({ rating, sort, onRating, onSort }: { rating: string; sort: string; onRating: (v: string) => void; onSort: (v: string) => void }) {
+  return (
+    <FilterPanel active={(rating ? 1 : 0) + (sort !== "newest" ? 1 : 0)} onClear={() => { onRating(""); onSort("newest"); }}>
+      <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
+        <FilterSelect label="Rating" icon={<Star className="size-4" />} value={rating} allLabel="Any rating" options={[5, 4, 3, 2, 1].map((n) => ({ value: String(n), label: `${n} star${n === 1 ? "" : "s"}` }))} onChange={onRating} />
+        <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={REVIEW_SORTS} onChange={onSort} />
+      </div>
+    </FilterPanel>
+  );
+}
+
 function Received() {
   const [page, setPage] = useState(1);
   const [reply, setReply] = useState<Review | null>(null);
   const [flag, setFlag] = useState<Review | null>(null);
-  const query = useApi<Paged<Review> & { waitingCount?: number }>("/reviews/mine/received", { page, limit: 10 });
+  const [rating, setRating] = useState("");
+  const [sort, setSort] = useState("newest");
+  const query = useApi<Paged<Review> & { waitingCount?: number }>("/reviews/mine/received", { rating, sort, page, limit: 10 }, { keep: true });
   return (
     <>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No reviews received yet" icon={<Star className="size-5" />} />}>
+      <ReviewFilters rating={rating} sort={sort} onRating={(v) => { setRating(v); setPage(1); }} onSort={(v) => { setSort(v); setPage(1); }} />
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={rating ? "No reviews with this rating" : "No reviews received yet"} icon={<Star className="size-5" />} />}>
         {(d) => (
           <>
             {!!d.waitingCount && <p className="mb-3 text-sm text-muted">{d.waitingCount} more will appear once you've written yours.</p>}
@@ -162,10 +180,13 @@ function FlagModal({ review, onClose }: { review: Review; onClose: () => void })
 function Given() {
   const [page, setPage] = useState(1);
   const [edit, setEdit] = useState<Review | null>(null);
-  const query = useApi<Paged<Review>>("/reviews/mine/given", { page, limit: 10 });
+  const [rating, setRating] = useState("");
+  const [sort, setSort] = useState("newest");
+  const query = useApi<Paged<Review>>("/reviews/mine/given", { rating, sort, page, limit: 10 }, { keep: true });
   return (
     <>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="You haven't written any reviews" icon={<Star className="size-5" />} />}>
+      <ReviewFilters rating={rating} sort={sort} onRating={(v) => { setRating(v); setPage(1); }} onSort={(v) => { setSort(v); setPage(1); }} />
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={rating ? "No reviews with this rating" : "You haven't written any reviews"} icon={<Star className="size-5" />} />}>
         {(d) => (
           <>
             <div className="space-y-3">

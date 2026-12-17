@@ -2,8 +2,9 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
+import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { RoleGate } from "@/components/app/AppShell";
-import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
+import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { formatDate, formatPaise, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -160,7 +161,10 @@ function CustomRequest({ onClose }: { onClose: () => void }) {
 }
 
 function Invoices() {
-  const query = useApi<Paged<Invoice>>("/subscriptions/me/invoices", { limit: 20 });
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
+  const query = useApi<Paged<Invoice>>("/subscriptions/me/invoices", { status, sort, page, limit: 10 }, { keep: true });
   const verify = useAction((orderId: string) => api(`/subscriptions/orders/${orderId}/verify`, { method: "POST" }), { invalidate: ["/subscriptions", "/plans"], success: "Payment status updated" });
   const pay = useAction((id: string) => api<{ invoice?: { checkoutUrl?: string }; checkout?: { checkoutUrl?: string } }>(`/subscriptions/bills/${id}/pay`, { method: "POST", body: {} }), {
     onSuccess: (r) => { const u = r.checkout?.checkoutUrl ?? r.invoice?.checkoutUrl; if (u) window.location.href = u; },
@@ -168,8 +172,15 @@ function Invoices() {
   return (
     <section>
       <SectionTitle>Invoices</SectionTitle>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No invoices yet" />}>
+      <FilterPanel active={(status ? 1 : 0) + (sort !== "newest" ? 1 : 0)} onClear={() => { setStatus(""); setSort("newest"); setPage(1); }}>
+        <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
+          <FilterSelect label="Status" value={status} allLabel="All statuses" options={["OPEN", "AWAITING_PAYMENT", "PAID", "FAILED", "VOID", "EXPIRED", "CANCELLED", "REFUNDED"].map((s) => ({ value: s, label: humanize(s) }))} onChange={(v) => { setStatus(v); setPage(1); }} />
+          <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={[{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }, { value: "amount_desc", label: "Highest amount" }]} onChange={(v) => { setSort(v); setPage(1); }} />
+        </div>
+      </FilterPanel>
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={status ? "No invoices with this status" : "No invoices yet"} />}>
         {(d) => (
+          <>
           <div className="card divide-y divide-line overflow-hidden !p-0">
             {d.items.map((i) => (
               <div key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
@@ -180,6 +191,8 @@ function Invoices() {
               </div>
             ))}
           </div>
+          <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
+          </>
         )}
       </QueryState>
     </section>

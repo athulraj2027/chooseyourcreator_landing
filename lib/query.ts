@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { api, errorMessage, type ApiOptions } from "./api";
 import { useToast } from "@/components/Toast";
 
@@ -19,6 +19,21 @@ export function useApi<T>(
     refetchInterval: options.refetchInterval ?? false,
     placeholderData: options.keep ? keepPreviousData : undefined,
     ...(options.staleTime !== undefined ? { staleTime: options.staleTime } : {}),
+  });
+}
+
+/**
+ * Several GETs of the same shape at once (one per campaign, say). Uses the same cache keys as `useApi`,
+ * so `useAction({ invalidate })` refreshes them too. `data[i]` is undefined until request `i` has answered.
+ */
+export function useApiMany<T>(requests: { path: string; query?: Query }[], enabled = true) {
+  return useQueries({
+    queries: requests.map((r) => ({
+      queryKey: ["api", r.path, r.query ?? null] as QueryKey,
+      queryFn: ({ signal }: { signal: AbortSignal }) => api<T>(r.path, { query: r.query, signal }),
+      enabled,
+    })),
+    combine: (results) => ({ data: results.map((r) => r.data as T | undefined), pending: results.some((r) => r.isPending) }),
   });
 }
 

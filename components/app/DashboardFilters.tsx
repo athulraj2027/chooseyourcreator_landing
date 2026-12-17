@@ -1,6 +1,6 @@
 "use client";
 
-import { Calendar, Handshake, ListFilter, Share2 } from "lucide-react";
+import { Calendar, Handshake, ListFilter, Megaphone, Share2 } from "lucide-react";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { activeFilterCount, DEFAULT_FILTERS, PERIODS, type DashboardFilters, type Period } from "@/lib/dashboard";
 import { cn, humanize } from "@/lib/format";
@@ -9,7 +9,7 @@ import { useMeta } from "@/lib/meta";
 const AGREEMENT_STATUSES = ["PENDING_SIGNATURES", "PENDING_PAYMENT", "ACTIVE", "COMPLETED", "DISPUTED", "CANCELLED", "TERMINATED", "EXPIRED", "REFUNDED"];
 
 /** Dashboard filters, collapsed by default. The button names the current period so the page still says what it shows. */
-export function DashboardFilterBar({ value, onChange }: { value: DashboardFilters; onChange: (next: DashboardFilters) => void }) {
+export function DashboardFilterBar({ value, onChange, campaigns }: { value: DashboardFilters; onChange: (next: DashboardFilters) => void; /** Brands pass their campaigns to get a Campaign filter. */ campaigns?: { value: string; label: string }[] }) {
   const { options } = useMeta();
   const set = <K extends keyof DashboardFilters>(key: K, v: DashboardFilters[K]) => onChange({ ...value, [key]: v });
   const badRange = value.period === "custom" && value.from && value.to && value.from > value.to;
@@ -50,7 +50,8 @@ export function DashboardFilterBar({ value, onChange }: { value: DashboardFilter
         </div>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={cn("grid gap-3", campaigns ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3")}>
+        {campaigns && <FilterSelect label="Campaign" icon={<Megaphone className="size-4" />} value={value.campaign} onChange={(v) => set("campaign", v)} options={campaigns} allLabel="All campaigns" />}
         <FilterSelect label="Platform" icon={<Share2 className="size-4" />} value={value.platform} onChange={(v) => set("platform", v as DashboardFilters["platform"])} options={options("platforms")} allLabel="All platforms" />
         <FilterSelect label="Agreement status" icon={<ListFilter className="size-4" />} value={value.agreementStatus} onChange={(v) => set("agreementStatus", v)} options={AGREEMENT_STATUSES.map((s) => ({ value: s, label: humanize(s) }))} allLabel="Any status" />
         <FilterSelect label="Deal type" icon={<Handshake className="size-4" />} value={value.compensation} onChange={(v) => set("compensation", v)} options={options("campaignCompensationTypes")} allLabel="Paid or barter" />
