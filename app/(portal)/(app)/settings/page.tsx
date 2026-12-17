@@ -136,6 +136,9 @@ function BrandProfileForm() {
 
 // ---- social / digilocker ------------------------------------------------------------------
 
+/** Platforms creators may connect right now (set NEXT_PUBLIC_SOCIAL_PLATFORMS=YOUTUBE,INSTAGRAM,FACEBOOK to enable more). */
+const ENABLED_PLATFORMS = (process.env.NEXT_PUBLIC_SOCIAL_PLATFORMS ?? "YOUTUBE").split(",").map((p) => p.trim().toUpperCase()).filter(Boolean);
+
 function Social() {
   const { options } = useMeta();
   const query = useApi<{ accounts: SocialAccount[] }>("/social/accounts");
@@ -152,20 +155,24 @@ function Social() {
           <>
             {accounts.length === 0 && <Empty title="No accounts connected" />}
             {accounts.map((a) => (
-              <Card key={a.id} className="flex flex-wrap items-center gap-3 !p-4">
-                <Avatar name={a.displayName ?? a.handle} src={a.avatarUrl} size={40} />
-                <div className="min-w-0 flex-1"><p className="font-medium">{humanize(a.platform)} · @{a.handle}</p><p className="text-xs text-muted">{compact(a.followersCount)} followers · {a.engagementRate != null ? `${a.engagementRate}% engagement` : "engagement n/a"} · synced {formatDate(a.lastSyncedAt)}</p></div>
-                <StatusBadge status={a.status} />{a.isPrimary && <Badge tone="blue">Primary</Badge>}
-                <div className="flex gap-1.5">
-                  <Button size="sm" variant="ghost" onClick={() => sync.mutate(a.id)}>Refresh</Button>
-                  {!a.isPrimary && <Button size="sm" variant="ghost" onClick={() => primary.mutate(a.id)}>Make primary</Button>}
-                  <Button size="sm" variant="subtle" onClick={() => remove.mutate(a.id)}>Disconnect</Button>
+              <Card key={a.id} className="space-y-3 !p-4">
+                <div className="flex items-center gap-3">
+                  <Avatar name={a.displayName ?? a.handle} src={a.avatarUrl} size={40} />
+                  <div className="min-w-0 flex-1"><p className="truncate font-medium">{humanize(a.platform)} · @{a.handle}</p><p className="text-xs text-muted">{compact(a.followersCount)} followers · {a.engagementRate != null ? `${a.engagementRate}% engagement` : "engagement n/a"} · synced {formatDate(a.lastSyncedAt)}</p></div>
                 </div>
-                {a.status !== "CONNECTED" && <Button size="sm" onClick={() => connect.mutate(a.platform)}>Reconnect</Button>}
+                <div className="flex flex-wrap items-center gap-2"><StatusBadge status={a.status} />{a.isPrimary && <Badge tone="blue">Primary</Badge>}</div>
+                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+                  {a.status !== "CONNECTED" && <Button className="min-h-10" loading={connect.isPending && connect.variables === a.platform} onClick={() => connect.mutate(a.platform)}>Reconnect</Button>}
+                  <Button className="min-h-10" variant="ghost" loading={sync.isPending && sync.variables === a.id} onClick={() => sync.mutate(a.id)}>Refresh</Button>
+                  {!a.isPrimary && <Button className="min-h-10" variant="ghost" onClick={() => primary.mutate(a.id)}>Make primary</Button>}
+                  <Button className="min-h-10" variant="subtle" onClick={() => remove.mutate(a.id)}>Disconnect</Button>
+                </div>
               </Card>
             ))}
-            <div className="flex flex-wrap gap-2">
-              {options("platforms").map((p) => <Button key={p.value} variant="ghost" size="sm" loading={connect.isPending} onClick={() => connect.mutate(p.value)}><Plus className="size-3.5" /> Connect {p.label}</Button>)}
+            <div className="grid gap-2 sm:flex sm:flex-wrap">
+              {options("platforms")
+                .filter((p) => ENABLED_PLATFORMS.includes(p.value) && !accounts.some((a) => a.platform === p.value))
+                .map((p) => <Button key={p.value} className="min-h-10" variant="ghost" loading={connect.isPending && connect.variables === p.value} disabled={connect.isPending} onClick={() => connect.mutate(p.value)}><Plus className="size-3.5" /> Connect {p.label}</Button>)}
             </div>
           </>
         )}
