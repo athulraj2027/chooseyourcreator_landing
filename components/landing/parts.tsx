@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Plus } from "lucide-react";
@@ -20,6 +21,22 @@ const CTA_TONES = {
   ink: "bg-ink text-on-ink hover:bg-accent hover:text-white focus-visible:outline-pop",
   white: "bg-white text-black hover:bg-white/85 focus-visible:outline-white",
 };
+
+/** A headline as separate words so each can rise into place (see `Motion`). Pass `\u00a0` to keep two words together. */
+export function Words({ text }: { text: string }) {
+  return (
+    <>
+      {text.split(" ").map((word, i) => (
+        <Fragment key={i}>
+          {i > 0 && " "}
+          <span className="-mb-[0.14em] inline-block overflow-hidden pb-[0.14em] align-bottom">
+            <span data-word className="inline-block">{word}</span>
+          </span>
+        </Fragment>
+      ))}
+    </>
+  );
+}
 
 export function Cta({ href, tone, className, children }: { href: string; tone: keyof typeof CTA_TONES; className?: string; children: React.ReactNode }) {
   return <Link href={href} className={cn(CTA, CTA_TONES[tone], className)}>{children}</Link>;
@@ -50,8 +67,8 @@ export function Figure({ who, ink, alt, className }: { who: "creator" | "brand";
 export function Questions({ title, items }: { title: string; items: readonly (readonly [string, string])[] }) {
   return (
     <section id="questions" className={cn(WRAP, BAND, "grid scroll-mt-4 gap-8 lg:grid-cols-[1fr_1.7fr] lg:gap-24")}>
-      <h2 className={H2}>{title}</h2>
-      <div className="border-t border-ink">
+      <h2 data-reveal className={H2}>{title}</h2>
+      <div data-reveal className="border-t border-ink">
         {items.map(([question, answer], i) => (
           <details key={question} open={i === 0} className="group border-b border-line">
             <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-5 py-5 text-lg font-medium leading-snug [&::-webkit-details-marker]:hidden">
@@ -69,7 +86,7 @@ export function Questions({ title, items }: { title: string; items: readonly (re
 export function Closing({ side, title, cta, href, other }: { side: "brand" | "creator"; title: string; cta: string; href: string; other: { label: string; href: string } }) {
   return (
     <section className={cn(WRAP, "pb-6 sm:pb-10")}>
-      <div className={cn("flex flex-wrap items-end justify-between gap-x-8 rounded-[2rem] px-6 pt-8 text-white sm:px-12 sm:pt-14 lg:px-[4.5rem] lg:pt-[4.5rem]", side === "brand" ? "bg-band" : "bg-pop")}>
+      <div data-reveal className={cn("flex flex-wrap items-end justify-between gap-x-8 rounded-[2rem] px-6 pt-8 text-white sm:px-12 sm:pt-14 lg:px-[4.5rem] lg:pt-[4.5rem]", side === "brand" ? "bg-band" : "bg-pop")}>
         <div className="min-w-0 flex-[1_1_300px] pb-8 sm:pb-14 lg:pb-[4.5rem]">
           <h2 className="font-display text-[2.4rem] font-semibold leading-none tracking-[-0.04em] text-balance sm:text-6xl lg:text-[4.75rem]">{title}</h2>
           <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">

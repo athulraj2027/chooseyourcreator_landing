@@ -16,7 +16,7 @@ export function Pricing({ plans }: { plans: PlanColumn[] }) {
   return (
     <section id="pricing" className="bg-backdrop">
       <div className={cn(WRAP, BAND)}>
-        <div className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
+        <div data-reveal className="flex flex-wrap items-end justify-between gap-x-12 gap-y-6">
           <div>
             <h2 className={H2}>Plans and prices</h2>
             <p className="mt-4 max-w-[54ch] text-muted">You pay the creator the fee you agreed. Our commission comes out of their payout, so it never adds to your bill.</p>
@@ -30,7 +30,7 @@ export function Pricing({ plans }: { plans: PlanColumn[] }) {
           </div>
         </div>
 
-        <div tabIndex={0} role="region" aria-label="Plan comparison" className="mt-8 overflow-x-auto rounded-3xl bg-surface sm:mt-12">
+        <div data-reveal tabIndex={0} role="region" aria-label="Plan comparison" className="mt-8 overflow-x-auto rounded-3xl bg-surface sm:mt-12">
           <table className="w-full min-w-[760px] table-fixed border-separate border-spacing-0 sm:min-w-[900px]">
             <thead>
               <tr className="align-bottom">
