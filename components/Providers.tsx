@@ -5,6 +5,7 @@ import { useState } from "react";
 import { ApiError } from "@/lib/api";
 import { AuthProvider } from "@/lib/auth";
 import { RealtimeProvider } from "@/lib/realtime";
+import { StepUpProvider } from "./auth/StepUpProvider";
 import { ToastProvider } from "./Toast";
 
 export function Providers({ children }: { children: React.ReactNode }) {
@@ -26,7 +27,9 @@ export function Providers({ children }: { children: React.ReactNode }) {
     <QueryClientProvider client={client}>
       <ToastProvider>
         <AuthProvider>
-          <RealtimeProvider>{children}</RealtimeProvider>
+          <StepUpProvider>
+            <RealtimeProvider>{children}</RealtimeProvider>
+          </StepUpProvider>
         </AuthProvider>
       </ToastProvider>
     </QueryClientProvider>

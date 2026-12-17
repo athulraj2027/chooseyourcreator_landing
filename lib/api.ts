@@ -89,6 +89,7 @@ export function getTokens(): Tokens | null {
 export function setTokens(next: Tokens | null) {
   load();
   tokens = next;
+  if (!next) stepUp = null; // a proof belongs to the session that made it
   try {
     if (next) localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
     else localStorage.removeItem(STORAGE_KEY);
@@ -104,6 +105,25 @@ export function onSessionChange(fn: () => void) {
   return () => {
     listeners.delete(fn);
   };
+}
+
+// ---- step-up -------------------------------------------------------------------------------
+
+/**
+ * Sensitive actions (bank accounts, changing the email) answer `403 STEP_UP_REQUIRED` until the
+ * user re-enters their password or an emailed code. The proof lives only in memory (a reload asks
+ * again) and rides on `X-Step-Up-Token` until it expires.
+ */
+let stepUp: { token: string; expiresAt: number } | null = null;
+let stepUpHandler: (() => Promise<void>) | null = null;
+
+export function setStepUp(proof: { stepUpToken: string; expiresAt: string } | null) {
+  stepUp = proof ? { token: proof.stepUpToken, expiresAt: new Date(proof.expiresAt).getTime() } : null;
+}
+
+/** Registered by `StepUpProvider`: shows the prompt, stores the proof with `setStepUp`, rejects if the user backs out. */
+export function setStepUpHandler(handler: (() => Promise<void>) | null) {
+  stepUpHandler = handler;
 }
 
 // ---- refresh -------------------------------------------------------------------------------
@@ -173,6 +193,7 @@ async function send(path: string, opts: ApiOptions) {
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   if (opts.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
   if (opts.auth !== false && tokens) headers.Authorization = `Bearer ${tokens.accessToken}`;
+  if (stepUp && stepUp.expiresAt - Date.now() > 5_000) headers["X-Step-Up-Token"] = stepUp.token;
   return fetch(buildUrl(path, opts.query), {
     method: opts.method ?? "GET",
     headers,
@@ -194,7 +215,22 @@ export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Pro
     throw new ApiError(0, "NETWORK", "Can't reach the server. Check your connection and try again.");
   }
 
-  const json = await res.json().catch(() => null);
+  let json = await res.json().catch(() => null);
+  if (res.status === 403 && json?.error?.code === "STEP_UP_REQUIRED" && stepUpHandler) {
+    try {
+      await stepUpHandler();
+    } catch {
+      // Backed out of the prompt: report the original refusal.
+      throw new ApiError(403, "STEP_UP_REQUIRED", json.error.message ?? "Please confirm it's you to continue");
+    }
+    try {
+      res = await send(path, opts);
+    } catch (error) {
+      if ((error as Error)?.name === "AbortError") throw error;
+      throw new ApiError(0, "NETWORK", "Can't reach the server. Check your connection and try again.");
+    }
+    json = await res.json().catch(() => null);
+  }
   if (!res.ok || json?.success === false) {
     const err = json?.error;
     throw new ApiError(res.status, err?.code ?? "ERROR", err?.message ?? `Request failed (${res.status})`, err?.details);
