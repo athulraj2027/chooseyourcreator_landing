@@ -17,6 +17,8 @@
   --color-pop-soft: var(--pop-soft);
   --color-paper: var(--paper);
   --color-surface: var(--surface);
+  --color-canvas: var(--canvas);
+  --color-backdrop: var(--backdrop);
   --color-on-ink: var(--on-ink);
 }
 
@@ -37,6 +39,8 @@
   --pop-soft: #efecff;
   --paper: #ffffff;
   --surface: #ffffff;
+  --canvas: #eef0f5;
+  --backdrop: #f6f6f4;
   --on-ink: #ffffff;
   --dot: rgb(0 0 0 / 0.16);
   color-scheme: light;
@@ -55,6 +59,8 @@
   --pop-soft: #231e4a;
   --paper: #0e0e11;
   --surface: #141418;
+  --canvas: #09090c;
+  --backdrop: #121215;
   --on-ink: #111113;
   --dot: rgb(255 255 255 / 0.16);
   color-scheme: dark;

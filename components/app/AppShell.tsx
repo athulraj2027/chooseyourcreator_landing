@@ -22,6 +22,7 @@ import {
   MessageSquare,
   Search,
   Settings,
+  Share2,
   ShieldAlert,
   Star,
   Users,
@@ -38,12 +39,12 @@ import type { Role } from "@/lib/types";
 
 /** A section of a page, reached through `?tab=<tab>`; the first one is the default. */
 type NavChild = { tab: string; label: string; badge?: string };
+type NavSection = { title?: string; items: NavItem[] };
 type NavItem = { href: string; label: string; icon: LucideIcon; children?: NavChild[] };
 
 const SETTINGS_BASE: NavChild[] = [{ tab: "profile", label: "Profile" }];
 const SETTINGS_CREATOR: NavChild[] = [
   ...SETTINGS_BASE,
-  { tab: "social", label: "Social accounts" },
   { tab: "digilocker", label: "DigiLocker" },
   { tab: "addresses", label: "Addresses" },
   { tab: "verify", label: "Verification" },
@@ -61,34 +62,70 @@ const REVIEW_TABS: NavChild[] = [
   { tab: "given", label: "Given" },
 ];
 
-const CREATOR_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/campaigns", label: "Find campaigns", icon: Search },
-  { href: "/applications", label: "Applications", icon: Megaphone, children: [{ tab: "applications", label: "My applications" }, { tab: "invitations", label: "Invitations", badge: "invitations" }] },
-  { href: "/agreements", label: "Agreements", icon: FileSignature },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/brands", label: "Brands", icon: Building2 },
-  { href: "/following", label: "Following", icon: Heart, children: [{ tab: "feed", label: "Feed" }, { tab: "following", label: "Brands I follow" }, { tab: "suggestions", label: "Suggestions" }] },
-  { href: "/earnings", label: "Earnings", icon: Wallet },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
-  { href: "/referrals", label: "Refer & earn", icon: Gift },
-  { href: "/support", label: "Support", icon: LifeBuoy },
-  { href: "/settings", label: "Settings", icon: Settings, children: SETTINGS_CREATOR },
+const CREATOR_NAV: NavSection[] = [
+  { items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  {
+    title: "Work",
+    items: [
+      { href: "/campaigns", label: "Find campaigns", icon: Search },
+      { href: "/applications", label: "Applications", icon: Megaphone, children: [{ tab: "applications", label: "My applications" }, { tab: "invitations", label: "Invitations", badge: "invitations" }] },
+      { href: "/agreements", label: "Agreements", icon: FileSignature },
+      { href: "/messages", label: "Messages", icon: MessageSquare },
+    ],
+  },
+  {
+    title: "Community",
+    items: [
+      { href: "/brands", label: "Brands", icon: Building2 },
+      { href: "/following", label: "Following", icon: Heart, children: [{ tab: "feed", label: "Feed" }, { tab: "following", label: "Brands I follow" }, { tab: "suggestions", label: "Suggestions" }] },
+      { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
+    ],
+  },
+  {
+    title: "Growth",
+    items: [
+      { href: "/social", label: "Social accounts", icon: Share2 },
+      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/earnings", label: "Earnings", icon: Wallet },
+      { href: "/referrals", label: "Refer & earn", icon: Gift },
+    ],
+  },
+  {
+    title: "Account",
+    items: [
+      { href: "/support", label: "Support", icon: LifeBuoy },
+      { href: "/settings", label: "Settings", icon: Settings, children: SETTINGS_CREATOR },
+    ],
+  },
 ];
 
-const BRAND_NAV: NavItem[] = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-  { href: "/campaigns", label: "Campaigns", icon: Megaphone },
-  { href: "/creators", label: "Find creators", icon: Search },
-  { href: "/agreements", label: "Agreements", icon: FileSignature },
-  { href: "/messages", label: "Messages", icon: MessageSquare },
-  { href: "/followers", label: "Followers", icon: Users },
-  { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
-  { href: "/billing", label: "Plan & billing", icon: CreditCard },
-  { href: "/support", label: "Support", icon: LifeBuoy },
-  { href: "/settings", label: "Settings", icon: Settings, children: SETTINGS_BRAND },
+const BRAND_NAV: NavSection[] = [
+  { items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  {
+    title: "Work",
+    items: [
+      { href: "/campaigns", label: "Campaigns", icon: Megaphone },
+      { href: "/creators", label: "Find creators", icon: Search },
+      { href: "/agreements", label: "Agreements", icon: FileSignature },
+      { href: "/messages", label: "Messages", icon: MessageSquare },
+    ],
+  },
+  {
+    title: "Community",
+    items: [
+      { href: "/followers", label: "Followers", icon: Users },
+      { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
+    ],
+  },
+  { title: "Growth", items: [{ href: "/analytics", label: "Analytics", icon: BarChart3 }] },
+  {
+    title: "Account",
+    items: [
+      { href: "/billing", label: "Plan & billing", icon: CreditCard },
+      { href: "/support", label: "Support", icon: LifeBuoy },
+      { href: "/settings", label: "Settings", icon: Settings, children: SETTINGS_BRAND },
+    ],
+  },
 ];
 
 function Logo() {
@@ -100,13 +137,21 @@ function Logo() {
   );
 }
 
-function NavLinks({ items, counts, onNavigate }: { items: NavItem[]; counts: Record<string, number>; onNavigate?: () => void }) {
+function NavLinks({ sections, counts, onNavigate }: { sections: NavSection[]; counts: Record<string, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
   const currentTab = useSearchParams().get("tab");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   return (
-    <nav className="flex flex-col gap-0.5">
-      {items.map(({ href, label, icon: Icon, children }) => {
+    <nav className="flex flex-col gap-4">
+      {sections.map((section, i) => (
+        <div key={section.title ?? i} className="flex flex-col gap-0.5">
+          {section.title && (
+            <div className="flex items-center gap-2 px-3 pb-1 pt-1">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted/80">{section.title}</p>
+              <span aria-hidden className="h-px flex-1 bg-line" />
+            </div>
+          )}
+      {section.items.map(({ href, label, icon: Icon, children }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
         const rowClass = cn(
           "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
@@ -121,7 +166,8 @@ function NavLinks({ items, counts, onNavigate }: { items: NavItem[]; counts: Rec
           );
         }
         const open = expanded[href] ?? active;
-        const activeTab = children.some((c) => c.tab === currentTab) ? currentTab : children[0]!.tab;
+        // Only the page being shown highlights a sub-option; with no valid ?tab= that page shows the first one.
+        const activeTab = !active ? null : children.some((c) => c.tab === currentTab) ? currentTab : children[0]!.tab;
         return (
           <div key={href}>
             <button
@@ -160,6 +206,8 @@ function NavLinks({ items, counts, onNavigate }: { items: NavItem[]; counts: Rec
           </div>
         );
       })}
+        </div>
+      ))}
     </nav>
   );
 }
@@ -200,7 +248,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (status !== "authed" || !role || needsVerification(user)) {
     return (
       <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr]">
-        <aside className="hidden h-svh flex-col gap-3 border-r border-line bg-surface p-4 lg:flex">
+        <aside className="hidden h-svh flex-col gap-3 border-r border-line bg-canvas p-4 lg:flex">
           <Skeleton className="mb-3 h-8 w-40" />
           {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-9 w-full" />)}
         </aside>
@@ -212,7 +260,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  const items = role === "BRAND" ? BRAND_NAV : CREATOR_NAV;
+  const sections = role === "BRAND" ? BRAND_NAV : CREATOR_NAV;
   const avatar = creator?.avatarUrl ?? brand?.logoUrl ?? null;
   const unverified = user && !user.phoneVerifiedAt;
   const unreadCount = unread.data?.unreadCount ?? 0;
@@ -236,16 +284,16 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-surface p-4 lg:flex">
+      <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-canvas p-4 lg:flex">
         <Logo />
         <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">
-          <Suspense><NavLinks items={items} counts={counts} /></Suspense>
+          <Suspense><NavLinks sections={sections} counts={counts} /></Suspense>
         </div>
         {account}
       </aside>
 
-      <div className="min-w-0">
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-paper/85 px-4 backdrop-blur-md sm:px-6">
+      <div className="min-w-0 bg-backdrop">
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-backdrop/85 px-4 backdrop-blur-md sm:px-6">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-wash lg:hidden">
             <Menu className="size-5" />
           </button>
@@ -279,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
       <div className={cn("fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden", !drawer && "invisible")} aria-hidden={!drawer}>
         <div onClick={() => setDrawer(false)} className={cn("absolute inset-0 bg-black/50 transition-opacity duration-300 ease-out motion-reduce:transition-none", drawer ? "opacity-100" : "opacity-0")} />
-        <div className={cn("absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-5 bg-surface p-4 shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none", drawer ? "translate-x-0" : "-translate-x-full")}>
+        <div className={cn("absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-5 bg-canvas p-4 shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none", drawer ? "translate-x-0" : "-translate-x-full")}>
           <div className="flex items-center justify-between">
             <Logo />
             <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-wash">
@@ -287,7 +335,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             </button>
           </div>
           <div className="no-scrollbar flex-1 overflow-y-auto">
-            <Suspense><NavLinks items={items} counts={counts} onNavigate={() => setDrawer(false)} /></Suspense>
+            <Suspense><NavLinks sections={sections} counts={counts} onNavigate={() => setDrawer(false)} /></Suspense>
           </div>
           {account}
         </div>
