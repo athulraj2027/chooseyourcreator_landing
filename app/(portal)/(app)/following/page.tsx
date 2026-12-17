@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useTab } from "@/lib/tabs";
 import { Heart } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { BrandCard, CampaignCard } from "@/components/app/common";
-import { Button, Empty, PageHeader, Pagination, QueryState, Switch, Tabs } from "@/components/ui";
+import { Button, Empty, PageHeader, Pagination, QueryState, Switch } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAction, useApi } from "@/lib/query";
 import type { BrandProfile, Campaign, Paged } from "@/lib/types";
@@ -14,11 +15,10 @@ type FollowItem = { brand: BrandProfile; notifyNewCampaigns: boolean; openCampai
 type Suggestion = { brand: BrandProfile; matchedNiches: string[]; matchedPlatforms: string[] };
 
 export default function FollowingPage() {
-  const [tab, setTab] = useState<Tab>("feed");
+  const tab = useTab<Tab>(["feed", "following", "suggestions"], "feed");
   return (
     <RoleGate role="CREATOR">
-      <PageHeader title="Following" subtitle="New campaigns from brands you follow." />
-      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: "feed", label: "Feed" }, { id: "following", label: "Brands I follow" }, { id: "suggestions", label: "Suggestions" }]} />
+      <PageHeader title={{ feed: "Feed", following: "Brands I follow", suggestions: "Suggestions" }[tab]} subtitle={{ feed: "New campaigns from brands you follow.", following: "Brands you follow.", suggestions: "Brands that match your niches and platforms." }[tab]} />
       {tab === "feed" && <Feed />}
       {tab === "following" && <Mine />}
       {tab === "suggestions" && <Suggestions />}

@@ -1,41 +1,30 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Camera, CheckCircle2, Plus, ShieldCheck } from "lucide-react";
-import { Avatar, Badge, Button, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, Button, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { compact, formatDate, formatDateTime, humanize } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
 import { startOAuth } from "@/lib/oauth";
 import { useAction, useApi } from "@/lib/query";
+import { useTab } from "@/lib/tabs";
 import { uploadFile } from "@/lib/upload";
 import type { Address, SocialAccount } from "@/lib/types";
 
 type Tab = "profile" | "social" | "digilocker" | "addresses" | "verify" | "security";
+const TITLES: Record<Tab, string> = { profile: "Profile", social: "Social accounts", digilocker: "DigiLocker", addresses: "Addresses", verify: "Verification", security: "Security" };
 const csv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 export default function SettingsPage() {
   const { role } = useAuth();
-  const [tab, setTab] = useState<Tab>("profile");
-  useEffect(() => {
-    const t = new URLSearchParams(window.location.search).get("tab") as Tab | null;
-    if (t) setTab(t);
-  }, []);
   const creator = role === "CREATOR";
-  const tabs: { id: Tab; label: string }[] = [
-    { id: "profile", label: "Profile" },
-    ...(creator ? [{ id: "social" as const, label: "Social accounts" }] : []),
-    { id: "digilocker", label: "DigiLocker" },
-    ...(creator ? [{ id: "addresses" as const, label: "Addresses" }] : []),
-    { id: "verify", label: "Verification" },
-    { id: "security", label: "Security" },
-  ];
+  const tab = useTab<Tab>(creator ? ["profile", "social", "digilocker", "addresses", "verify", "security"] : ["profile", "digilocker", "verify", "security"], "profile");
   return (
     <>
-      <PageHeader title="Settings" />
-      <Tabs<Tab> tabs={tabs} value={tab} onChange={setTab} />
+      <PageHeader title={TITLES[tab]} />
       {tab === "profile" && (creator ? <CreatorProfileForm /> : <BrandProfileForm />)}
       {tab === "social" && <Social />}
       {tab === "digilocker" && <DigiLocker />}

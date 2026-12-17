@@ -3,12 +3,13 @@
 import Image from "next/image";
 import { needsVerification } from "@/lib/verification";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 import {
   BarChart3,
   Bell,
   Building2,
+  ChevronDown,
   CreditCard,
   FileSignature,
   Gift,
@@ -35,21 +36,45 @@ import { useApi } from "@/lib/query";
 import { cn } from "@/lib/format";
 import type { Role } from "@/lib/types";
 
-type NavItem = { href: string; label: string; icon: LucideIcon };
+/** A section of a page, reached through `?tab=<tab>`; the first one is the default. */
+type NavChild = { tab: string; label: string; badge?: string };
+type NavItem = { href: string; label: string; icon: LucideIcon; children?: NavChild[] };
+
+const SETTINGS_BASE: NavChild[] = [{ tab: "profile", label: "Profile" }];
+const SETTINGS_CREATOR: NavChild[] = [
+  ...SETTINGS_BASE,
+  { tab: "social", label: "Social accounts" },
+  { tab: "digilocker", label: "DigiLocker" },
+  { tab: "addresses", label: "Addresses" },
+  { tab: "verify", label: "Verification" },
+  { tab: "security", label: "Security" },
+];
+const SETTINGS_BRAND: NavChild[] = [
+  ...SETTINGS_BASE,
+  { tab: "digilocker", label: "DigiLocker" },
+  { tab: "verify", label: "Verification" },
+  { tab: "security", label: "Security" },
+];
+const REVIEW_TABS: NavChild[] = [
+  { tab: "pending", label: "To write", badge: "reviews" },
+  { tab: "received", label: "Received" },
+  { tab: "given", label: "Given" },
+];
 
 const CREATOR_NAV: NavItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/campaigns", label: "Find campaigns", icon: Search },
-  { href: "/applications", label: "Applications", icon: Megaphone },
+  { href: "/applications", label: "Applications", icon: Megaphone, children: [{ tab: "applications", label: "My applications" }, { tab: "invitations", label: "Invitations", badge: "invitations" }] },
   { href: "/agreements", label: "Agreements", icon: FileSignature },
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/brands", label: "Brands", icon: Building2 },
-  { href: "/following", label: "Following", icon: Heart },
+  { href: "/following", label: "Following", icon: Heart, children: [{ tab: "feed", label: "Feed" }, { tab: "following", label: "Brands I follow" }, { tab: "suggestions", label: "Suggestions" }] },
   { href: "/earnings", label: "Earnings", icon: Wallet },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/reviews", label: "Reviews", icon: Star },
+  { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
   { href: "/referrals", label: "Refer & earn", icon: Gift },
   { href: "/support", label: "Support", icon: LifeBuoy },
+  { href: "/settings", label: "Settings", icon: Settings, children: SETTINGS_CREATOR },
 ];
 
 const BRAND_NAV: NavItem[] = [
@@ -60,9 +85,10 @@ const BRAND_NAV: NavItem[] = [
   { href: "/messages", label: "Messages", icon: MessageSquare },
   { href: "/followers", label: "Followers", icon: Users },
   { href: "/analytics", label: "Analytics", icon: BarChart3 },
-  { href: "/reviews", label: "Reviews", icon: Star },
+  { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
   { href: "/billing", label: "Plan & billing", icon: CreditCard },
   { href: "/support", label: "Support", icon: LifeBuoy },
+  { href: "/settings", label: "Settings", icon: Settings, children: SETTINGS_BRAND },
 ];
 
 function Logo() {
@@ -74,26 +100,69 @@ function Logo() {
   );
 }
 
-function NavLinks({ items, onNavigate }: { items: NavItem[]; onNavigate?: () => void }) {
+function NavLinks({ items, counts, onNavigate }: { items: NavItem[]; counts: Record<string, number>; onNavigate?: () => void }) {
   const pathname = usePathname();
+  const currentTab = useSearchParams().get("tab");
+  const [closed, setClosed] = useState<Record<string, boolean>>({});
   return (
     <nav className="flex flex-col gap-0.5">
-      {items.map(({ href, label, icon: Icon }) => {
+      {items.map(({ href, label, icon: Icon, children }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
+        const rowClass = cn(
+          "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
+          active && !children ? "bg-ink text-on-ink" : active ? "text-ink" : "text-muted hover:bg-wash hover:text-ink",
+        );
+        if (!children) {
+          return (
+            <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={rowClass}>
+              <Icon className="size-4 shrink-0" />
+              {label}
+            </Link>
+          );
+        }
+        const open = active && !closed[href];
+        const activeTab = children.some((c) => c.tab === currentTab) ? currentTab : children[0]!.tab;
         return (
-          <Link
-            key={href}
-            href={href}
-            onClick={onNavigate}
-            aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-              active ? "bg-ink text-on-ink" : "text-muted hover:bg-wash hover:text-ink",
+          <div key={href}>
+            <div className="flex items-center">
+              <Link href={`${href}?tab=${children[0]!.tab}`} onClick={onNavigate} className={cn(rowClass, "flex-1", active && "bg-wash")}>
+                <Icon className="size-4 shrink-0" />
+                {label}
+              </Link>
+              <button
+                type="button"
+                aria-label={`${open ? "Collapse" : "Expand"} ${label}`}
+                aria-expanded={open}
+                onClick={() => setClosed((c) => ({ ...c, [href]: active ? !c[href] : false }))}
+                className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg text-muted hover:bg-wash hover:text-ink"
+              >
+                <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
+              </button>
+            </div>
+            {open && (
+              <div className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-line pl-2">
+                {children.map((c) => {
+                  const here = activeTab === c.tab;
+                  const n = c.badge ? counts[c.badge] ?? 0 : 0;
+                  return (
+                    <Link
+                      key={c.tab}
+                      href={`${href}?tab=${c.tab}`}
+                      onClick={onNavigate}
+                      aria-current={here ? "page" : undefined}
+                      className={cn(
+                        "flex min-h-10 items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors",
+                        here ? "bg-ink font-medium text-on-ink" : "text-muted hover:bg-wash hover:text-ink",
+                      )}
+                    >
+                      <span className="flex-1">{c.label}</span>
+                      {n > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-4 text-white">{n}</span>}
+                    </Link>
+                  );
+                })}
+              </div>
             )}
-          >
-            <Icon className="size-4 shrink-0" />
-            {label}
-          </Link>
+          </div>
         );
       })}
     </nav>
@@ -107,6 +176,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawer, setDrawer] = useState(false);
 
   const unread = useApi<{ unreadCount: number }>("/notifications/unread-count", undefined, { enabled: status === "authed", refetchInterval: 60_000 });
+
+  const creatorRole = role === "CREATOR";
+  const pendingInvites = useApi<{ pagination: { total: number } }>("/campaigns/invitations/mine", { status: "PENDING", limit: 1 }, { enabled: status === "authed" && creatorRole, refetchInterval: 60_000 });
+  const pendingReviews = useApi<{ pagination: { total: number } }>("/reviews/pending", { limit: 1 }, { enabled: status === "authed", refetchInterval: 60_000 });
+  const counts = { invitations: pendingInvites.data?.pagination.total ?? 0, reviews: pendingReviews.data?.pagination.total ?? 0 };
 
   useEffect(() => {
     if (status === "anon") router.replace(`/login?next=${encodeURIComponent(pathname)}`);
@@ -163,7 +237,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-surface p-4 lg:flex">
         <Logo />
         <div className="-mx-1 flex-1 overflow-y-auto px-1">
-          <NavLinks items={items} />
+          <Suspense><NavLinks items={items} counts={counts} /></Suspense>
         </div>
         {account}
       </aside>
@@ -198,7 +272,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">{children}</main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><Suspense>{children}</Suspense></main>
       </div>
 
       {drawer && (
@@ -212,7 +286,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </button>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <NavLinks items={items} onNavigate={() => setDrawer(false)} />
+              <Suspense><NavLinks items={items} counts={counts} onNavigate={() => setDrawer(false)} /></Suspense>
             </div>
             {account}
           </div>
