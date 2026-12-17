@@ -2,22 +2,21 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { useTab } from "@/lib/tabs";
 import { Inbox } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { MessageButton } from "@/components/app/common";
-import { Avatar, Button, Card, ConfirmModal, Empty, PageHeader, Pagination, QueryState, StatusBadge, Tabs } from "@/components/ui";
+import { Avatar, Button, Card, ConfirmModal, Empty, PageHeader, Pagination, QueryState, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatDate, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
 import type { Application, Invitation, Paged } from "@/lib/types";
 
 export default function ApplicationsPage() {
-  const [tab, setTab] = useState<"applications" | "invitations">("applications");
-  const pending = useApi<Paged<Invitation>>("/campaigns/invitations/mine", { status: "PENDING", limit: 1 });
+  const tab = useTab(["applications", "invitations"] as const, "applications");
   return (
     <RoleGate role="CREATOR">
-      <PageHeader title="Applications" subtitle="Campaigns you applied to and brands that invited you." />
-      <Tabs value={tab} onChange={setTab} tabs={[{ id: "applications", label: "My applications" }, { id: "invitations", label: "Invitations", count: pending.data?.pagination.total }]} />
+      <PageHeader title={tab === "applications" ? "My applications" : "Invitations"} subtitle={tab === "applications" ? "Campaigns you applied to." : "Brands that invited you to a campaign."} />
       {tab === "applications" ? <Applications /> : <Invitations />}
     </RoleGate>
   );
