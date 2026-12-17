@@ -145,6 +145,7 @@ details[open]::details-content { height: auto; }
 html:has(dialog[open]) { overflow: hidden; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .page-in { animation: page-in 0.28s ease-out; }
   .pulse { animation: pulse-ring 1.8s ease-out infinite; }
   /* Light sweep across the primary buttons. */
   .btn-primary::before {
@@ -170,6 +171,7 @@ html:has(dialog[open]) { overflow: hidden; }
 @keyframes pulse-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
 @keyframes sweep { 0%, 55% { translate: -100% 0; } 100% { translate: 100% 0; } }
 @keyframes bob { 50% { translate: 0 -7px; rotate: 1.5deg; } }
+@keyframes page-in { from { opacity: 0; translate: 0 8px; } }
 @keyframes pop { from { opacity: 0; scale: 0.8; } }
 @keyframes unhide { to { opacity: 1; visibility: visible; } }
 
