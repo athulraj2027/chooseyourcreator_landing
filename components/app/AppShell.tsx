@@ -267,26 +267,35 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><Suspense>{children}</Suspense></main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><Suspense><PageTransition>{children}</PageTransition></Suspense></main>
       </div>
 
-      {drawer && (
-        <div className="fixed inset-0 z-50 lg:hidden">
-          <div className="absolute inset-0 bg-black/50" onClick={() => setDrawer(false)} />
-          <div className="pop absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-5 bg-surface p-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <Logo />
-              <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-wash">
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="no-scrollbar flex-1 overflow-y-auto">
-              <Suspense><NavLinks items={items} counts={counts} onNavigate={() => setDrawer(false)} /></Suspense>
-            </div>
-            {account}
+      <div className={cn("fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden", !drawer && "invisible")} aria-hidden={!drawer}>
+        <div onClick={() => setDrawer(false)} className={cn("absolute inset-0 bg-black/50 transition-opacity duration-300 ease-out motion-reduce:transition-none", drawer ? "opacity-100" : "opacity-0")} />
+        <div className={cn("absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col gap-5 bg-surface p-4 shadow-2xl transition-transform duration-300 ease-out motion-reduce:transition-none", drawer ? "translate-x-0" : "-translate-x-full")}>
+          <div className="flex items-center justify-between">
+            <Logo />
+            <button type="button" onClick={() => setDrawer(false)} aria-label="Close menu" className="grid size-8 cursor-pointer place-items-center rounded-full hover:bg-wash">
+              <X className="size-4" />
+            </button>
           </div>
+          <div className="no-scrollbar flex-1 overflow-y-auto">
+            <Suspense><NavLinks items={items} counts={counts} onNavigate={() => setDrawer(false)} /></Suspense>
+          </div>
+          {account}
         </div>
-      )}
+      </div>
+    </div>
+  );
+}
+
+/** Fades and slides the page in whenever the route or its ?tab= section changes, so navigation doesn't snap. */
+function PageTransition({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const tab = useSearchParams().get("tab") ?? "";
+  return (
+    <div key={`${pathname}?${tab}`} className="page-in">
+      {children}
     </div>
   );
 }
