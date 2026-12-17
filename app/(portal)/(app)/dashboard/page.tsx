@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { ArrowRight, Megaphone, TriangleAlert } from "lucide-react";
+import { CreatorDashboardView } from "@/components/app/CreatorDashboard";
 import { AgreementRow, CampaignCard, useTotal } from "@/components/app/common";
 import { Card, Empty, LinkButton, Loading, PageHeader, SectionTitle, Stat } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -23,16 +24,10 @@ export default function DashboardPage() {
 }
 
 function CreatorDashboard() {
-  const active = useTotal("/agreements/mine", { status: "ACTIVE" });
-  const toSign = useTotal("/agreements/mine", { status: "PENDING_SIGNATURES" });
-  const invites = useTotal("/campaigns/invitations/mine", { status: "PENDING" });
-  const apps = useTotal("/campaigns/applications/mine", { status: "APPLIED" });
-  const agreements = useApi<Paged<Agreement>>("/agreements/mine", { limit: 4 });
-  const campaigns = useApi<Paged<Campaign>>("/campaigns", { limit: 3, sort: "newest" });
   const social = useApi<{ accounts: SocialAccount[] }>("/social/accounts");
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       {social.data && !social.data.accounts.some((a) => a.status === "CONNECTED") && (
         <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:flex-row sm:items-center">
           <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -45,24 +40,7 @@ function CreatorDashboard() {
           <LinkButton href="/social" variant="primary" className="w-full sm:w-auto">{social.data.accounts.length ? "Reconnect" : "Connect YouTube"}</LinkButton>
         </div>
       )}
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Active agreements" value={active.total ?? "–"} />
-        <Stat label="Waiting for your signature" value={toSign.total ?? "–"} />
-        <Stat label="Pending invitations" value={invites.total ?? "–"} />
-        <Stat label="Applications in review" value={apps.total ?? "–"} />
-      </div>
-      <section>
-        <SectionTitle actions={<Link href="/agreements" className="text-xs underline">All agreements</Link>}>Recent agreements</SectionTitle>
-        {agreements.isPending ? <Loading variant="rows" /> : agreements.data?.items.length ? (
-          <div className="space-y-2.5">{agreements.data.items.map((a) => <AgreementRow key={a.id} agreement={a} as="CREATOR" />)}</div>
-        ) : (
-          <Empty title="No agreements yet" text="Apply to a campaign or accept an invitation to start one." icon={<Megaphone className="size-5" />} action={<LinkButton href="/campaigns">Find campaigns</LinkButton>} />
-        )}
-      </section>
-      <section>
-        <SectionTitle actions={<Link href="/campaigns" className="flex items-center gap-1 text-xs underline">Browse all <ArrowRight className="size-3" /></Link>}>Newest campaigns</SectionTitle>
-        {campaigns.isPending ? <Loading variant="rows" /> : <div className="grid gap-3 md:grid-cols-3">{campaigns.data?.items.map((c) => <CampaignCard key={c.id} campaign={c} />)}</div>}
-      </section>
+      <CreatorDashboardView />
     </div>
   );
 }

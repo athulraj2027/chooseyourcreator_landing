@@ -33,6 +33,7 @@ const PRIVATE_PREFIXES = [
   "/followers",
   "/referrals",
   "/settings",
+  "/social",
   "/oauth",
   "/verify",
 ];
