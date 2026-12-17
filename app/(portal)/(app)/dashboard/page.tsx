@@ -51,7 +51,7 @@ function CreatorDashboard() {
       </div>
       <section>
         <SectionTitle actions={<Link href="/agreements" className="text-xs underline">All agreements</Link>}>Recent agreements</SectionTitle>
-        {agreements.isPending ? <Loading /> : agreements.data?.items.length ? (
+        {agreements.isPending ? <Loading variant="rows" /> : agreements.data?.items.length ? (
           <div className="space-y-2.5">{agreements.data.items.map((a) => <AgreementRow key={a.id} agreement={a} as="CREATOR" />)}</div>
         ) : (
           <Empty title="No agreements yet" text="Apply to a campaign or accept an invitation to start one." icon={<Megaphone className="size-5" />} action={<LinkButton href="/campaigns">Find campaigns</LinkButton>} />
@@ -59,7 +59,7 @@ function CreatorDashboard() {
       </section>
       <section>
         <SectionTitle actions={<Link href="/campaigns" className="flex items-center gap-1 text-xs underline">Browse all <ArrowRight className="size-3" /></Link>}>Newest campaigns</SectionTitle>
-        {campaigns.isPending ? <Loading /> : <div className="grid gap-3 md:grid-cols-3">{campaigns.data?.items.map((c) => <CampaignCard key={c.id} campaign={c} />)}</div>}
+        {campaigns.isPending ? <Loading variant="rows" /> : <div className="grid gap-3 md:grid-cols-3">{campaigns.data?.items.map((c) => <CampaignCard key={c.id} campaign={c} />)}</div>}
       </section>
     </div>
   );
@@ -94,7 +94,7 @@ function BrandDashboard() {
       )}
       <section>
         <SectionTitle actions={<Link href="/campaigns" className="text-xs underline">All campaigns</Link>}>Your campaigns</SectionTitle>
-        {campaigns.isPending ? <Loading /> : campaigns.data?.items.length ? (
+        {campaigns.isPending ? <Loading variant="rows" /> : campaigns.data?.items.length ? (
           <div className="grid gap-3 md:grid-cols-3">{campaigns.data.items.map((c) => <CampaignCard key={c.id} campaign={c} />)}</div>
         ) : (
           <Empty title="Post your first campaign" text="Describe what you need and creators will apply." icon={<Megaphone className="size-5" />} action={<LinkButton href="/campaigns/new" variant="primary">New campaign</LinkButton>} />
@@ -102,7 +102,7 @@ function BrandDashboard() {
       </section>
       <section>
         <SectionTitle actions={<Link href="/agreements" className="text-xs underline">All agreements</Link>}>Recent agreements</SectionTitle>
-        {agreements.isPending ? <Loading /> : agreements.data?.items.length ? (
+        {agreements.isPending ? <Loading variant="rows" /> : agreements.data?.items.length ? (
           <div className="space-y-2.5">{agreements.data.items.map((a) => <AgreementRow key={a.id} agreement={a} as="BRAND" />)}</div>
         ) : (
           <p className="text-sm text-muted">Agreements appear when you approve an applicant or a creator accepts your invite.</p>

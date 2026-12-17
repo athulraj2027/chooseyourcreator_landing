@@ -303,11 +303,74 @@ export function Spinner({ className }: { className?: string }) {
   return <Loader2 className={cn("size-5 animate-spin text-muted", className)} aria-label="Loading" />;
 }
 
-export function Loading({ label }: { label?: string }) {
+/** A grey placeholder block that pulses while content loads. */
+export function Skeleton({ className }: { className?: string }) {
+  return <div aria-hidden className={cn("animate-pulse rounded-md bg-line/70 motion-reduce:animate-none", className)} />;
+}
+
+function SkeletonCard() {
   return (
-    <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted">
-      <Spinner />
-      {label}
+    <div className="card space-y-3 p-4">
+      <div className="flex items-center gap-3">
+        <Skeleton className="size-10 shrink-0 rounded-full" />
+        <div className="flex-1 space-y-2">
+          <Skeleton className="h-3.5 w-2/3" />
+          <Skeleton className="h-3 w-1/3" />
+        </div>
+      </div>
+      <Skeleton className="h-3 w-full" />
+      <Skeleton className="h-3 w-5/6" />
+      <div className="flex gap-2 pt-1">
+        <Skeleton className="h-6 w-16 rounded-full" />
+        <Skeleton className="h-6 w-20 rounded-full" />
+      </div>
+    </div>
+  );
+}
+
+function SkeletonRow() {
+  return (
+    <div className="flex items-center gap-3 rounded-xl border border-line p-3">
+      <Skeleton className="size-10 shrink-0 rounded-full" />
+      <div className="flex-1 space-y-2">
+        <Skeleton className="h-3.5 w-1/2" />
+        <Skeleton className="h-3 w-3/4" />
+      </div>
+      <Skeleton className="hidden h-6 w-16 rounded-full sm:block" />
+    </div>
+  );
+}
+
+/** Loading placeholder: a grid of cards (default) or a stack of rows. With a `label` it falls back to a spinner. */
+export function Loading({ label, variant = "cards" }: { label?: string; variant?: "cards" | "rows" }) {
+  if (label) {
+    return (
+      <div className="flex items-center justify-center gap-2 py-16 text-sm text-muted">
+        <Spinner />
+        {label}
+      </div>
+    );
+  }
+  return (
+    <div role="status" aria-label="Loading" aria-busy="true">
+      {variant === "rows" ? (
+        <div className="space-y-2.5">{Array.from({ length: 4 }, (_, i) => <SkeletonRow key={i} />)}</div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{Array.from({ length: 6 }, (_, i) => <SkeletonCard key={i} />)}</div>
+      )}
+    </div>
+  );
+}
+
+/** A whole-page placeholder (title + content) for route transitions and the first paint. */
+export function PageSkeleton() {
+  return (
+    <div role="status" aria-label="Loading page" aria-busy="true">
+      <div className="mb-6 space-y-2.5">
+        <Skeleton className="h-8 w-48 sm:w-64" />
+        <Skeleton className="h-3.5 w-64 max-w-full" />
+      </div>
+      <Loading />
     </div>
   );
 }

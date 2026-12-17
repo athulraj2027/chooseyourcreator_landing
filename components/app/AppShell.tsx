@@ -30,7 +30,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Avatar, Button, Spinner } from "@/components/ui";
+import { Avatar, Button, PageSkeleton, Skeleton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/query";
 import { cn } from "@/lib/format";
@@ -199,8 +199,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
   if (status !== "authed" || !role || needsVerification(user)) {
     return (
-      <div className="grid min-h-svh place-items-center">
-        <Spinner className="size-7" />
+      <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr]">
+        <aside className="hidden h-svh flex-col gap-3 border-r border-line bg-surface p-4 lg:flex">
+          <Skeleton className="mb-3 h-8 w-40" />
+          {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-9 w-full" />)}
+        </aside>
+        <div className="min-w-0">
+          <div className="h-14 border-b border-line" />
+          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><PageSkeleton /></div>
+        </div>
       </div>
     );
   }
@@ -267,7 +274,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><Suspense><PageTransition>{children}</PageTransition></Suspense></main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><Suspense fallback={<PageSkeleton />}><PageTransition>{children}</PageTransition></Suspense></main>
       </div>
 
       <div className={cn("fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden", !drawer && "invisible")} aria-hidden={!drawer}>
