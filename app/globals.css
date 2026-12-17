@@ -18,6 +18,12 @@
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-canvas: var(--canvas);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
   --color-backdrop: var(--backdrop);
   --color-on-ink: var(--on-ink);
 }
@@ -40,6 +46,13 @@
   --paper: #ffffff;
   --surface: #ffffff;
   --canvas: #eef0f5;
+  /* Data colours: violet is the brand's pop colour, the rest sit beside it at a similar weight. */
+  --chart-1: #5b47f5;
+  --chart-2: #0e9f8e;
+  --chart-3: #e59a0b;
+  --chart-4: #e5484d;
+  --chart-5: #2b87d9;
+  --chart-6: #2f9e5b;
   --backdrop: #f6f6f4;
   --on-ink: #ffffff;
   --dot: rgb(0 0 0 / 0.16);
@@ -60,6 +73,12 @@
   --paper: #0e0e11;
   --surface: #141418;
   --canvas: #09090c;
+  --chart-1: #8b7dff;
+  --chart-2: #2dc5b2;
+  --chart-3: #f5b73d;
+  --chart-4: #ff7377;
+  --chart-5: #5aa9f0;
+  --chart-6: #4ac47a;
   --backdrop: #121215;
   --on-ink: #111113;
   --dot: rgb(255 255 255 / 0.16);
