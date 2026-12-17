@@ -255,6 +255,7 @@ function Security() {
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
   const [del, setDel] = useState(false);
+  const [confirmAll, setConfirmAll] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [delPassword, setDelPassword] = useState("");
   const change = useAction(() => api("/auth/password/change", { method: "POST", body: { currentPassword: cur, newPassword: next } }), { success: "Password changed. Other devices were signed out.", onSuccess: () => { setCur(""); setNext(""); }, silent: true });
@@ -275,7 +276,8 @@ function Security() {
       </Card>
       <Card className="space-y-3">
         <SectionTitle>Sessions</SectionTitle>
-        <Button variant="ghost" size="sm" loading={everywhere.isPending} onClick={() => everywhere.mutate(undefined)}>Sign out of all devices</Button>
+        <Button variant="ghost" size="sm" onClick={() => setConfirmAll(true)}>Sign out of all devices</Button>
+        <ConfirmModal open={confirmAll} onClose={() => setConfirmAll(false)} title="Sign out of all devices?" text="Every device where you are signed in, including this one, will need to sign in again." confirmLabel="Sign out everywhere" loading={everywhere.isPending} onConfirm={() => everywhere.mutate(undefined)} />
         {rows.length > 0 && <ul className="divide-y divide-line text-sm">{rows.map((r) => <li key={r.id} className="flex justify-between py-2"><span>{humanize(r.action)}</span><span className="text-xs text-muted">{formatDateTime(r.createdAt)}</span></li>)}</ul>}
       </Card>
       <Card className="space-y-3 !border-accent/30">

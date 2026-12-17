@@ -31,7 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Avatar, Button, PageSkeleton, Skeleton } from "@/components/ui";
+import { Avatar, Button, ConfirmModal, PageSkeleton, Skeleton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useApi } from "@/lib/query";
 import { cn } from "@/lib/format";
@@ -215,6 +215,8 @@ function NavLinks({ sections, counts, onNavigate }: { sections: NavSection[]; co
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { status, role, user, name, creator, brand, logout, retry } = useAuth();
   const router = useRouter();
+  const [confirmOut, setConfirmOut] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
 
@@ -275,7 +277,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </span>
         <Settings className="size-4 text-muted" />
       </Link>
-      <button type="button" onClick={() => void logout().then(() => router.replace("/login"))} className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-wash hover:text-ink">
+      <button type="button" onClick={() => setConfirmOut(true)} className="mt-1 flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2 text-sm text-muted hover:bg-wash hover:text-ink">
         <LogOut className="size-4" />
         Sign out
       </button>
@@ -340,6 +342,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           {account}
         </div>
       </div>
+
+      <ConfirmModal
+        open={confirmOut}
+        onClose={() => setConfirmOut(false)}
+        title="Sign out?"
+        text="You'll need to sign in again to see your dashboard, messages and agreements."
+        confirmLabel="Sign out"
+        loading={signingOut}
+        onConfirm={() => {
+          setSigningOut(true);
+          void logout().then(() => router.replace("/login"));
+        }}
+      />
     </div>
   );
 }
