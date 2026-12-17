@@ -84,10 +84,3 @@ export function planColumn(p: PublicPlan): PlanColumn {
     ],
   };
 }
-
-/** Commission rates for the payout calculator, with plans that share a rate joined ("Starter or Growth"). */
-export function commissionOptions(plans: PublicPlan[]) {
-  const byRate = new Map<number, string[]>();
-  for (const p of plans) byRate.set(p.commissionBps, [...(byRate.get(p.commissionBps) ?? []), p.name]);
-  return [...byRate].map(([bps, names]) => ({ bps, label: names.join(" or ") }));
-}

@@ -23,7 +23,7 @@ const FILLED = 1;
 
 function Face({ hair, tint }: { hair: string; tint: string }) {
   return (
-    <svg aria-hidden="true" viewBox="0 0 48 48" className="size-9 shrink-0 sm:size-11" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+    <svg aria-hidden="true" viewBox="0 0 48 48" className="size-9 shrink-0 max-[359px]:hidden sm:size-11" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
       <path d="M24 7c9-1 17 6 17 16 1 11-7 18-17 18C13 41 6 33 7 23 7 14 14 8 24 7z" />
       <path d={hair} className={tint} strokeWidth="3.4" />
       <path d="M17 23v.6M31 22v.6" strokeWidth="4" />
