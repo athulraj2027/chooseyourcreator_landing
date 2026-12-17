@@ -12,21 +12,20 @@ import { startOAuth } from "@/lib/oauth";
 import { useAction, useApi } from "@/lib/query";
 import { useTab } from "@/lib/tabs";
 import { uploadFile } from "@/lib/upload";
-import type { Address, SocialAccount } from "@/lib/types";
+import type { Address } from "@/lib/types";
 
-type Tab = "profile" | "social" | "digilocker" | "addresses" | "verify" | "security";
-const TITLES: Record<Tab, string> = { profile: "Profile", social: "Social accounts", digilocker: "DigiLocker", addresses: "Addresses", verify: "Verification", security: "Security" };
+type Tab = "profile" | "digilocker" | "addresses" | "verify" | "security";
+const TITLES: Record<Tab, string> = { profile: "Profile", digilocker: "DigiLocker", addresses: "Addresses", verify: "Verification", security: "Security" };
 const csv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 export default function SettingsPage() {
   const { role } = useAuth();
   const creator = role === "CREATOR";
-  const tab = useTab<Tab>(creator ? ["profile", "social", "digilocker", "addresses", "verify", "security"] : ["profile", "digilocker", "verify", "security"], "profile");
+  const tab = useTab<Tab>(creator ? ["profile", "digilocker", "addresses", "verify", "security"] : ["profile", "digilocker", "verify", "security"], "profile");
   return (
     <>
       <PageHeader title={TITLES[tab]} />
       {tab === "profile" && (creator ? <CreatorProfileForm /> : <BrandProfileForm />)}
-      {tab === "social" && <Social />}
       {tab === "digilocker" && <DigiLocker />}
       {tab === "addresses" && <Addresses />}
       {tab === "verify" && <Verify />}
@@ -135,51 +134,6 @@ function BrandProfileForm() {
 }
 
 // ---- social / digilocker ------------------------------------------------------------------
-
-/** Platforms creators may connect right now (set NEXT_PUBLIC_SOCIAL_PLATFORMS=YOUTUBE,INSTAGRAM,FACEBOOK to enable more). */
-const ENABLED_PLATFORMS = (process.env.NEXT_PUBLIC_SOCIAL_PLATFORMS ?? "YOUTUBE").split(",").map((p) => p.trim().toUpperCase()).filter(Boolean);
-
-function Social() {
-  const { options } = useMeta();
-  const query = useApi<{ accounts: SocialAccount[] }>("/social/accounts");
-  const connect = useAction((platform: string) => startOAuth({ social: platform.toLowerCase() }));
-  const opts = { invalidate: ["/social"] };
-  const sync = useAction((id: string) => api(`/social/accounts/${id}/sync`, { method: "POST" }), { ...opts, success: "Stats refreshed" });
-  const primary = useAction((id: string) => api(`/social/accounts/${id}/primary`, { method: "PATCH" }), { ...opts, success: "Primary account updated" });
-  const remove = useAction((id: string) => api(`/social/accounts/${id}`, { method: "DELETE" }), { ...opts, success: "Disconnected" });
-  return (
-    <div className="max-w-3xl space-y-4">
-      <p className="text-sm text-muted">Connect your accounts so brands can see real follower and engagement numbers. We only read public stats.</p>
-      <QueryState query={query}>
-        {({ accounts }) => (
-          <>
-            {accounts.length === 0 && <Empty title="No accounts connected" />}
-            {accounts.map((a) => (
-              <Card key={a.id} className="space-y-3 !p-4">
-                <div className="flex items-center gap-3">
-                  <Avatar name={a.displayName ?? a.handle} src={a.avatarUrl} size={40} />
-                  <div className="min-w-0 flex-1"><p className="truncate font-medium">{humanize(a.platform)} · @{a.handle}</p><p className="text-xs text-muted">{compact(a.followersCount)} followers · {a.engagementRate != null ? `${a.engagementRate}% engagement` : "engagement n/a"} · synced {formatDate(a.lastSyncedAt)}</p></div>
-                </div>
-                <div className="flex flex-wrap items-center gap-2"><StatusBadge status={a.status} />{a.isPrimary && <Badge tone="blue">Primary</Badge>}</div>
-                <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-                  {a.status !== "CONNECTED" && <Button className="min-h-10" loading={connect.isPending && connect.variables === a.platform} onClick={() => connect.mutate(a.platform)}>Reconnect</Button>}
-                  <Button className="min-h-10" variant="ghost" loading={sync.isPending && sync.variables === a.id} onClick={() => sync.mutate(a.id)}>Refresh</Button>
-                  {!a.isPrimary && <Button className="min-h-10" variant="ghost" onClick={() => primary.mutate(a.id)}>Make primary</Button>}
-                  <Button className="min-h-10" variant="subtle" onClick={() => remove.mutate(a.id)}>Disconnect</Button>
-                </div>
-              </Card>
-            ))}
-            <div className="grid gap-2 sm:flex sm:flex-wrap">
-              {options("platforms")
-                .filter((p) => ENABLED_PLATFORMS.includes(p.value) && !accounts.some((a) => a.platform === p.value))
-                .map((p) => <Button key={p.value} className="min-h-10" variant="ghost" loading={connect.isPending && connect.variables === p.value} disabled={connect.isPending} onClick={() => connect.mutate(p.value)}><Plus className="size-3.5" /> Connect {p.label}</Button>)}
-            </div>
-          </>
-        )}
-      </QueryState>
-    </div>
-  );
-}
 
 function DigiLocker() {
   const query = useApi<{ account: { verifiedName: string; maskedIdentifier: string; verifiedAt: string } }>("/digilocker/me");

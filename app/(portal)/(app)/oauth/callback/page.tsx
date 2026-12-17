@@ -14,7 +14,7 @@ export default function OAuthCallbackPage() {
   const router = useRouter();
   const invalidate = useInvalidate();
   const [error, setError] = useState<unknown>(null);
-  const [back, setBack] = useState("/settings?tab=social");
+  const [back, setBack] = useState("/social");
   const ran = useRef(false);
 
   useEffect(() => {
