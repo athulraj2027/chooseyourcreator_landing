@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Megaphone, Search } from "lucide-react";
 import { CampaignCard } from "@/components/app/common";
-import { ChipSelect, Empty, Input, LinkButton, Pagination, PageHeader, QueryState, SelectField, Tabs } from "@/components/ui";
+import { FilterPanel, FilterSelect } from "@/components/app/filters";
+import { ChipSelect, Empty, Input, LinkButton, Pagination, PageHeader, QueryState, Tabs } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { useMeta } from "@/lib/meta";
 import { useApi } from "@/lib/query";
@@ -24,6 +25,8 @@ function Discover() {
   const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const reset = () => setPage(1);
+  const active = [platform.length > 0, niche, comp, minBudget, sort !== "newest"].filter(Boolean).length;
+  const clear = () => { setPlatform([]); setNiche(""); setComp(""); setMinBudget(""); setSort("newest"); reset(); };
 
   const query = useApi<Paged<Campaign>>(
     "/campaigns",
@@ -34,22 +37,27 @@ function Discover() {
   return (
     <>
       <PageHeader title="Find campaigns" subtitle="Open campaigns from brands, matched to what you create." />
-      <div className="card mb-6 space-y-4 p-4">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
-          <Input className="!pl-9" placeholder="Search campaigns" value={q} onChange={(e) => { setQ(e.target.value); reset(); }} />
-        </div>
-        <ChipSelect label="Platform" options={options("platforms")} value={platform} onChange={(v) => { setPlatform(v); reset(); }} />
-        <div className="grid gap-3 sm:grid-cols-4">
-          <SelectField label="Niche" value={niche} placeholder="Any" options={options("niches")} onChange={(e) => { setNiche(e.target.value); reset(); }} />
-          <SelectField label="Compensation" value={comp} placeholder="Any" options={options("campaignCompensationTypes")} onChange={(e) => { setComp(e.target.value); reset(); }} />
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium">Min budget</label>
-            <Input type="number" min={0} placeholder="₹" value={minBudget} onChange={(e) => { setMinBudget(e.target.value); reset(); }} />
+      <FilterPanel
+        active={active}
+        onClear={clear}
+        lead={
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" />
+            <Input className="!min-h-11 !pl-9 !text-base sm:!text-sm" placeholder="Search campaigns" value={q} onChange={(e) => { setQ(e.target.value); reset(); }} />
           </div>
-          <SelectField label="Sort" value={sort} options={[{ value: "newest", label: "Newest" }, { value: "budget_desc", label: "Highest budget" }, { value: "deadline_asc", label: "Closing soon" }]} onChange={(e) => { setSort(e.target.value); reset(); }} />
+        }
+      >
+        <ChipSelect label="Platform" options={options("platforms")} value={platform} onChange={(v) => { setPlatform(v); reset(); }} />
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <FilterSelect label="Niche" value={niche} allLabel="Any" options={options("niches")} onChange={(v) => { setNiche(v); reset(); }} />
+          <FilterSelect label="Compensation" value={comp} allLabel="Any" options={options("campaignCompensationTypes")} onChange={(v) => { setComp(v); reset(); }} />
+          <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={[{ value: "newest", label: "Newest" }, { value: "budget_desc", label: "Highest budget" }, { value: "deadline_asc", label: "Closing soon" }]} onChange={(v) => { setSort(v); reset(); }} />
+          <div className="space-y-1">
+            <label className="block text-[11px] font-medium uppercase tracking-wide text-muted">Min budget</label>
+            <Input className="!min-h-12 !rounded-xl !text-base sm:!text-sm" type="number" min={0} placeholder="₹" value={minBudget} onChange={(e) => { setMinBudget(e.target.value); reset(); }} />
+          </div>
         </div>
-      </div>
+      </FilterPanel>
       <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No campaigns match" text="Try removing a filter." icon={<Megaphone className="size-5" />} />}>
         {(d) => (
           <>

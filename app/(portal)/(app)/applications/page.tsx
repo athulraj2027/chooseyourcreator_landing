@@ -6,11 +6,16 @@ import { useTab } from "@/lib/tabs";
 import { Inbox } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { MessageButton } from "@/components/app/common";
+import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { Avatar, Button, Card, ConfirmModal, Empty, PageHeader, Pagination, QueryState, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatDate, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
 import type { Application, Invitation, Paged } from "@/lib/types";
+
+const APPLICATION_STATUSES = ["APPLIED", "SHORTLISTED", "APPROVED", "REJECTED", "WITHDRAWN"];
+const PARTICIPATION_SORTS = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }, { value: "rate_desc", label: "Rate: high to low" }, { value: "rate_asc", label: "Rate: low to high" }];
+const INVITATION_STATUSES = ["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "CANCELLED"];
 
 export default function ApplicationsPage() {
   const tab = useTab(["applications", "invitations"] as const, "applications");
@@ -24,12 +29,20 @@ export default function ApplicationsPage() {
 
 function Applications() {
   const [page, setPage] = useState(1);
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState("newest");
   const [withdraw, setWithdraw] = useState<Application | null>(null);
-  const query = useApi<Paged<Application>>("/campaigns/applications/mine", { page, limit: 10 }, { keep: true });
+  const query = useApi<Paged<Application>>("/campaigns/applications/mine", { status, sort, page, limit: 10 }, { keep: true });
   const act = useAction((id: string) => api(`/campaigns/applications/${id}`, { method: "DELETE" }), { invalidate: ["/campaigns"], success: "Application withdrawn", onSuccess: () => setWithdraw(null) });
   return (
     <>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="You haven't applied yet" icon={<Inbox className="size-5" />} action={<Link href="/campaigns" className="btn-primary">Find campaigns</Link>} />}>
+      <FilterPanel active={(status ? 1 : 0) + (sort !== "newest" ? 1 : 0)} onClear={() => { setStatus(""); setSort("newest"); setPage(1); }}>
+        <div className="grid gap-3 sm:grid-cols-2 sm:max-w-xl">
+          <FilterSelect label="Status" value={status} allLabel="All statuses" options={APPLICATION_STATUSES.map((v) => ({ value: v, label: humanize(v) }))} onChange={(v) => { setStatus(v); setPage(1); }} />
+          <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={PARTICIPATION_SORTS} onChange={(v) => { setSort(v); setPage(1); }} />
+        </div>
+      </FilterPanel>
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={status ? "No applications with this status" : "You haven't applied yet"} icon={<Inbox className="size-5" />} action={<Link href="/campaigns" className="btn-primary">Find campaigns</Link>} />}>
         {(d) => (
           <>
             <div className="space-y-3">
@@ -63,13 +76,22 @@ function Applications() {
 
 function Invitations() {
   const [page, setPage] = useState(1);
-  const query = useApi<Paged<Invitation>>("/campaigns/invitations/mine", { page, limit: 10 }, { keep: true });
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState("newest");
+  const query = useApi<Paged<Invitation>>("/campaigns/invitations/mine", { status, sort, page, limit: 10 }, { keep: true });
   const respond = useAction((v: { id: string; decision: "ACCEPT" | "DECLINE" }) => api(`/campaigns/invitations/${v.id}/respond`, { method: "POST", body: { decision: v.decision } }), {
     invalidate: ["/campaigns", "/agreements"],
     success: "Response sent",
   });
   return (
-    <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No invitations yet" text="Brands can invite you once your profile is complete." icon={<Inbox className="size-5" />} />}>
+    <>
+    <FilterPanel active={(status ? 1 : 0) + (sort !== "newest" ? 1 : 0)} onClear={() => { setStatus(""); setSort("newest"); setPage(1); }}>
+      <div className="grid gap-3 sm:grid-cols-2 sm:max-w-xl">
+        <FilterSelect label="Status" value={status} allLabel="All statuses" options={INVITATION_STATUSES.map((v) => ({ value: v, label: humanize(v) }))} onChange={(v) => { setStatus(v); setPage(1); }} />
+        <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={PARTICIPATION_SORTS} onChange={(v) => { setSort(v); setPage(1); }} />
+      </div>
+    </FilterPanel>
+    <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={status ? "No invitations with this status" : "No invitations yet"} text={status ? "Try another status." : "Brands can invite you once your profile is complete."} icon={<Inbox className="size-5" />} />}>
       {(d) => (
         <>
           <div className="space-y-3">
@@ -101,5 +123,6 @@ function Invitations() {
         </>
       )}
     </QueryState>
+    </>
   );
 }
