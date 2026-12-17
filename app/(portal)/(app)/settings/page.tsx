@@ -72,7 +72,7 @@ function ImagePicker({ name, src, purpose, onUploaded }: { name: string; src: st
 }
 
 function CreatorProfileForm() {
-  const { creator, reload } = useAuth();
+  const { creator, user, reload } = useAuth();
   const { options } = useMeta();
   const p = creator!;
   const [v, setV] = useState({ displayName: p.displayName, handle: p.handle ?? "", bio: p.bio ?? "", country: p.country ?? "", city: p.city ?? "", languages: p.languages.join(", "), formats: p.formats.join(", "), startingRate: p.startingRate?.toString() ?? "", openToOffers: p.openToOffers, isAvailable: p.isAvailable });
@@ -89,6 +89,7 @@ function CreatorProfileForm() {
     <Card className="max-w-3xl space-y-4">
       <ImagePicker name={p.displayName} src={p.avatarUrl} purpose="AVATAR" onUploaded={setAvatarUploadId} />
       <div className="grid gap-4 sm:grid-cols-2">
+        <TextField label="Email" type="email" value={p.email ?? user?.email ?? ""} readOnly hint="Your sign-in email. It can't be changed here." />
         <TextField label="Display name" value={v.displayName} onChange={(e) => set("displayName", e.target.value)} error={f.displayName} />
         <TextField label="Handle" value={v.handle} onChange={(e) => set("handle", e.target.value)} error={f.handle} />
         <TextField label="Country" value={v.country} onChange={(e) => set("country", e.target.value)} />
