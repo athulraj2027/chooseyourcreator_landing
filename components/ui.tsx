@@ -305,9 +305,9 @@ export function Stat({ label, value, hint, icon }: { label: string; value: React
   );
 }
 
-export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, subtitle, actions, actionsBelow }: { title: string; subtitle?: ReactNode; actions?: ReactNode; /** Put the actions in their own row under the heading instead of beside it. */ actionsBelow?: boolean }) {
   return (
-    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+    <div className={cn("mb-6 flex flex-wrap gap-3", actionsBelow ? "flex-col" : "items-end justify-between")}>
       <div>
         <h1 className="h-display text-2xl sm:text-3xl">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-muted">{subtitle}</p>}
