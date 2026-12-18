@@ -192,10 +192,19 @@ export function DateField({ label, error, hint, className, value, onChange, min,
 }
 
 /** A labelled budget field: a scroll wheel in thousands (components/BudgetPicker.tsx). Values are digit strings, "" when not set. */
-export function BudgetField({ label, error, hint, className, value, onChange, currency, optional }: { label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; currency?: string | undefined; optional?: boolean }) {
+export function BudgetField({ label, error, hint, className, value, onChange, currency, optional, min, max }: { /** Bounds for a min/max pair: the wheel only offers amounts in this range. */ min?: number | undefined; max?: number | undefined; label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; currency?: string | undefined; optional?: boolean }) {
   return (
     <Field label={label} error={error} hint={hint} className={className}>
-      {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} currency={currency} optional={optional} invalid={!!error} />}
+      {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} currency={currency} optional={optional} invalid={!!error} min={min} max={max} />}
+    </Field>
+  );
+}
+
+/** A labelled whole-number field on a scroll wheel, e.g. how many creators. Values are digit strings. */
+export function CountField({ label, error, hint, className, value, onChange, min = 1, max = 500, initial = 1, unit }: { label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; min?: number; max?: number; initial?: number; unit: string }) {
+  return (
+    <Field label={label} error={error} hint={hint} className={className}>
+      {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} count={{ min, max, initial, unit }} invalid={!!error} />}
     </Field>
   );
 }

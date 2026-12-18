@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { IndianRupee, X } from "lucide-react";
+import { IndianRupee, Users, X } from "lucide-react";
 import { WheelPicker } from "@/components/WheelPicker";
 import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/format";
@@ -16,7 +16,7 @@ const group = (n: number) => n.toLocaleString("en-IN");
  * The value travels as a plain digit string ("25000", or "" for not set), so forms keep their existing state.
  * Phones get a bottom sheet; wide screens a card under the field.
  */
-export function BudgetPicker({ id, value, onChange, label, currency = "INR", optional, invalid, className }: { id?: string | undefined; value: string; onChange: (v: string) => void; label?: string | undefined; currency?: string | undefined; optional?: boolean | undefined; invalid?: boolean | undefined; className?: string | undefined }) {
+export function BudgetPicker({ id, value, onChange, label, currency = "INR", optional, invalid, className, count, min: minBound, max: maxBound }: { /** Lowest / highest amount the wheel offers, so a maximum can never be set below its minimum. */ min?: number | undefined; max?: number | undefined; /** Pick a whole number from 1 up (a creator count) instead of a budget in thousands. */ count?: { min: number; max: number; initial: number; unit: string } | undefined; id?: string | undefined; value: string; onChange: (v: string) => void; label?: string | undefined; currency?: string | undefined; optional?: boolean | undefined; invalid?: boolean | undefined; className?: string | undefined }) {
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
@@ -24,6 +24,10 @@ export function BudgetPicker({ id, value, onChange, label, currency = "INR", opt
   const [small, setSmall] = useState(false); // wide screens get a more compact wheel
   const [pos, setPos] = useState<{ left: number; top?: number; bottom?: number } | null>(null);
   const symbol = currency === "INR" ? "₹" : currency;
+  const lo = count?.min ?? Math.max(0, minBound ?? 0);
+  const hi = Math.max(lo, count?.max ?? Math.min(MAX, maxBound ?? MAX));
+  const step = count ? 1 : STEP;
+  const show = (n: number) => (count ? `${n} ${n === 1 ? count.unit : count.unit + "s"}` : `${symbol} ${group(n)}`);
   const has = value.trim() !== "" && Number.isFinite(Number(value));
 
   const close = (refocus = true) => {
@@ -31,7 +35,7 @@ export function BudgetPicker({ id, value, onChange, label, currency = "INR", opt
     if (refocus) trigger.current?.focus();
   };
   const openIt = () => {
-    setDraft(has ? Math.min(MAX, Number(value)) : 10_000);
+    setDraft(Math.min(hi, Math.max(lo, has ? Number(value) : (count?.initial ?? 10_000))));
     setSmall(window.matchMedia("(min-width: 640px)").matches);
     haptic("tap");
     setOpen(true);
@@ -104,8 +108,8 @@ export function BudgetPicker({ id, value, onChange, label, currency = "INR", opt
           className,
         )}
       >
-        <IndianRupee className={cn("size-4 shrink-0", has ? "text-ink" : "text-muted")} />
-        <span className={cn("min-w-0 flex-1 truncate tabular-nums", !has && "text-muted/70")}>{has ? `${symbol} ${group(Number(value))}` : optional ? "Not set" : "Choose amount"}</span>
+        {count ? <Users className={cn("size-4 shrink-0", has ? "text-ink" : "text-muted")} /> : <IndianRupee className={cn("size-4 shrink-0", has ? "text-ink" : "text-muted")} />}
+        <span className={cn("min-w-0 flex-1 truncate tabular-nums", !has && "text-muted/70")}>{has ? show(Number(value)) : optional ? "Not set" : count ? "Choose number" : "Choose amount"}</span>
       </button>
 
       {open &&
@@ -123,13 +127,13 @@ export function BudgetPicker({ id, value, onChange, label, currency = "INR", opt
                 <span className="absolute -top-2 left-1/2 h-1.5 w-11 -translate-x-1/2 rounded-full bg-line sm:hidden" aria-hidden="true" />
                 <div className="mt-1 sm:mt-0">
                   <p className="text-sm font-semibold">{label ?? "Budget"}</p>
-                  <p className="text-xs text-muted">Scroll to pick, in thousands</p>
+                  <p className="text-xs text-muted">{count ? "Scroll to pick a number" : "Scroll to pick, in thousands"}</p>
                 </div>
                 <button type="button" aria-label="Close" onClick={() => close()} className="grid size-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-wash hover:text-ink">
                   <X className="size-4" />
                 </button>
               </div>
-              <WheelPicker className="w-full" rowHeight={small ? 38 : 52} textClass={small ? "text-lg" : "text-3xl"} label={label ?? "Budget"} min={0} max={MAX} step={STEP} value={draft} onChange={setDraft} format={(n) => `${symbol} ${group(n)}`} />
+              <WheelPicker className="w-full" rowHeight={small ? 38 : 52} textClass={small ? "text-lg" : "text-3xl"} label={label ?? "Budget"} min={lo} max={hi} step={step} value={draft} onChange={setDraft} format={count ? String : show} />
               <div className="flex gap-2">
                 {optional && has && (
                   <button
@@ -144,7 +148,7 @@ export function BudgetPicker({ id, value, onChange, label, currency = "INR", opt
                   </button>
                 )}
                 <button type="button" onClick={done} className="btn-primary min-h-11 flex-1">
-                  Done · {symbol} {group(draft)}
+                  Done · {show(draft)}
                 </button>
               </div>
             </div>

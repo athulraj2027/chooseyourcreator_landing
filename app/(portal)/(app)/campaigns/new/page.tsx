@@ -6,11 +6,11 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from "lucide-react";
 import { FormatPicker, allFormats } from "@/components/app/FormatPicker";
 import { RoleGate } from "@/components/app/AppShell";
-import { BudgetField, Button, Card, ChipSelect, DateField, FieldError, PageHeader, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
+import { BudgetField, Button, Card, ChipSelect, CountField, DateField, FieldError, PageHeader, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { cn, dateInputToIso } from "@/lib/format";
+import { addDaysIso, cn, dateInputToIso } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
 import { useAction } from "@/lib/query";
 import { focusFirstInvalid } from "@/lib/validate";
@@ -19,6 +19,8 @@ import { focusFirstInvalid } from "@/lib/validate";
 type Quota = { platform: string; creatorsNeeded: string; budgetMin: string; budgetMax: string; formats: Record<string, number>; instructions: string };
 
 const newQuota = (platform: string): Quota => ({ platform, creatorsNeeded: "1", budgetMin: "", budgetMax: "", formats: allFormats(platform), instructions: "" });
+/** How long a new campaign runs unless the brand edits it. */
+const DEFAULT_DAYS = 30;
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 const STEPS = [
   { title: "Basics", hint: "What it is, budget and dates" },
@@ -60,7 +62,8 @@ function Form() {
   const [strict, setStrict] = useState(true);
   const [deadline, setDeadline] = useState("");
   const [start, setStart] = useState("");
-  const [end, setEnd] = useState("");
+  // The end date is not asked for: the backend needs one, so it is start + DEFAULT_DAYS and can be changed when editing the campaign.
+  const end = start ? addDaysIso(start, DEFAULT_DAYS) : "";
   const [quotas, setQuotas] = useState<Quota[]>([newQuota("INSTAGRAM")]);
   const [step, setStep] = useState(0);
   const [problems, setProblems] = useState<Record<string, string>>({});
@@ -115,7 +118,7 @@ function Form() {
   /** Whether every required field on a page is filled; the buttons stay disabled until it is. */
   const stepComplete = (i: number) =>
     i === 0
-      ? !!title.trim() && !!description.trim() && budgetMin.trim() !== "" && !!start && !!end
+      ? !!title.trim() && !!description.trim() && budgetMin.trim() !== "" && !!start
       : i === 1
         ? quotas.length > 0 && quotas.every((q) => q.creatorsNeeded.trim() !== "" && Object.keys(q.formats).length > 0)
         : true;
@@ -130,9 +133,7 @@ function Form() {
     if (n(budgetMax) !== undefined && Number(budgetMax) < Number(budgetMin || 0)) e.budgetMaxPerCreator = "Maximum budget can't be lower than the minimum.";
     if (!start) e.startDate = "Choose when the campaign starts.";
     else if (start < todayIso()) e.startDate = "The start date can't be in the past.";
-    if (!end) e.endDate = "Choose when the campaign ends.";
-    else if (start && end <= start) e.endDate = "The end date must be after the start date.";
-    if (deadline && end && deadline > end) e.applicationDeadline = "Applications must close on or before the end date.";
+    if (deadline && end && deadline > end) e.applicationDeadline = `Applications must close within ${DEFAULT_DAYS} days of the start date.`;
     const [lo, hi] = [n(minFollowers), n(maxFollowers)];
     if (lo !== undefined && hi !== undefined && lo > hi) e.minFollowers = "Minimum followers can't be higher than the maximum.";
     if (n(minEngagement) !== undefined && (Number(minEngagement) < 0 || Number(minEngagement) > 100)) e.minEngagementRate = "Engagement rate must be between 0 and 100.";
@@ -212,13 +213,10 @@ function Form() {
           <div className="grid gap-4 sm:grid-cols-2">
             <SelectField label="Visibility" value={visibility} onChange={(e) => setVisibility(e.target.value)} options={[{ value: "PUBLIC", label: "Public", description: "Creators can find and apply" }, { value: "PRIVATE", label: "Private", description: "Invite only" }]} hint="Private campaigns may need a higher plan." />
             <SelectField label="Compensation" value={compensationType} onChange={(e) => setCompensationType(e.target.value)} options={options("campaignCompensationTypes")} />
-            <BudgetField label="Budget per creator, min" currency={brand?.currency ?? "INR"} value={budgetMin} onChange={(v) => { setBudgetMin(v); clear("budgetMinPerCreator"); }} error={fields.budgetMinPerCreator} />
-            <BudgetField label="Budget per creator, max (optional)" optional currency={brand?.currency ?? "INR"} value={budgetMax} onChange={(v) => { setBudgetMax(v); clear("budgetMaxPerCreator"); }} error={fields.budgetMaxPerCreator} />
+            <BudgetField label="Budget per creator, min" currency={brand?.currency ?? "INR"} max={budgetMax ? Number(budgetMax) : undefined} value={budgetMin} onChange={(v) => { setBudgetMin(v); clear("budgetMinPerCreator"); }} error={fields.budgetMinPerCreator} />
+            <BudgetField label="Budget per creator, max (optional)" optional currency={brand?.currency ?? "INR"} min={budgetMin ? Number(budgetMin) : undefined} value={budgetMax} onChange={(v) => { setBudgetMax(v); clear("budgetMaxPerCreator"); }} error={fields.budgetMaxPerCreator} />
             <DateField label="Applications close (optional)" clearable min={todayIso()} max={end || undefined} value={deadline} onChange={(v) => { setDeadline(v); clear("applicationDeadline"); }} error={fields.applicationDeadline} />
-            <div className="grid grid-cols-2 gap-3">
-              <DateField label="Starts" min={todayIso()} value={start} onChange={(v) => { setStart(v); clear("startDate", "endDate"); }} error={fields.startDate} />
-              <DateField label="Ends" min={start || todayIso()} value={end} onChange={(v) => { setEnd(v); clear("endDate", "applicationDeadline"); }} error={fields.endDate} />
-            </div>
+            <DateField label="Starts" min={todayIso()} value={start} onChange={(v) => { setStart(v); if (deadline && deadline > addDaysIso(v, DEFAULT_DAYS)) setDeadline(""); clear("startDate", "applicationDeadline"); }} error={fields.startDate} hint={`Runs for ${DEFAULT_DAYS} days. You can change the end date later by editing the campaign.`} />
           </div>
         </Card>
         )}
@@ -247,9 +245,9 @@ function Form() {
               )}
               <div className="grid gap-3 sm:grid-cols-[1fr_8rem_1fr_1fr] sm:items-end">
                 <SelectField label="Platform" value={q.platform} onChange={(e) => { setQuota(qi, { platform: e.target.value, formats: allFormats(e.target.value) }); clear(`platformQuotas.${qi}.deliverables`); }} options={options("platforms").filter((p) => p.value === q.platform || !usedPlatforms.includes(p.value))} />
-                <TextField label="Creators" type="number" min={1} value={q.creatorsNeeded} onChange={(e) => { setQuota(qi, { creatorsNeeded: e.target.value }); clear(`platformQuotas.${qi}.creatorsNeeded`); }} error={fields[`platformQuotas.${qi}.creatorsNeeded`]} />
-                <BudgetField label="Budget min (optional)" optional currency={brand?.currency ?? "INR"} value={q.budgetMin} onChange={(v) => { setQuota(qi, { budgetMin: v }); clear(`platformQuotas.${qi}.budgetMin`); }} error={fields[`platformQuotas.${qi}.budgetMin`]} />
-                <BudgetField label="Budget max (optional)" optional currency={brand?.currency ?? "INR"} value={q.budgetMax} onChange={(v) => setQuota(qi, { budgetMax: v })} />
+                <CountField label="Creators" unit="creator" min={1} max={500} initial={1} value={q.creatorsNeeded} onChange={(v) => { setQuota(qi, { creatorsNeeded: v }); clear(`platformQuotas.${qi}.creatorsNeeded`); }} error={fields[`platformQuotas.${qi}.creatorsNeeded`]} />
+                <BudgetField label="Budget min (optional)" optional currency={brand?.currency ?? "INR"} max={q.budgetMax ? Number(q.budgetMax) : undefined} value={q.budgetMin} onChange={(v) => { setQuota(qi, { budgetMin: v }); clear(`platformQuotas.${qi}.budgetMin`); }} error={fields[`platformQuotas.${qi}.budgetMin`]} />
+                <BudgetField label="Budget max (optional)" optional currency={brand?.currency ?? "INR"} min={q.budgetMin ? Number(q.budgetMin) : undefined} value={q.budgetMax} onChange={(v) => setQuota(qi, { budgetMax: v })} />
               </div>
               <FormatPicker platform={q.platform} value={q.formats} onChange={(formats) => { setQuota(qi, { formats }); clear(`platformQuotas.${qi}.deliverables`); }} error={fields[`platformQuotas.${qi}.deliverables`]} />
               <TextField label="Instructions for these deliverables (optional)" value={q.instructions} onChange={(e) => setQuota(qi, { instructions: e.target.value })} maxLength={1000} />
@@ -263,12 +261,12 @@ function Form() {
           <SectionTitle>Who can apply</SectionTitle>
           <p className="-mt-2 text-sm text-muted">Everything here is optional. Leave a field empty for no limit.</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Min followers" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} error={fields.minFollowers} />
-            <TextField label="Max followers" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} error={fields.maxFollowers} />
-            <TextField label="Min avg. views" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={fields.minAvgViews} />
-            <TextField label="Min engagement %" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={fields.minEngagementRate} />
+            <TextField label="Min followers (optional)" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(minFollowers) > Number(maxFollowers)) setMaxFollowers(minFollowers); }} error={fields.minFollowers} />
+            <TextField label="Max followers (optional)" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(maxFollowers) < Number(minFollowers)) setMinFollowers(maxFollowers); }} error={fields.maxFollowers} />
+            <TextField label="Min avg. views (optional)" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={fields.minAvgViews} />
+            <TextField label="Min engagement % (optional)" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={fields.minEngagementRate} />
           </div>
-          <ChipSelect label="Niches" options={options("niches")} value={niches} onChange={setNiches} max={10} />
+          <ChipSelect label="Niches (optional)" options={options("niches")} value={niches} onChange={setNiches} max={10} />
           <Switch label="Only creators who meet every requirement can apply" checked={strict} onChange={setStrict} />
         </Card>
         )}
