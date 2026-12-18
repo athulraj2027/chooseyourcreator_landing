@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/format";
-import { BRANDS_PATH, CREATORS_PATH, Logo, WRAP } from "./parts";
+import { BRANDS_PATH, CREATORS_PATH, Logo } from "./parts";
 import { SideSwitch } from "./SideSwitch";
 
 const OUTLINE = { brand: "border-ink/25 hover:bg-line", creator: "border-white hover:bg-white/15" } as const;
@@ -9,7 +9,7 @@ const OUTLINE = { brand: "border-ink/25 hover:bg-line", creator: "border-white h
 /** Top bar of both public pages. On phones it holds only the switch and Log in; the section links are in the footer. */
 export function SiteHeader({ side, links }: { side: keyof typeof OUTLINE; links: { href: string; label: string }[] }) {
   return (
-    <header className={cn(WRAP, "flex items-center justify-between gap-2.5 py-4")}>
+    <header className={cn("flex w-full items-center justify-between gap-2.5 px-5 py-4 sm:px-8 sm:py-5 lg:px-12")}>
       <Logo href={side === "brand" ? BRANDS_PATH : CREATORS_PATH} white={side === "creator"} nameClass="max-lg:hidden" />
       <div className="max-sm:hidden"><SideSwitch side={side} /></div>
       <div className="flex items-center gap-5 text-[15px] font-medium">

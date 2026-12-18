@@ -49,7 +49,7 @@ export default async function BrandsPage() {
     <div className="text-[17px] leading-relaxed">
       <div className="bg-backdrop">
         <SiteHeader side="brand" links={NAV} />
-        <section className={cn(WRAP, "pb-12 pt-7 sm:pb-20 sm:pt-12")}>
+        <section className={cn(WRAP, "pb-12 pt-10 sm:pb-20 sm:pt-16 lg:pt-20")}>
           <h1 className={H1}>
             <Words text="Hire creators." /><br />
             <Words text="Pay for work you approve." />
