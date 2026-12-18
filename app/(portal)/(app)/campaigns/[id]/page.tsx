@@ -13,7 +13,7 @@ import { focusFirstInvalid } from "@/lib/validate";
 import { Avatar, Badge, BudgetField, Button, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
+import { addDaysIso, compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
 import type { Agreement, Application, Campaign, Invitation, Paged, TrackedPost } from "@/lib/types";
 
@@ -461,12 +461,12 @@ function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: b
           <TextField label="Title" value={title} onChange={(e) => { setTitle(e.target.value); clear("title"); }} error={f.title} maxLength={120} />
           <TextAreaField label="Description" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear("description"); }} error={f.description} maxLength={3000} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <BudgetField label="Budget per creator, min" currency={c.currency} value={min} onChange={(v) => { setMin(v); clear("budgetMinPerCreator"); }} error={f.budgetMinPerCreator} />
-            <BudgetField label="Budget per creator, max (optional)" optional currency={c.currency} value={max} onChange={(v) => { setMax(v); clear("budgetMaxPerCreator"); }} error={f.budgetMaxPerCreator} />
+            <BudgetField label="Budget per creator, min" currency={c.currency} max={max ? Number(max) : undefined} value={min} onChange={(v) => { setMin(v); clear("budgetMinPerCreator"); }} error={f.budgetMinPerCreator} />
+            <BudgetField label="Budget per creator, max (optional)" optional currency={c.currency} min={min ? Number(min) : undefined} value={max} onChange={(v) => { setMax(v); clear("budgetMaxPerCreator"); }} error={f.budgetMaxPerCreator} />
             <DateField label="Applications close (optional)" clearable min={day()} max={end || undefined} value={deadline} onChange={(v) => { setDeadline(v); clear("applicationDeadline"); }} error={f.applicationDeadline} />
             <div className="grid grid-cols-2 gap-3">
-              <DateField label="Starts" min={day()} value={start} onChange={(v) => { setStart(v); clear("startDate", "endDate"); }} error={f.startDate} />
-              <DateField label="Ends" min={start || day()} value={end} onChange={(v) => { setEnd(v); clear("endDate", "applicationDeadline"); }} error={f.endDate} />
+              <DateField label="Starts" min={day()} value={start} onChange={(v) => { setStart(v); if (end <= v) setEnd(addDaysIso(v, 30)); clear("startDate", "endDate"); }} error={f.startDate} />
+              <DateField label="Ends" min={start ? addDaysIso(start, 1) : day()} value={end} onChange={(v) => { setEnd(v); clear("endDate", "applicationDeadline"); }} error={f.endDate} />
             </div>
           </div>
         </section>
@@ -488,12 +488,12 @@ function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: b
           <SectionTitle>Who can apply</SectionTitle>
           <p className="-mt-2 text-sm text-muted">Everything here is optional. Leave a field empty for no limit.</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Min followers" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} error={f.minFollowers} />
-            <TextField label="Max followers" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} error={f.maxFollowers} />
-            <TextField label="Min avg. views" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={f.minAvgViews} />
-            <TextField label="Min engagement %" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={f.minEngagementRate} />
+            <TextField label="Min followers (optional)" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(minFollowers) > Number(maxFollowers)) setMaxFollowers(minFollowers); }} error={f.minFollowers} />
+            <TextField label="Max followers (optional)" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(maxFollowers) < Number(minFollowers)) setMinFollowers(maxFollowers); }} error={f.maxFollowers} />
+            <TextField label="Min avg. views (optional)" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={f.minAvgViews} />
+            <TextField label="Min engagement % (optional)" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={f.minEngagementRate} />
           </div>
-          <ChipSelect label="Niches" options={options("niches")} value={niches} onChange={setNiches} max={10} />
+          <ChipSelect label="Niches (optional)" options={options("niches")} value={niches} onChange={setNiches} max={10} />
           <Switch label="Only creators who meet every requirement can apply" checked={strict} onChange={setStrict} />
         </section>
       </div>

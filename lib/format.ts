@@ -60,6 +60,13 @@ export function timeAgo(value: string | Date | null | undefined) {
   return formatDate(value);
 }
 
+/** A YYYY-MM-DD date plus a number of days, as YYYY-MM-DD. */
+export function addDaysIso(value: string, days: number) {
+  const d = new Date(`${value}T12:00:00`);
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 /** Days from now until the date (negative once passed). */
 export function daysUntil(value: string | null | undefined) {
   if (!value) return null;
