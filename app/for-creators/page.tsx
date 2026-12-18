@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ViewTransition } from "react";
+import { CreatorSteps } from "@/components/landing/CreatorSteps";
 import { OpenCampaigns } from "@/components/landing/OpenCampaigns";
 import { PayoutCalculator } from "@/components/landing/PayoutCalculator";
 import { SiteHeader } from "@/components/landing/SiteHeader";
@@ -33,15 +34,6 @@ const TERMS = [
   ["If they go quiet", "Approved after 5 days", "without a reply"],
 ] as const;
 
-// `paid` marks the two moments that involve money.
-const STEPS = [
-  { name: "Apply", text: "Send a short pitch with your rate, or accept an invitation from a brand." },
-  { name: "Sign", text: "Check the terms, suggest edits, then sign with your DigiLocker account." },
-  { name: "Brand pays in", text: "The fee is held and the agreement turns active. Now you can film.", paid: true },
-  { name: "Deliver", text: "Upload drafts for approval. Each round of changes stays in one thread." },
-  { name: "Get paid", text: "Once every piece is approved, your payout goes to your verified bank account.", paid: true },
-];
-
 const PLATFORM_NAMES: Record<string, string> = { YOUTUBE: "YouTube", INSTAGRAM: "Instagram", FACEBOOK: "Facebook" };
 
 /** Names only the accounts creators can connect today (same setting as the app's social accounts page). */
@@ -73,7 +65,7 @@ export default async function CreatorsPage() {
     <div className="text-[17px] leading-relaxed">
       <div className="bg-pop text-white">
         <SiteHeader side="creator" links={NAV} />
-        <section className={cn(WRAP, "pb-12 pt-7 sm:pb-20 sm:pt-12")}>
+        <section className={cn(WRAP, "pb-12 pt-10 sm:pb-20 sm:pt-16 lg:pt-20")}>
           <h1 className={H1}>
             <Words text="Brand deals," /><br />
             <Words text="funded before you film." />
@@ -129,19 +121,7 @@ export default async function CreatorsPage() {
         </div>
       </section>
 
-      <section id="steps" data-open className="bg-band text-white">
-        <div className={cn(WRAP, BAND)}>
-          <h2 data-reveal className={cn(H2, "max-w-[18ch]")}>From your application to your bank account</h2>
-          <ol data-stagger className="mt-8 grid gap-1 sm:mt-14 sm:grid-cols-2 lg:grid-cols-5">
-            {STEPS.map((step) => (
-              <li key={step.name} className={cn("rounded-[20px] px-5 pb-7 pt-6", step.paid ? "bg-pop" : "bg-white/8")}>
-                <h3 className="font-display text-[23px] font-semibold leading-tight tracking-[-0.025em]">{step.name}</h3>
-                <p className={cn("mt-2.5 text-base leading-normal", !step.paid && "text-white/75")}>{step.text}</p>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </section>
+      <CreatorSteps />
 
       <section className={cn(WRAP, BAND)}>
         <h2 data-reveal className={cn(H2, "max-w-[20ch]")}>What brands see, and what stays private</h2>
