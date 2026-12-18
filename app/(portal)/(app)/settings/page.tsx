@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, CheckCircle2, Plus, ShieldCheck } from "lucide-react";
-import { Avatar, Badge, Button, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { compact, formatDate, formatDateTime, humanize } from "@/lib/format";
@@ -177,7 +177,7 @@ function Addresses() {
             <div className="flex gap-1.5">
               {!a.isDefault && <Button size="sm" variant="ghost" onClick={() => makeDefault.mutate(a.id)}>Make default</Button>}
               <Button size="sm" variant="ghost" onClick={() => setEditing(a)}>Edit</Button>
-              <Button size="sm" variant="subtle" onClick={() => remove.mutate(a.id)}>Delete</Button>
+              <ConfirmButton size="sm" variant="subtle" onConfirm={() => remove.mutate(a.id)} confirm={{ title: "Delete this address?", text: "It is removed from your account for good.", confirmLabel: "Delete", tone: "danger" }}>Delete</ConfirmButton>
             </div>
           </Card>
         ))}

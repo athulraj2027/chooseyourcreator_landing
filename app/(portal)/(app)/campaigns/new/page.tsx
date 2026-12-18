@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Plus, Trash2, TriangleAlert } from "lucide-react";
 import { useCampaignLimit } from "@/components/app/NewCampaignButton";
+import { useLeaveGuard } from "@/lib/leaveGuard";
 import { FormatPicker, allFormats } from "@/components/app/FormatPicker";
 import { RoleGate } from "@/components/app/AppShell";
-import { BudgetField, Button, Card, ChipSelect, CountField, DateField, FieldError, PageHeader, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
+import { BudgetField, Button, Card, ChipSelect, CountField, DateField, FieldError, Modal, PageHeader, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -71,6 +72,10 @@ function Form() {
   const [problems, setProblems] = useState<Record<string, string>>({});
   const toast = useToast();
 
+  // Anything typed or changed counts: leaving then asks first, so a slip of the back button doesn't lose the form.
+  const dirty = !!(title.trim() || description.trim() || budgetMin || budgetMax || minFollowers || maxFollowers || minAvgViews || minEngagement || deadline || niches.length || step > 0 || quotas.length > 1 || quotas.some((q) => q.budgetMin || q.budgetMax || q.instructions.trim()));
+  const guard = useLeaveGuard(dirty);
+
   const create = useAction(
     (publish: boolean) => {
       const body = {
@@ -108,7 +113,7 @@ function Form() {
     {
       invalidate: ["/campaigns"],
       success: "Campaign saved",
-      onSuccess: ({ campaign }) => router.push(`/campaigns/${campaign.id}`),
+      onSuccess: ({ campaign }) => { guard.allowLeave(); router.push(`/campaigns/${campaign.id}`); },
     },
   );
 
@@ -304,6 +309,15 @@ function Form() {
           )}
         </div>
       </form>
+      <Modal
+        open={guard.pending}
+        onClose={guard.stay}
+        tone="warning"
+        title="Leave without saving?"
+        footer={<><Button variant="ghost" onClick={guard.leave}>Leave</Button><Button onClick={guard.stay}>Keep editing</Button></>}
+      >
+        <p className="text-sm text-muted">Your campaign isn't saved yet. If you leave now, everything you've filled in will be lost.</p>
+      </Modal>
     </>
   );
 }

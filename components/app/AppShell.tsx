@@ -41,7 +41,7 @@ import type { Role } from "@/lib/types";
 /** A section of a page, reached through `?tab=<tab>`; the first one is the default. */
 type NavChild = { tab: string; label: string; badge?: string };
 type NavSection = { title?: string; items: NavItem[] };
-type NavItem = { href: string; label: string; icon: LucideIcon; children?: NavChild[] };
+type NavItem = { href: string; label: string; icon: LucideIcon; children?: NavChild[]; /** Key into the counts: a red number on the row when there is something waiting. */ badge?: string };
 
 const SETTINGS_BASE: NavChild[] = [{ tab: "profile", label: "Profile" }];
 const SETTINGS_CREATOR: NavChild[] = [
@@ -69,9 +69,9 @@ const CREATOR_NAV: NavSection[] = [
     title: "Work",
     items: [
       { href: "/campaigns", label: "Find campaigns", icon: Search },
-      { href: "/applications", label: "Applications", icon: Megaphone, children: [{ tab: "applications", label: "My applications" }, { tab: "invitations", label: "Invitations", badge: "invitations" }] },
+      { href: "/applications", label: "Applications", icon: Megaphone, badge: "invitations", children: [{ tab: "applications", label: "My applications" }, { tab: "invitations", label: "Invitations", badge: "invitations" }] },
       { href: "/agreements", label: "Agreements", icon: FileSignature },
-      { href: "/messages", label: "Messages", icon: MessageSquare },
+      { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
     ],
   },
   {
@@ -79,7 +79,7 @@ const CREATOR_NAV: NavSection[] = [
     items: [
       { href: "/brands", label: "Brands", icon: Building2 },
       { href: "/following", label: "Following", icon: Heart, children: [{ tab: "feed", label: "Feed" }, { tab: "following", label: "Brands I follow" }, { tab: "suggestions", label: "Suggestions" }] },
-      { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
+      { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews", children: REVIEW_TABS },
     ],
   },
   {
@@ -108,14 +108,14 @@ const BRAND_NAV: NavSection[] = [
       { href: "/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/creators", label: "Find creators", icon: Search },
       { href: "/agreements", label: "Agreements", icon: FileSignature },
-      { href: "/messages", label: "Messages", icon: MessageSquare },
+      { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
     ],
   },
   {
     title: "Community",
     items: [
       { href: "/followers", label: "Followers", icon: Users },
-      { href: "/reviews", label: "Reviews", icon: Star, children: REVIEW_TABS },
+      { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews", children: REVIEW_TABS },
     ],
   },
   { title: "Growth", items: [{ href: "/analytics", label: "Analytics", icon: BarChart3 }] },
@@ -152,8 +152,10 @@ function NavLinks({ sections, counts, onNavigate }: { sections: NavSection[]; co
               <span aria-hidden className="h-px flex-1 bg-line" />
             </div>
           )}
-      {section.items.map(({ href, label, icon: Icon, children }) => {
+      {section.items.map(({ href, label, icon: Icon, children, badge }) => {
         const active = pathname === href || pathname.startsWith(`${href}/`);
+        const rowCount = badge ? counts[badge] ?? 0 : 0;
+        const dot = rowCount > 0 && <span aria-label={`${rowCount} waiting`} className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-5 text-white">{rowCount > 99 ? "99+" : rowCount}</span>;
         const rowClass = cn(
           "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
           active && !children ? "bg-ink text-on-ink" : active ? "text-ink" : "text-muted hover:bg-wash hover:text-ink",
@@ -163,6 +165,7 @@ function NavLinks({ sections, counts, onNavigate }: { sections: NavSection[]; co
             <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={rowClass}>
               <Icon className="size-4 shrink-0" />
               {label}
+              {dot}
             </Link>
           );
         }
@@ -179,6 +182,7 @@ function NavLinks({ sections, counts, onNavigate }: { sections: NavSection[]; co
             >
               <Icon className="size-4 shrink-0" />
               <span className="flex-1">{label}</span>
+              {!open && dot}
               <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} />
             </button>
             {open && (
@@ -226,7 +230,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const creatorRole = role === "CREATOR";
   const pendingInvites = useApi<{ pagination: { total: number } }>("/campaigns/invitations/mine", { status: "PENDING", limit: 1 }, { enabled: status === "authed" && creatorRole, refetchInterval: 60_000 });
   const pendingReviews = useApi<{ pagination: { total: number } }>("/reviews/pending", { limit: 1 }, { enabled: status === "authed", refetchInterval: 60_000 });
-  const counts = { invitations: pendingInvites.data?.pagination.total ?? 0, reviews: pendingReviews.data?.pagination.total ?? 0 };
+  const chats = useApi<{ items: { unreadCount: number }[] }>("/chat/conversations", { limit: 50 }, { enabled: status === "authed", refetchInterval: 60_000 });
+  const counts: Record<string, number> = { invitations: pendingInvites.data?.pagination.total ?? 0, reviews: pendingReviews.data?.pagination.total ?? 0, messages: (chats.data?.items ?? []).reduce((n, c) => n + (c.unreadCount > 0 ? c.unreadCount : 0), 0) };
 
   useEffect(() => {
     if (status === "anon") router.replace(`/login?next=${encodeURIComponent(pathname)}`);

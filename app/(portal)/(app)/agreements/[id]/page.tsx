@@ -5,7 +5,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { MessageButton } from "@/components/app/common";
-import { Avatar, Badge, Button, Card, ConfirmModal, DefinitionList, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, DefinitionList, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { bpsToPercent, formatDate, formatMoney, formatPaise, humanize } from "@/lib/format";
@@ -84,7 +84,7 @@ function Detail({ a }: { a: AgreementDetail }) {
                   {digilocker.isPending ? null : digilocker.data ? (
                     <div className="flex flex-wrap items-center gap-3">
                       <Badge tone="green"><ShieldCheck className="mr-1 size-3" />DigiLocker: {digilocker.data.account.verifiedName}</Badge>
-                      <Button loading={sign.isPending} onClick={() => sign.mutate(undefined)}>Sign agreement</Button>
+                      <ConfirmButton loading={sign.isPending} onConfirm={() => sign.mutate(undefined)} confirm={{ title: "Sign this agreement?", text: "You are agreeing to these exact terms, signed with your DigiLocker identity. Signing is binding.", confirmLabel: "Sign", tone: "success" }}>Sign agreement</ConfirmButton>
                     </div>
                   ) : (
                     <Button loading={connectDl.isPending} onClick={() => connectDl.mutate(undefined)}>Connect DigiLocker to sign</Button>
@@ -100,7 +100,7 @@ function Detail({ a }: { a: AgreementDetail }) {
                   <p className="font-medium">Fund the escrow to start the work</p>
                   <p className="text-sm text-muted">You pay {formatPaise(a.grossAmountPaise, a.currency)}. It's held safely and released to the creator as deliverables are approved.{a.paymentDeadlineAt && ` Pay by ${formatDate(a.paymentDeadlineAt)}.`}</p>
                   <div className="flex flex-wrap gap-2">
-                    <Button loading={pay.isPending} onClick={() => pay.mutate(undefined)}>Pay {formatPaise(a.grossAmountPaise, a.currency)}</Button>
+                    <ConfirmButton loading={pay.isPending} onConfirm={() => pay.mutate(undefined)} confirm={{ title: "Pay and fund this agreement?", text: `${formatPaise(a.grossAmountPaise, a.currency)} is held in escrow and released to the creator as work is approved.`, confirmLabel: "Continue to payment", tone: "money" }}>Pay {formatPaise(a.grossAmountPaise, a.currency)}</ConfirmButton>
                     {pendingOrder && <Button variant="ghost" loading={verify.isPending} onClick={() => verify.mutate(pendingOrder.orderId)}>I've paid — check status</Button>}
                   </div>
                 </>
@@ -265,7 +265,7 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
         {active && !isBrand && ["PENDING", "CHANGES_REQUESTED"].includes(d.status) && <Button size="sm" onClick={() => setSubmitOpen(true)}>{d.status === "CHANGES_REQUESTED" ? "Resubmit" : "Submit work"}</Button>}
         {active && isBrand && d.status === "SUBMITTED" && (
           <>
-            <Button size="sm" loading={review.isPending} onClick={() => review.mutate({ decision: "APPROVE" })}>Approve</Button>
+            <ConfirmButton size="sm" loading={review.isPending} onConfirm={() => review.mutate({ decision: "APPROVE" })} confirm={{ title: "Approve this work?", text: "Approving accepts the deliverable and moves the payment on. It can't be undone.", confirmLabel: "Approve", tone: "success" }}>Approve</ConfirmButton>
             <Button size="sm" variant="ghost" onClick={() => setReviewing("REQUEST_CHANGES")}>Request changes</Button>
             <Button size="sm" variant="danger" onClick={() => setReviewing("REJECT")}>Reject</Button>
           </>
