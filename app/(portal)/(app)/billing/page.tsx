@@ -148,7 +148,7 @@ function CustomRequest({ onClose }: { onClose: () => void }) {
   const send = useAction(() => api("/plans/custom-requests", { method: "POST", body: { contactName: name.trim(), contactEmail: email.trim(), billingInterval: interval, notes: notes.trim() || undefined } }), { invalidate: ["/plans"], success: "Request sent — we'll be in touch", onSuccess: onClose, silent: true });
   const f = fieldErrors(send.error);
   return (
-    <Modal open onClose={onClose} tone="money" title="Request a custom plan" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} onClick={() => send.mutate(undefined)}>Send request</Button></>}>
+    <Modal open onClose={onClose} tone="money" title="Request a custom plan" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} disabled={!name.trim() || !email.trim()} onClick={() => send.mutate(undefined)}>Send request</Button></>}>
       <div className="space-y-4">
         <TextField label="Your name" value={name} onChange={(e) => setName(e.target.value)} error={f.contactName} />
         <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={f.contactEmail} />

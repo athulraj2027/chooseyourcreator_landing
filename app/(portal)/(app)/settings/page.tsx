@@ -92,7 +92,7 @@ function CreatorProfileForm() {
       <Switch label="Open to offers from brands" checked={v.openToOffers} onChange={(x) => set("openToOffers", x)} />
       <Switch label="Currently available for new work" checked={v.isAvailable} onChange={(x) => set("isAvailable", x)} />
       {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
-      <div className="flex justify-end"><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
+      <div className="flex justify-end"><Button loading={save.isPending} disabled={!v.displayName.trim()} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
     </Card>
   );
 }
@@ -128,7 +128,7 @@ function BrandProfileForm() {
       <ChipSelect label="Creator niches you look for" options={options("niches")} value={niches} onChange={setNiches} max={10} />
       <ChipSelect label="Platforms" options={options("platforms")} value={platforms} onChange={setPlatforms} />
       {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
-      <div className="flex justify-end"><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
+      <div className="flex justify-end"><Button loading={save.isPending} disabled={!v.companyName.trim()} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
     </Card>
   );
 }
@@ -199,7 +199,7 @@ function AddressModal({ address, onClose }: { address: Address | null; onClose: 
   );
   const f = fieldErrors(save.error);
   return (
-    <Modal open onClose={onClose} wide tone="info" title={address ? "Edit address" : "Add address"} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button></>}>
+    <Modal open onClose={onClose} wide tone="info" title={address ? "Edit address" : "Add address"} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={[v.recipientName, v.phone, v.line1, v.city, v.state, v.postalCode, v.country].some((x) => !x.trim())} onClick={() => save.mutate(undefined)}>Save</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Label (Home, Work…)" value={v.label} onChange={(e) => set("label", e.target.value)} error={f.label} />
         <TextField label="Recipient name" value={v.recipientName} onChange={(e) => set("recipientName", e.target.value)} error={f.recipientName} />

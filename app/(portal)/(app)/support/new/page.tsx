@@ -43,7 +43,7 @@ export default function NewTicketPage() {
         {agreementId && <p className="rounded-lg bg-wash px-3 py-2 text-xs text-muted">Linked to an agreement. <button type="button" className="cursor-pointer underline" onClick={() => setAgreementId("")}>Remove</button></p>}
         <TextAreaField label="What's happening?" rows={7} value={description} onChange={(e) => setDescription(e.target.value)} error={f.description} hint="At least 10 characters. Include what you expected and what happened." />
         {create.error && !Object.keys(f).length && <ErrorBox error={create.error} />}
-        <div className="flex justify-end"><Button loading={create.isPending} onClick={() => create.mutate(undefined)}>Open ticket</Button></div>
+        <div className="flex justify-end"><Button loading={create.isPending} disabled={subject.trim().length < 5 || description.trim().length < 10} onClick={() => create.mutate(undefined)}>Open ticket</Button></div>
       </Card>
     </>
   );

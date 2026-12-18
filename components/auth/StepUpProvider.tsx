@@ -104,7 +104,7 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
         Cancel
       </Button>
       {showInput ? (
-        <Button type="submit" form="step-up-form" loading={busy}>
+        <Button type="submit" form="step-up-form" loading={busy} disabled={!value.trim()}>
           Confirm
         </Button>
       ) : (

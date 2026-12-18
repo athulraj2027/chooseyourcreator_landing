@@ -132,7 +132,7 @@ function AddBank({ onClose }: { onClose: () => void }) {
   );
   const f = fieldErrors(add.error);
   return (
-    <Modal open onClose={onClose} title="Add bank account" tone="money" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={add.isPending} onClick={() => add.mutate(undefined)}>Verify and add</Button></>}>
+    <Modal open onClose={onClose} title="Add bank account" tone="money" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={add.isPending} disabled={!holder.trim() || !number.trim() || !ifsc.trim()} onClick={() => add.mutate(undefined)}>Verify and add</Button></>}>
       <div className="space-y-4">
         <p className="text-xs text-muted">The name must match what the bank has on file. We verify it before saving.</p>
         <TextField label="Account holder name" value={holder} onChange={(e) => setHolder(e.target.value)} error={f.accountHolderName} />
