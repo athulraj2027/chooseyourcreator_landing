@@ -46,6 +46,7 @@ function Onboarding() {
   // Account details are kept in memory only: never written to storage.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [googleToken, setGoogleToken] = useState<string | null>(null);
   const [accountErrors, setAccountErrors] = useState<Record<string, string>>({});
   const [pending, setPending] = useState<PendingSignup | null>(null);
@@ -101,6 +102,7 @@ function Onboarding() {
       if (m) e.email = m;
       const p = checkPassword(password);
       if (p) e.password = p;
+      if (!p && confirmPassword !== password) e.confirmPassword = "The passwords don't match.";
     }
     setAccountErrors(e);
     if (Object.keys(e).length) focusFirstInvalid();
@@ -137,6 +139,14 @@ function Onboarding() {
   }
 
   const err = (key: string) => accountErrors[key] ?? fields[key];
+
+  // A required question must have an answer before Continue works.
+  const unanswered = (q: Question) => {
+    if (!q.required) return false;
+    const v = (answers as unknown as Record<string, unknown>)["field" in q ? q.field : "country"];
+    return Array.isArray(v) ? v.length === 0 : String(v ?? "").trim() === "";
+  };
+  const accountIncomplete = !googleToken && (!email.trim() || !password || !confirmPassword);
 
   async function confirm(code: string) {
     if (!pending) return;
@@ -183,7 +193,7 @@ function Onboarding() {
                 Skip
               </Button>
             )}
-            <Button type="submit" loading={checking} className="flex-1 min-h-12 !rounded-full !text-base">
+            <Button type="submit" loading={checking} disabled={unanswered(question)} className="flex-1 min-h-12 !rounded-full !text-base">
               Continue
             </Button>
           </div>
@@ -222,10 +232,11 @@ function Onboarding() {
               <>
                 <TextField label="Email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} check={checkEmail} error={err("email")} />
                 <TextField label="Password" type="password" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} check={checkPassword} error={err("password")} hint="At least 8 characters" />
+                <TextField label="Confirm password" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} check={(v) => (v && v !== password ? "The passwords don't match." : null)} error={err("confirmPassword")} />
               </>
             )}
             <ErrorToast error={error} />
-            <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
+            <Button type="submit" loading={busy} disabled={accountIncomplete} className="w-full min-h-12 !rounded-full !text-base">
               Create account
             </Button>
             {googleEnabled && !googleToken && (
@@ -402,7 +413,7 @@ function CodeStep({ pending, onConfirm, onChangeEmail, onExpired }: { pending: P
         <TextField label="Email code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className="[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.4em]" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} check={checkOtp("email")} error={codeErr} autoFocus />
         {notice && <p className="text-xs text-muted">{notice}</p>}
         <ErrorToast error={!codeErr ? error : null} />
-        <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
+        <Button type="submit" loading={busy} disabled={code.trim().length < 6} className="w-full min-h-12 !rounded-full !text-base">
           Create account
         </Button>
         <button type="button" disabled={cooldown > 0 || sending} onClick={() => void resend()} className="min-h-11 cursor-pointer text-sm text-muted underline disabled:cursor-not-allowed disabled:no-underline disabled:opacity-60">
