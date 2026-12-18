@@ -42,6 +42,9 @@ export type CreatorProfile = {
   openToOffers: boolean;
   isAvailable: boolean;
   followersCount?: number;
+  /** Best connected social account, in search results (null when none is connected). */
+  followers?: number | null;
+  engagementRate?: number | null;
   rating?: number | null;
 };
 

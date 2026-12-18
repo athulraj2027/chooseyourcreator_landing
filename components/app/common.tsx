@@ -85,6 +85,13 @@ export function CreatorCard({ creator, action }: { creator: CreatorProfile; acti
       </Link>
       {creator.bio && <p className="line-clamp-2 text-sm text-muted">{creator.bio}</p>}
       <Tags values={creator.niches.slice(0, 4)} />
+      {creator.followers != null && (
+        <p className="flex items-center gap-1.5 text-sm">
+          <Users className="size-3.5 text-muted" />
+          <span className="font-medium">{compact(creator.followers)}</span> <span className="text-muted">followers</span>
+          {creator.engagementRate != null && <span className="text-muted">· {creator.engagementRate.toFixed(1)}% engagement</span>}
+        </p>
+      )}
       <div className="mt-auto flex items-center justify-between gap-2 text-xs text-muted">
         <span className="flex items-center gap-1">
           {(creator.city || creator.country) && <MapPin className="size-3.5" />}
