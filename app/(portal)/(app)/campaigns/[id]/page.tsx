@@ -145,7 +145,7 @@ type Tab = "overview" | "applications" | "invitations" | "agreements" | "results
 function Owner({ campaign: c }: { campaign: Campaign }) {
   const [tab, setTab] = useState<Tab>("overview");
   const [editing, setEditing] = useState(false);
-  const [confirm, setConfirm] = useState<null | "cancel">(null);
+  const [confirm, setConfirm] = useState<null | "cancel" | "publish" | "pause">(null);
   const act = (path: string, success: string) => useAction(() => api<{ campaign: Campaign }>(`/campaigns/${c.id}/${path}`, { method: "POST" }), { invalidate: ["/campaigns", "/plans"], success });
   const publish = act("publish", "Campaign is live");
   const pause = act("pause", "Campaign paused");
@@ -160,8 +160,8 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
         actionsBelow
         actions={
           <>
-            {["DRAFT", "PAUSED"].includes(c.status) && <Button loading={publish.isPending} onClick={() => publish.mutate(undefined)}><Send className="size-4" /> Publish</Button>}
-            {c.status === "OPEN" && <Button variant="ghost" loading={pause.isPending} onClick={() => pause.mutate(undefined)}><Pause className="size-4" /> Pause</Button>}
+            {["DRAFT", "PAUSED"].includes(c.status) && <Button onClick={() => setConfirm("publish")}><Send className="size-4" /> Publish</Button>}
+            {c.status === "OPEN" && <Button variant="ghost" onClick={() => setConfirm("pause")}><Pause className="size-4" /> Pause</Button>}
             {!["CANCELLED", "COMPLETED"].includes(c.status) && <Button variant="ghost" onClick={() => setEditing(true)}><Pencil className="size-4" /> Edit</Button>}
             {!["CANCELLED", "COMPLETED"].includes(c.status) && <Button variant="danger" onClick={() => setConfirm("cancel")}><XCircle className="size-4" /> Cancel</Button>}
           </>
@@ -184,6 +184,8 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
       {tab === "results" && <Results id={c.id} />}
       {/* Mounted only while open, so it always starts from the campaign's current values. */}
       {editing && <EditModal campaign={c} open onClose={() => setEditing(false)} />}
+      <ConfirmModal open={confirm === "publish"} onClose={() => setConfirm(null)} tone="success" title={c.status === "PAUSED" ? "Resume this campaign?" : "Publish this campaign?"} text={c.visibility === "PRIVATE" ? "It goes live for the creators you invite. Check the details first." : "It goes live and creators can find it and apply. Check the details first."} confirmLabel={c.status === "PAUSED" ? "Resume" : "Publish"} loading={publish.isPending} onConfirm={() => publish.mutate(undefined, { onSuccess: () => setConfirm(null) })} />
+      <ConfirmModal open={confirm === "pause"} onClose={() => setConfirm(null)} title="Pause this campaign?" text="Creators can't apply while it is paused. Applications you already have stay as they are, and you can publish again any time." confirmLabel="Pause" loading={pause.isPending} onConfirm={() => pause.mutate(undefined, { onSuccess: () => setConfirm(null) })} />
       <ConfirmModal open={confirm === "cancel"} onClose={() => setConfirm(null)} danger title="Cancel this campaign?" text="Applicants are told it's closed. Agreements already signed are not affected." confirmLabel="Cancel campaign" loading={cancel.isPending} onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setConfirm(null) })} />
     </>
   );
