@@ -41,13 +41,15 @@ function Matches() {
   const [city, setCity] = useState("");
   const [language, setLanguage] = useState("");
   const [minRating, setMinRating] = useState("");
+  // Requirements the brand has unticked: the list is shown without them.
+  const [off, setOff] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   // Picked creators stay picked while the filters or pages change.
   const [picked, setPicked] = useState<Record<string, MatchingCreator>>({});
   const [inviting, setInviting] = useState(false);
 
   const campaign = useApi<{ campaign: Campaign }>(`/campaigns/${id}`);
-  const query = useApi<MatchingResult>(`/campaigns/${id}/matching-creators`, { sort, includeNear, city: city.trim(), language: language.trim(), minRating, page, limit: 12 }, { keep: true });
+  const query = useApi<MatchingResult>(`/campaigns/${id}/matching-creators`, { sort, includeNear, city: city.trim(), language: language.trim(), minRating, ignore: off.join(","), page, limit: 12 }, { keep: true });
   const c = campaign.data?.campaign;
 
   const r = () => setPage(1);
@@ -71,7 +73,7 @@ function Matches() {
     <>
       <PageHeader title="Matching creators" subtitle={c ? <>Creators who meet every requirement of <Link href={`/campaigns/${id}`} className="underline">{c.title}</Link></> : "Creators who meet every requirement of this campaign"} />
 
-      {c && <Requirements c={c} />}
+      {c && <Requirements c={c} off={off} onToggle={(k) => { setOff((o) => (o.includes(k) ? o.filter((x) => x !== k) : [...o, k])); r(); }} />}
 
       {query.data && !canInvite && (
         <div className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm sm:flex-row sm:items-center">
@@ -131,21 +133,44 @@ function Matches() {
   );
 }
 
-function Requirements({ c }: { c: Campaign }) {
-  const parts: string[] = [];
-  if (c.minFollowers != null || c.maxFollowers != null) parts.push(`${c.minFollowers != null ? compact(c.minFollowers) : "0"}–${c.maxFollowers != null ? compact(c.maxFollowers) : "no limit"} followers`);
-  if (c.minEngagementRate != null) parts.push(`${c.minEngagementRate}%+ engagement`);
-  if (c.minAvgViews != null) parts.push(`${compact(c.minAvgViews)}+ average views`);
+/** The campaign's requirements as ticks: untick one to see creators who don't meet it. */
+function Requirements({ c, off, onToggle }: { c: Campaign; off: string[]; onToggle: (key: string) => void }) {
+  const rules: { key: string; label: string }[] = [];
+  if (c.minFollowers != null || c.maxFollowers != null) rules.push({ key: "followers", label: `${c.minFollowers != null ? compact(c.minFollowers) : "0"}–${c.maxFollowers != null ? compact(c.maxFollowers) : "no limit"} followers` });
+  if (c.minEngagementRate != null) rules.push({ key: "engagement", label: `${c.minEngagementRate}%+ engagement` });
+  if (c.requiredNiches.length > 0) rules.push({ key: "niches", label: `Niche: ${c.requiredNiches.map(humanize).join(", ")}` });
+  if (c.requiredCountries?.length) rules.push({ key: "countries", label: `Country: ${c.requiredCountries.join(", ")}` });
+  if (c.requiredLanguages?.length) rules.push({ key: "languages", label: `Language: ${c.requiredLanguages.join(", ")}` });
+  if (c.requireVerifiedSocial) rules.push({ key: "verified", label: "Verified social account" });
   const platforms = (c.platformQuotas ?? []).map((q) => humanize(q.platform));
   return (
-    <div className="card mb-6 space-y-2 p-4 text-sm">
-      <p className="text-xs font-medium text-muted">Requirements these creators meet</p>
-      <div className="flex flex-wrap items-center gap-1.5">
-        {platforms.map((p) => <Badge key={p} tone="gray">{p}</Badge>)}
-        {parts.map((p) => <Badge key={p} tone="blue">{p}</Badge>)}
-        {c.requiredNiches.length > 0 && <Tags values={c.requiredNiches} />}
-        {parts.length === 0 && c.requiredNiches.length === 0 && <span className="text-muted">No extra requirements: every available creator on these platforms fits.</span>}
+    <div className="card mb-6 space-y-3 p-4 text-sm">
+      <div>
+        <p className="text-xs font-medium text-muted">Requirements{platforms.length ? ` · ${platforms.join(", ")}` : ""}</p>
+        <p className="text-xs text-muted">Untick one to see creators who don&apos;t meet it.</p>
       </div>
+      {rules.length === 0 ? (
+        <p className="text-muted">No extra requirements: every available creator on these platforms fits.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {rules.map((rule) => {
+            const on = !off.includes(rule.key);
+            return (
+              <button
+                key={rule.key}
+                type="button"
+                role="checkbox"
+                aria-checked={on}
+                onClick={() => onToggle(rule.key)}
+                className={cn("inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-left text-sm transition-colors", on ? "border-ink bg-wash" : "border-line text-muted line-through hover:bg-wash")}
+              >
+                <span className={cn("grid size-4 shrink-0 place-items-center rounded border", on ? "border-ink bg-ink text-on-ink" : "border-line")}>{on && <Check className="size-3" />}</span>
+                {rule.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }
