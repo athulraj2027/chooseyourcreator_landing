@@ -113,7 +113,7 @@ function Form() {
     {
       invalidate: ["/campaigns"],
       success: "Campaign saved",
-      onSuccess: ({ campaign }) => { guard.allowLeave(); router.push(`/campaigns/${campaign.id}`); },
+      onSuccess: ({ campaign }) => { guard.allowLeave(); router.push(visibility === "PRIVATE" ? `/campaigns/${campaign.id}/creators` : `/campaigns/${campaign.id}`); },
     },
   );
 

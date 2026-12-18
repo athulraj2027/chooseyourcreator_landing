@@ -3,14 +3,14 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Send, Share2, Users, XCircle } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Search, Send, Share2, Users, XCircle } from "lucide-react";
 import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { useMeta } from "@/lib/meta";
 import { useToast } from "@/components/Toast";
 import { focusFirstInvalid } from "@/lib/validate";
-import { Avatar, Badge, BudgetField, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, BudgetField, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, LinkButton, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { addDaysIso, compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
@@ -160,6 +160,7 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
         actionsBelow
         actions={
           <>
+            {!["CANCELLED", "COMPLETED"].includes(c.status) && <LinkButton href={`/campaigns/${c.id}/creators`} variant="ghost"><Search className="size-4" /> Find creators</LinkButton>}
             {["DRAFT", "PAUSED"].includes(c.status) && <Button onClick={() => setConfirm("publish")}><Send className="size-4" /> Publish</Button>}
             {c.status === "OPEN" && <Button variant="ghost" onClick={() => setConfirm("pause")}><Pause className="size-4" /> Pause</Button>}
             {!["CANCELLED", "COMPLETED"].includes(c.status) && <Button variant="ghost" onClick={() => setEditing(true)}><Pencil className="size-4" /> Edit</Button>}
@@ -285,7 +286,7 @@ function Invitations({ campaign: c }: { campaign: Campaign }) {
   const counts = query.data?.summary;
   return (
     <>
-      <p className="mb-4 text-sm text-muted">Invite creators from <Link href="/creators" className="underline">Find creators</Link> — choose this campaign when you click Invite.</p>
+      <p className="mb-4 text-sm text-muted">Invite creators from <Link href={`/campaigns/${c.id}/creators`} className="underline">Matching creators</Link>, the ones who meet this campaign's requirements, or from <Link href="/creators" className="underline">Find creators</Link>.</p>
       <FilterPanel active={active} onClear={() => { setStatus(""); setPlatform(""); setSort("newest"); setPage(1); }}>
         <div className="grid gap-3 sm:grid-cols-3">
           <FilterSelect label="Status" value={status} allLabel="All statuses" options={INVITATION_STATUSES.map((v) => ({ value: v, label: counts ? `${humanize(v)} (${counts[v] ?? 0})` : humanize(v) }))} onChange={(v) => { setStatus(v); setPage(1); }} />

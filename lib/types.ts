@@ -457,3 +457,19 @@ export type CreatorInsights = {
   trackRecord: { memberSince: string; completedCollaborations: number; brandsWorkedWith: number; deliverablesApproved: number; onTimePct: number | null; changesRequestedPct: number | null };
   rating: { average: number; total: number; wouldWorkAgainPct: number } | null;
 };
+
+/** One creator in `GET /campaigns/:id/matching-creators`. */
+export type MatchingCreator = {
+  creator: { id: string; displayName: string | null; handle: string | null; avatarUrl: string | null; bio: string | null; country: string | null; city: string | null; languages: string[]; niches: string[]; platforms: Platform[]; startingRate: number | null; currency: string };
+  match: { eligible: boolean; platform: Platform; followers: number | null; engagementRate: number | null; reasons: string[] };
+  rating: number | null;
+  reviews: number;
+};
+
+export type MatchingResult = {
+  items: MatchingCreator[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+  counts: { matches: number; near: number };
+  campaign: { status: string; canInvite: boolean };
+  invites: { limit: number; used: number; remaining: number | null };
+};
