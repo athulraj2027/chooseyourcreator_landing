@@ -118,7 +118,7 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
   );
 
   return (
-    <Modal open onClose={onCancel} title="Confirm it's you" footer={footer}>
+    <Modal open onClose={onCancel} tone="security" title="Confirm it's you" footer={footer}>
       <form id="step-up-form" noValidate onSubmit={submit} className="space-y-4">
         <p className="text-sm text-muted">
           {hasPassword === null && !error

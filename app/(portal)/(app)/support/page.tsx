@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { LifeBuoy } from "lucide-react";
+import { ticketColumns } from "@/components/app/columns";
+import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { Empty, LinkButton, PageHeader, Pagination, QueryState, StatusBadge } from "@/components/ui";
 import { formatDate, humanize } from "@/lib/format";
@@ -10,6 +12,7 @@ import { useApi } from "@/lib/query";
 import type { Paged, Ticket } from "@/lib/types";
 
 export default function SupportPage() {
+  const [view, setView] = useViewMode("support", "table");
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("recent_activity");
   const [page, setPage] = useState(1);
@@ -26,14 +29,23 @@ export default function SupportPage() {
       <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No tickets" text="If something's wrong, open a ticket and we'll help." icon={<LifeBuoy className="size-5" />} action={<LinkButton href="/support/new" variant="primary">New ticket</LinkButton>} />}>
         {(d) => (
           <>
-            <div className="space-y-2.5">
-              {d.items.map((t) => (
-                <Link key={t.id} href={`/support/${t.id}`} className="card lift flex flex-wrap items-center gap-3 p-4">
-                  <div className="min-w-0 flex-1"><p className="truncate font-medium">{t.subject}</p><p className="text-xs text-muted">{t.ticketNumber} · {humanize(t.category)} · updated {formatDate(t.lastActivityAt)}</p></div>
-                  <StatusBadge status={t.status} />
+            <ViewBar mode={view} onMode={setView}>{d.pagination.total} ticket{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+            <DataView
+              items={d.items}
+              mode={view}
+              getKey={(t) => t.id}
+              renderCard={(t) => (
+                <Link href={`/support/${t.id}`} className="card lift flex flex-col gap-3 p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="line-clamp-2 min-w-0 font-medium">{t.subject}</h3>
+                    <StatusBadge status={t.status} />
+                  </div>
+                  <p className="mt-auto text-xs text-muted">{t.ticketNumber} · {humanize(t.category)} · updated {formatDate(t.lastActivityAt)}</p>
                 </Link>
-              ))}
-            </div>
+              )}
+              columns={ticketColumns()}
+              rowHref={(t) => `/support/${t.id}`}
+            />
             <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
           </>
         )}

@@ -25,7 +25,31 @@ export class ApiError extends Error {
   }
 }
 
-/** Server validation errors keyed by field name, e.g. `{ email: "Invalid email" }`. */
+/** `minFollowers` -> `min followers`, `budgetMaxPerCreator` -> `budget max per creator`. */
+const words = (id: string) => id.replace(/([a-z0-9])([A-Z])/g, "$1 $2").toLowerCase();
+
+/**
+ * Turns the API's validation wording (schema field names, library phrasing) into plain sentences.
+ * `minFollowers cannot exceed maxFollowers` -> `Min followers cannot exceed max followers`.
+ */
+export function friendlyMessage(raw: string): string {
+  let m = raw.trim();
+  let hit: RegExpMatchArray | null;
+  if ((hit = m.match(/expected string to have >=?\s*(\d+) character/i))) m = `Must be at least ${hit[1]} characters`;
+  else if ((hit = m.match(/expected string to have <=?\s*(\d+) character/i))) m = `Must be at most ${hit[1]} characters`;
+  else if ((hit = m.match(/expected (?:number|int\w*) to be >=?\s*(-?[\d.]+)/i))) m = `Must be ${hit[1]} or more`;
+  else if ((hit = m.match(/expected (?:number|int\w*) to be <=?\s*(-?[\d.]+)/i))) m = `Must be ${hit[1]} or less`;
+  else if (/expected (number|int\w*), received (NaN|string|undefined|null)/i.test(m)) m = "Enter a valid number";
+  else if (/expected string, received (undefined|null)/i.test(m)) m = "This field is required";
+  else if (/^invalid input/i.test(m)) m = "Enter a valid value";
+  else if (/invalid (date|datetime)/i.test(m)) m = "Choose a valid date";
+  else if (/invalid enum value|invalid option/i.test(m)) m = "Choose one of the options";
+  // Any remaining camelCase identifier is a schema field name: spell it out.
+  m = m.replace(/\b[a-z]+(?:[A-Z][a-z0-9]*)+\b/g, words);
+  return m.charAt(0).toUpperCase() + m.slice(1);
+}
+
+/** Server validation errors keyed by field name, e.g. `{ email: "Enter a valid email" }`, in plain words. */
 export function fieldErrors(error: unknown): Record<string, string> {
   const out: Record<string, string> = {};
   if (!(error instanceof ApiError) || !Array.isArray(error.details)) return out;
@@ -33,13 +57,14 @@ export function fieldErrors(error: unknown): Record<string, string> {
     if (typeof item?.path !== "string" || typeof item.message !== "string") continue;
     // "body.profile.age" -> "profile.age"; keep the full tail so nested forms can look it up.
     const key = item.path.replace(/^(body|query|params)\./, "");
-    out[key] ??= item.message;
+    out[key] ??= friendlyMessage(item.message);
   }
   return out;
 }
 
 export function errorMessage(error: unknown): string {
   if (error instanceof ApiError && error.status === 429 && !/before requesting/i.test(error.message)) return "Too many requests. Please wait a moment and try again.";
+  if (error instanceof ApiError && error.code === "VALIDATION_ERROR") return "Please check the highlighted fields and try again.";
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
   return "Something went wrong";

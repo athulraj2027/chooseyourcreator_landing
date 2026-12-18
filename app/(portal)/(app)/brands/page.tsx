@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Building2, Search } from "lucide-react";
+import { brandColumns } from "@/components/app/columns";
 import { BrandCard } from "@/components/app/common";
+import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FollowButton } from "@/components/app/FollowButton";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { Empty, Input, PageHeader, Pagination, QueryState } from "@/components/ui";
@@ -12,6 +14,7 @@ import type { BrandProfile, Paged } from "@/lib/types";
 
 export default function BrandsPage() {
   const { options } = useMeta();
+  const [view, setView] = useViewMode("brands");
   const [q, setQ] = useState("");
   const [industry, setIndustry] = useState("");
   const [sort, setSort] = useState("newest");
@@ -40,7 +43,8 @@ export default function BrandsPage() {
       <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No brands found" icon={<Building2 className="size-5" />} />}>
         {(d) => (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{d.items.map((b) => <BrandCard key={b.id} brand={b} action={<FollowButton brandId={b.id} />} />)}</div>
+            <ViewBar mode={view} onMode={setView}>{d.pagination.total} brand{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+            <DataView items={d.items} mode={view} getKey={(b) => b.id} renderCard={(b) => <BrandCard brand={b} action={<FollowButton brandId={b.id} />} />} columns={brandColumns({ header: "", cell: (b) => <FollowButton brandId={b.id} /> })} rowHref={(b) => `/brands/${b.handle}`} />
             <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
           </>
         )}

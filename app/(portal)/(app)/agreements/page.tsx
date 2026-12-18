@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { FileSignature, Search } from "lucide-react";
-import { AgreementRow } from "@/components/app/common";
+import { agreementColumns } from "@/components/app/columns";
+import { AgreementCard } from "@/components/app/common";
+import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { Empty, Input, PageHeader, Pagination, QueryState } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -14,6 +16,8 @@ const STATUSES = ["PENDING_SIGNATURES", "PENDING_PAYMENT", "ACTIVE", "COMPLETED"
 
 export default function AgreementsPage() {
   const { role } = useAuth();
+  const as = role === "BRAND" ? "BRAND" : "CREATOR";
+  const [view, setView] = useViewMode("agreements", "table");
   const [status, setStatus] = useState("");
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("newest");
@@ -40,7 +44,8 @@ export default function AgreementsPage() {
       <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No agreements" text={role === "BRAND" ? "Approve an applicant to create one." : "Agreements appear when a brand approves your application or you accept an invite."} icon={<FileSignature className="size-5" />} />}>
         {(d) => (
           <>
-            <div className="space-y-2.5">{d.items.map((a) => <AgreementRow key={a.id} agreement={a} as={role === "BRAND" ? "BRAND" : "CREATOR"} />)}</div>
+            <ViewBar mode={view} onMode={setView}>{d.pagination.total} agreement{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+            <DataView items={d.items} mode={view} getKey={(a) => a.id} renderCard={(a) => <AgreementCard agreement={a} as={as} />} columns={agreementColumns(as)} rowHref={(a) => `/agreements/${a.id}`} />
             <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
           </>
         )}

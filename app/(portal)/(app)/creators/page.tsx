@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { Search, Users } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
+import { creatorColumns } from "@/components/app/columns";
 import { CreatorCard } from "@/components/app/common";
+import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { InviteModal } from "@/components/app/InviteModal";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { Button, ChipSelect, Empty, Input, PageHeader, Pagination, QueryState, TextField } from "@/components/ui";
@@ -13,6 +15,7 @@ import type { CreatorProfile, Paged } from "@/lib/types";
 
 export default function CreatorsPage() {
   const { options } = useMeta();
+  const [view, setView] = useViewMode("creators");
   const [q, setQ] = useState("");
   const [niche, setNiche] = useState<string[]>([]);
   const [platform, setPlatform] = useState<string[]>([]);
@@ -51,9 +54,15 @@ export default function CreatorsPage() {
       <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No creators match" icon={<Users className="size-5" />} />}>
         {(d) => (
           <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {d.items.map((c) => <CreatorCard key={c.id} creator={c} action={<Button size="sm" onClick={() => setInvite(c)}>Invite</Button>} />)}
-            </div>
+            <ViewBar mode={view} onMode={setView}>{d.pagination.total} creator{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+            <DataView
+              items={d.items}
+              mode={view}
+              getKey={(c) => c.id}
+              renderCard={(c) => <CreatorCard creator={c} action={<Button size="sm" onClick={() => setInvite(c)}>Invite</Button>} />}
+              columns={creatorColumns({ header: "", cell: (c) => <Button size="sm" onClick={() => setInvite(c)}>Invite</Button> })}
+              rowHref={(c) => `/creators/${c.handle}`}
+            />
             <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
           </>
         )}

@@ -73,7 +73,7 @@ function Detail({ postId, onClose }: { postId: string; onClose: () => void }) {
   const points = (series.data?.points ?? []).filter((x) => x.views != null);
 
   return (
-    <Modal open onClose={onClose} wide title="Post details" footer={<Button variant="ghost" loading={refresh.isPending} onClick={() => refresh.mutate(undefined)}><RefreshCw className="size-3.5" /> Refresh now</Button>}>
+    <Modal open onClose={onClose} wide title="Post details" tone="info" footer={<Button variant="ghost" loading={refresh.isPending} onClick={() => refresh.mutate(undefined)}><RefreshCw className="size-3.5" /> Refresh now</Button>}>
       <QueryState query={post}>
         {({ post: x }) => (
           <div className="space-y-5">

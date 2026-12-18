@@ -9,6 +9,7 @@ import {
   BarChart3,
   Bell,
   Building2,
+  ArrowLeft,
   ChevronDown,
   CreditCard,
   FileSignature,
@@ -324,7 +325,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><Suspense fallback={<PageSkeleton />}><PageTransition>{children}</PageTransition></Suspense></main>
+        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+          {pathname !== "/dashboard" && (
+            <button
+              type="button"
+              onClick={() => (window.history.length > 1 ? router.back() : router.push("/dashboard"))}
+              className="-ml-2 mb-3 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:bg-wash hover:text-ink"
+            >
+              <ArrowLeft className="size-4" /> Back
+            </button>
+          )}
+          <Suspense fallback={<PageSkeleton />}><PageTransition>{children}</PageTransition></Suspense>
+        </main>
       </div>
 
       <div className={cn("fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden", !drawer && "invisible")} aria-hidden={!drawer}>

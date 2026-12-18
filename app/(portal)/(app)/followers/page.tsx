@@ -4,7 +4,9 @@ import Link from "next/link";
 import { useState } from "react";
 import { Search, Users } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
+import { creatorColumns } from "@/components/app/columns";
 import { PlatformBadges } from "@/components/app/common";
+import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { Avatar, Empty, Input, PageHeader, Pagination, QueryState } from "@/components/ui";
 import { formatDate } from "@/lib/format";
@@ -12,6 +14,7 @@ import { useApi } from "@/lib/query";
 import type { CreatorProfile, Paged } from "@/lib/types";
 
 export default function FollowersPage() {
+  const [view, setView] = useViewMode("followers");
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("newest");
@@ -36,16 +39,24 @@ export default function FollowersPage() {
       <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={q ? "No followers match" : "No followers yet"} text={q ? "Try another name." : "Publish public campaigns and keep your profile complete."} icon={<Users className="size-5" />} />}>
         {(d) => (
           <>
-            <p className="mb-3 text-xs text-muted">{d.pagination.total} follower{d.pagination.total === 1 ? "" : "s"}</p>
-            <div className="card divide-y divide-line overflow-hidden !p-0">
-              {d.items.map((c) => (
-                <Link key={c.id} href={`/creators/${c.handle}`} className="flex items-center gap-3 px-4 py-3 hover:bg-wash">
-                  <Avatar name={c.displayName} src={c.avatarUrl} size={40} />
-                  <div className="min-w-0 flex-1"><p className="truncate font-medium">{c.displayName}</p><p className="text-xs text-muted">@{c.handle} · followed {formatDate(c.followedAt)}</p></div>
+            <ViewBar mode={view} onMode={setView}>{d.pagination.total} follower{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+            <DataView
+              items={d.items}
+              mode={view}
+              getKey={(c) => c.id}
+              renderCard={(c) => (
+                <Link href={`/creators/${c.handle}`} className="card lift flex flex-col gap-3 p-5">
+                  <div className="flex items-center gap-3">
+                    <Avatar name={c.displayName} src={c.avatarUrl} size={44} />
+                    <div className="min-w-0"><p className="truncate font-medium">{c.displayName}</p><p className="truncate text-xs text-muted">@{c.handle}</p></div>
+                  </div>
                   <PlatformBadges platforms={c.platforms} />
+                  <p className="mt-auto text-xs text-muted">Followed {formatDate(c.followedAt)}</p>
                 </Link>
-              ))}
-            </div>
+              )}
+              columns={creatorColumns({ header: "Followed", cell: (c) => <span className="whitespace-nowrap text-muted">{formatDate((c as CreatorProfile & { followedAt: string }).followedAt)}</span> })}
+              rowHref={(c) => `/creators/${c.handle}`}
+            />
             <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
           </>
         )}
