@@ -1,5 +1,6 @@
 "use client";
 
+import { NewCampaignButton } from "@/components/app/NewCampaignButton";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { ArrowRight, CheckCircle2, Eye, FileSignature, Gauge, HandCoins, Heart, Megaphone, PackageCheck, Star, TriangleAlert, UserCheck, Users, Wallet } from "lucide-react";
@@ -396,7 +397,7 @@ export function BrandDashboardView() {
         {recentCampaigns.isPending ? <Loading variant="rows" /> : recentCampaigns.data?.items.length ? (
           <div className="grid gap-3 md:grid-cols-3">{recentCampaigns.data.items.map((c) => <CampaignCard key={c.id} campaign={c} />)}</div>
         ) : (
-          <Empty title="Post your first campaign" text="Describe what you need and creators will apply." icon={<Megaphone className="size-5" />} action={<LinkButton href="/campaigns/new" variant="primary">New campaign</LinkButton>} />
+          <Empty title="Post your first campaign" text="Describe what you need and creators will apply." icon={<Megaphone className="size-5" />} action={<NewCampaignButton />} />
         )}
       </section>
       <section>

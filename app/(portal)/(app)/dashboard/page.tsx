@@ -1,5 +1,6 @@
 "use client";
 
+import { NewCampaignButton } from "@/components/app/NewCampaignButton";
 import { TriangleAlert } from "lucide-react";
 import { BrandDashboardView } from "@/components/app/BrandDashboard";
 import { CreatorDashboardView } from "@/components/app/CreatorDashboard";
@@ -15,7 +16,7 @@ export default function DashboardPage() {
       <PageHeader
         title={`Hi, ${name.split(" ")[0] ?? name}`}
         subtitle={role === "BRAND" ? "Here's where your campaigns stand." : "Here's what needs your attention."}
-        actions={role === "BRAND" ? <LinkButton variant="primary" href="/campaigns/new">New campaign</LinkButton> : <LinkButton variant="primary" href="/campaigns">Find campaigns</LinkButton>}
+        actions={role === "BRAND" ? <NewCampaignButton /> : <LinkButton variant="primary" href="/campaigns">Find campaigns</LinkButton>}
       />
       {role === "BRAND" ? <BrandDashboardView /> : <CreatorDashboard />}
     </>

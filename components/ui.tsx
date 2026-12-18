@@ -78,13 +78,14 @@ export function FieldError({ id, message }: { id?: string; message?: string | un
   );
 }
 
-export function Field({ label, error, hint, className, children }: { label?: string; error?: string | undefined; hint?: string; className?: string; children: (id: string) => ReactNode }) {
+export function Field({ label, error, hint, className, required, children }: { /** Shows a small red dot next to the label: the field must be filled. */ required?: boolean | undefined; label?: string; error?: string | undefined; hint?: string; className?: string; children: (id: string) => ReactNode }) {
   const id = useId();
   return (
     <div className={cn("space-y-1.5", className)}>
       {label && (
         <label htmlFor={id} className="block text-xs font-medium text-ink">
           {label}
+          {required && <span className="ml-1 inline-block size-1.5 -translate-y-px rounded-full bg-accent align-middle" role="img" aria-label="required" title="Required" />}
         </label>
       )}
       {children(id)}
@@ -112,7 +113,7 @@ export function TextField({ label, error, hint, className, check, onBlur, onChan
   const shown = (typed ? null : error) ?? own ?? undefined;
   return (
     <div ref={box} className={className}>
-    <Field label={label} error={shown} hint={hint}>
+    <Field label={label} error={shown} hint={hint} required={rest.required}>
       {(id) => (
         <div className="relative">
         <Input
@@ -152,7 +153,7 @@ export function TextField({ label, error, hint, className, check, onBlur, onChan
 
 export function TextAreaField({ label, error, hint, className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label?: string; error?: string | undefined; hint?: string }) {
   return (
-    <Field label={label} error={error} hint={hint} className={className}>
+    <Field label={label} error={error} hint={hint} className={className} required={rest.required}>
       {(id) => <Textarea id={id} aria-invalid={error ? true : undefined} {...rest} />}
     </Field>
   );
@@ -162,9 +163,9 @@ export function TextAreaField({ label, error, hint, className, ...rest }: Textar
  * A labelled dropdown (the app's own, see components/Dropdown.tsx). `onChange` receives `{ target: { value } }`,
  * so existing handlers written for a native select keep working.
  */
-export function SelectField({ label, error, hint, options, placeholder, className, value, onChange, disabled }: { label?: string; error?: string | undefined; hint?: string; options: DropdownOption[]; placeholder?: string; className?: string; value: string; onChange: (e: { target: { value: string } }) => void; disabled?: boolean }) {
+export function SelectField({ label, error, hint, options, placeholder, className, value, onChange, disabled , required}: { required?: boolean | undefined; label?: string; error?: string | undefined; hint?: string; options: DropdownOption[]; placeholder?: string; className?: string; value: string; onChange: (e: { target: { value: string } }) => void; disabled?: boolean }) {
   return (
-    <Field label={label} error={error} hint={hint} className={className}>
+    <Field label={label} error={error} hint={hint} className={className} required={required}>
       {(id) => (
         <Dropdown
           id={id}
@@ -183,27 +184,27 @@ export function SelectField({ label, error, hint, options, placeholder, classNam
 }
 
 /** A labelled date field using the app's calendar (components/DatePicker.tsx). Values are "YYYY-MM-DD". */
-export function DateField({ label, error, hint, className, value, onChange, min, max, clearable }: { label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; min?: string | undefined; max?: string | undefined; clearable?: boolean }) {
+export function DateField({ label, error, hint, className, value, onChange, min, max, clearable , required}: { required?: boolean | undefined; label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; min?: string | undefined; max?: string | undefined; clearable?: boolean }) {
   return (
-    <Field label={label} error={error} hint={hint} className={className}>
+    <Field label={label} error={error} hint={hint} className={className} required={required}>
       {(id) => <DatePicker id={id} label={label} value={value} onChange={onChange} min={min} max={max} clearable={clearable} invalid={!!error} />}
     </Field>
   );
 }
 
 /** A labelled budget field: a scroll wheel in thousands (components/BudgetPicker.tsx). Values are digit strings, "" when not set. */
-export function BudgetField({ label, error, hint, className, value, onChange, currency, optional, min, max }: { /** Bounds for a min/max pair: the wheel only offers amounts in this range. */ min?: number | undefined; max?: number | undefined; label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; currency?: string | undefined; optional?: boolean }) {
+export function BudgetField({ label, error, hint, className, value, onChange, currency, optional, min, max , required}: { required?: boolean | undefined; /** Bounds for a min/max pair: the wheel only offers amounts in this range. */ min?: number | undefined; max?: number | undefined; label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; currency?: string | undefined; optional?: boolean }) {
   return (
-    <Field label={label} error={error} hint={hint} className={className}>
+    <Field label={label} error={error} hint={hint} className={className} required={required}>
       {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} currency={currency} optional={optional} invalid={!!error} min={min} max={max} />}
     </Field>
   );
 }
 
 /** A labelled whole-number field on a scroll wheel, e.g. how many creators. Values are digit strings. */
-export function CountField({ label, error, hint, className, value, onChange, min = 1, max = 500, initial = 1, unit }: { label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; min?: number; max?: number; initial?: number; unit: string }) {
+export function CountField({ label, error, hint, className, value, onChange, min = 1, max = 500, initial = 1, unit , required}: { required?: boolean | undefined; label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; min?: number; max?: number; initial?: number; unit: string }) {
   return (
-    <Field label={label} error={error} hint={hint} className={className}>
+    <Field label={label} error={error} hint={hint} className={className} required={required}>
       {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} count={{ min, max, initial, unit }} invalid={!!error} />}
     </Field>
   );
