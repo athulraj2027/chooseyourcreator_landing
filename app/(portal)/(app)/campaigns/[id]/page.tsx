@@ -408,26 +408,28 @@ function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: b
   const [problems, setProblems] = useState<Record<string, string>>({});
   const orNull = (v: string) => (v.trim() === "" ? null : Number(v));
 
+  /** Only what the person actually changed, so an untouched form sends nothing (and locked fields are never re-sent). */
+  const changes = () => {
+    const out: Record<string, unknown> = {};
+    if (title.trim() !== c.title) out.title = title.trim();
+    if (description.trim() !== c.description) out.description = description.trim();
+    if (Number(min) !== c.budgetMinPerCreator) out.budgetMinPerCreator = Number(min);
+    if (Number(max || min) !== c.budgetMaxPerCreator) out.budgetMaxPerCreator = Number(max || min);
+    if (start !== c.startDate.slice(0, 10)) out.startDate = dateInputToIso(start);
+    if (end !== c.endDate.slice(0, 10)) out.endDate = dateInputToIso(end, true);
+    if (deadline !== (c.applicationDeadline?.slice(0, 10) ?? "")) out.applicationDeadline = deadline ? dateInputToIso(deadline, true) : null;
+    if (orNull(minFollowers) !== (c.minFollowers ?? null)) out.minFollowers = orNull(minFollowers);
+    if (orNull(maxFollowers) !== (c.maxFollowers ?? null)) out.maxFollowers = orNull(maxFollowers);
+    if (orNull(minAvgViews) !== (c.minAvgViews ?? null)) out.minAvgViews = orNull(minAvgViews);
+    if (orNull(minEngagement) !== (c.minEngagementRate ?? null)) out.minEngagementRate = orNull(minEngagement);
+    if ([...niches].sort().join("|") !== [...c.requiredNiches].sort().join("|")) out.requiredNiches = niches;
+    if (strict !== c.strictRequirements) out.strictRequirements = strict;
+    return out;
+  };
+  const dirty = Object.keys(changes()).length > 0;
+
   const save = useAction(
-    () =>
-      api(`/campaigns/${c.id}`, {
-        method: "PATCH",
-        body: {
-          title: title.trim(),
-          description: description.trim(),
-          budgetMinPerCreator: Number(min),
-          budgetMaxPerCreator: Number(max || min),
-          startDate: dateInputToIso(start),
-          endDate: dateInputToIso(end, true),
-          applicationDeadline: deadline ? dateInputToIso(deadline, true) : null,
-          minFollowers: orNull(minFollowers),
-          maxFollowers: orNull(maxFollowers),
-          minAvgViews: orNull(minAvgViews),
-          minEngagementRate: orNull(minEngagement),
-          requiredNiches: niches,
-          strictRequirements: strict,
-        },
-      }),
+    () => api(`/campaigns/${c.id}`, { method: "PATCH", body: changes() }),
     { invalidate: ["/campaigns"], success: "Campaign updated", onSuccess: onClose },
   );
   const f = { ...fieldErrors(save.error), ...problems };
@@ -446,6 +448,7 @@ function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: b
     if (minFollowers.trim() && maxFollowers.trim() && Number(minFollowers) > Number(maxFollowers)) e.minFollowers = "Minimum followers can't be higher than the maximum.";
     if (minEngagement.trim() && (Number(minEngagement) < 0 || Number(minEngagement) > 100)) e.minEngagementRate = "Engagement rate must be between 0 and 100.";
     setProblems(e);
+    if (!dirty) return; // nothing changed: nothing to send
     const n = Object.keys(e).length;
     if (n) {
       toast.error(n === 1 ? "Please fix the highlighted field." : `Please fix the ${n} highlighted fields.`);
@@ -455,9 +458,9 @@ function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: b
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Edit campaign" tone="info" xl footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} disabled={!title.trim() || !description.trim() || min.trim() === "" || !start || !end} onClick={submit}>Save changes</Button></>}>
+    <Modal open={open} onClose={onClose} title="Edit campaign" tone="info" xl footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} disabled={!dirty || !title.trim() || !description.trim() || min.trim() === "" || !start || !end} onClick={submit}>Save changes</Button></>}>
       <div className="space-y-6">
-        <p className="text-xs text-muted">Once creators have been accepted, some fields are locked.</p>
+        <p className="text-xs text-muted">Once creators have been accepted, some fields are locked. {!dirty && "Change something to enable Save."}</p>
 
         <section className="space-y-4">
           <SectionTitle>Basics</SectionTitle>
