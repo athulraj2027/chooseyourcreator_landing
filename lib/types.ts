@@ -450,3 +450,10 @@ export type Address = {
 
 export type MetaOption = { value: string; label: string };
 export type Meta = Record<string, MetaOption[]>;
+
+/** What a brand sees about a creator beyond the profile (`GET /creators/:handle/insights`). */
+export type CreatorInsights = {
+  accounts: { platform: string; handle: string | null; displayName: string | null; profileUrl: string | null; followers: number | null; engagementRate: number | null; isPrimary: boolean; lastSyncedAt: string | null }[];
+  trackRecord: { memberSince: string; completedCollaborations: number; brandsWorkedWith: number; deliverablesApproved: number; onTimePct: number | null; changesRequestedPct: number | null };
+  rating: { average: number; total: number; wouldWorkAgainPct: number } | null;
+};
