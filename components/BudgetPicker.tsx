@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { IndianRupee, X } from "lucide-react";
 import { WheelPicker } from "@/components/WheelPicker";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/format";
 
 const STEP = 1000;
@@ -32,9 +33,11 @@ export function BudgetPicker({ id, value, onChange, label, currency = "INR", opt
   const openIt = () => {
     setDraft(has ? Math.min(MAX, Number(value)) : 10_000);
     setSmall(window.matchMedia("(min-width: 640px)").matches);
+    haptic("tap");
     setOpen(true);
   };
   const done = () => {
+    haptic("success");
     onChange(String(draft));
     close();
   };

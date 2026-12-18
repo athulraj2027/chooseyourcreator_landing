@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { CheckCircle2, Info, XCircle } from "lucide-react";
+import { haptic } from "@/lib/haptics";
 
 type Item = { id: number; tone: "success" | "error" | "info"; text: string };
 type Api = { success: (t: string) => void; error: (t: string) => void; info: (t: string) => void };
@@ -14,6 +15,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 
   const push = useCallback((tone: Item["tone"], text: string) => {
     const id = ++counter;
+    if (tone === "success") haptic("success");
+    else if (tone === "error") haptic("warning");
     setItems((list) => [...list.slice(-3), { id, tone, text }]);
     setTimeout(() => setItems((list) => list.filter((i) => i.id !== id)), tone === "error" ? 6000 : 3800);
   }, []);
