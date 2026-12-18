@@ -82,7 +82,7 @@ export function LoginForm({ role }: { role: Side }) {
           </div>
         </div>
         <ErrorToast error={!wrongSide && !Object.keys(fields).length ? error : null} message={noAccount ? "No account found for that Google login. Create one first." : undefined} />
-        <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
+        <Button type="submit" loading={busy} disabled={!email.trim() || !password} className="w-full min-h-12 !rounded-full !text-base">
           Sign in
         </Button>
       </form>

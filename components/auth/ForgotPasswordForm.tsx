@@ -53,7 +53,7 @@ export function ForgotPasswordForm({ role }: { role: Side }) {
           </div>
           <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} check={checkEmail} error={localEmail ?? fields.email} />
           <ErrorToast error={!fields.email ? error : null} />
-          <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
+          <Button type="submit" loading={busy} disabled={!email.trim()} className="w-full min-h-12 !rounded-full !text-base">
             Send code
           </Button>
         </form>
@@ -77,7 +77,7 @@ export function ForgotPasswordForm({ role }: { role: Side }) {
           <TextField label="Code" inputMode="numeric" required value={code} onChange={(e) => setCode(e.target.value)} error={fields.code} />
           <TextField label="New password" type="password" autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} error={fields.newPassword} hint="At least 8 characters" />
           <ErrorToast error={!fields.code && !fields.newPassword ? error : null} />
-          <Button type="submit" loading={busy} className="w-full min-h-12 !rounded-full !text-base">
+          <Button type="submit" loading={busy} disabled={!code.trim() || !newPassword} className="w-full min-h-12 !rounded-full !text-base">
             Set new password
           </Button>
         </form>

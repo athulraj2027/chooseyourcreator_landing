@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { AlertCircle, ChevronLeft, ChevronRight, CircleCheck, Info, Loader2, ShieldCheck, TriangleAlert, Wallet, X, type LucideIcon } from "lucide-react";
+import { AlertCircle, ChevronLeft, Eye, EyeOff, ChevronRight, CircleCheck, Info, Loader2, ShieldCheck, TriangleAlert, Wallet, X, type LucideIcon } from "lucide-react";
 import { cn, initials, statusTone, humanize } from "@/lib/format";
 import { errorMessage } from "@/lib/api";
 import { BudgetPicker } from "./BudgetPicker";
@@ -96,6 +96,8 @@ export function Field({ label, error, hint, className, children }: { label?: str
 export function TextField({ label, error, hint, className, check, onBlur, onChange, ...rest }: InputHTMLAttributes<HTMLInputElement> & { label?: string; error?: string | undefined; hint?: string; /** Runs when the user leaves the field; return a message or null. */ check?: (value: string) => string | null }) {
   const [own, setOwn] = useState<string | null>(null);
   const [typed, setTyped] = useState(false);
+  const isPassword = rest.type === "password";
+  const [reveal, setReveal] = useState(false);
   // A message from the parent (submit or server) shows until the user edits the field again.
   useEffect(() => setTyped(false), [error]);
   // Submitting again re-shows a message that is still current, even if its text did not change.
@@ -111,9 +113,12 @@ export function TextField({ label, error, hint, className, check, onBlur, onChan
     <div ref={box} className={className}>
     <Field label={label} error={shown} hint={hint}>
       {(id) => (
+        <div className="relative">
         <Input
           id={id}
           {...rest}
+          type={isPassword && reveal ? "text" : rest.type}
+          className={cn(isPassword && "pr-12")}
           aria-invalid={shown ? true : undefined}
           aria-describedby={shown ? `${id}-err` : undefined}
           onChange={(e) => {
@@ -126,6 +131,18 @@ export function TextField({ label, error, hint, className, check, onBlur, onChan
             onBlur?.(e);
           }}
         />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setReveal((v) => !v)}
+            aria-label={reveal ? "Hide password" : "Show password"}
+            aria-pressed={reveal}
+            className="absolute right-1 top-1/2 grid size-10 -translate-y-1/2 cursor-pointer place-items-center rounded-lg text-muted hover:text-ink"
+          >
+            {reveal ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </button>
+        )}
+        </div>
       )}
     </Field>
     </div>
