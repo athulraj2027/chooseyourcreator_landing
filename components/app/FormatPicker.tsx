@@ -49,7 +49,7 @@ export function FormatPicker({ platform, value, onChange, error }: { platform: s
   return (
     <fieldset className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <legend className="text-xs font-medium">Deliverables <span className="font-normal text-muted">· {count} of {formats.length} selected</span></legend>
+        <legend className="text-xs font-medium">Deliverables <span className="ml-0.5 inline-block size-1.5 -translate-y-px rounded-full bg-accent align-middle" role="img" aria-label="required" title="Required" /> <span className="font-normal text-muted">· {count} of {formats.length} selected</span></legend>
         <div className="flex gap-1 text-xs">
           <button type="button" onClick={() => onChange(allFormats(platform))} className="min-h-9 cursor-pointer rounded-md px-2 font-medium hover:bg-wash">Select all</button>
           <button type="button" onClick={() => onChange({})} disabled={count === 0} className="min-h-9 cursor-pointer rounded-md px-2 font-medium text-muted hover:bg-wash disabled:opacity-40">Remove all</button>

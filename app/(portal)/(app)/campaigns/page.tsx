@@ -1,5 +1,6 @@
 "use client";
 
+import { NewCampaignButton } from "@/components/app/NewCampaignButton";
 import { useState } from "react";
 import { Megaphone, Search } from "lucide-react";
 import { CampaignCard } from "@/components/app/common";
@@ -91,7 +92,7 @@ function BrandCampaigns() {
 
   return (
     <>
-      <PageHeader title="Campaigns" subtitle="Everything you've posted." actions={<LinkButton href="/campaigns/new" variant="primary">New campaign</LinkButton>} />
+      <PageHeader title="Campaigns" subtitle="Everything you've posted." actions={<NewCampaignButton />} />
       <FilterPanel
         active={active}
         onClear={() => { setStatus(""); setVisibility(""); setSort("newest"); reset(); }}
