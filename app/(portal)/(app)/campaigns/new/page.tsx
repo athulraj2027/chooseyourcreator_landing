@@ -112,6 +112,15 @@ function Form() {
   const clear = (...keys: string[]) => problems && keys.some((k) => k in problems) && setProblems((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.includes(k))));
   const upgrade = create.error instanceof ApiError && create.error.code === "PLAN_UPGRADE_REQUIRED";
 
+  /** Whether every required field on a page is filled; the buttons stay disabled until it is. */
+  const stepComplete = (i: number) =>
+    i === 0
+      ? !!title.trim() && !!description.trim() && budgetMin.trim() !== "" && !!start && !!end
+      : i === 1
+        ? quotas.length > 0 && quotas.every((q) => q.creatorsNeeded.trim() !== "" && Object.keys(q.formats).length > 0)
+        : true;
+  const allComplete = STEPS.every((_, i) => stepComplete(i));
+
   function check(only?: number): Record<string, string> {
     const e: Record<string, string> = {};
     const n = (v: string) => (v.trim() === "" ? undefined : Number(v));
@@ -269,6 +278,7 @@ function Form() {
             Your plan doesn't allow this. <Link href="/billing" className="font-medium underline">See plans</Link>
           </p>
         )}
+        {!(step === STEPS.length - 1 ? allComplete : stepComplete(step)) && <p className="text-xs text-muted sm:text-right">Fill in all the required fields to continue.</p>}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
             {step > 0 && (
@@ -278,13 +288,13 @@ function Form() {
             )}
           </div>
           {step < STEPS.length - 1 ? (
-            <Button className="w-full sm:w-auto" onClick={next}>
+            <Button className="w-full sm:w-auto" disabled={!stepComplete(step)} onClick={next}>
               Next: {STEPS[step + 1]!.title} <ArrowRight className="size-4" />
             </Button>
           ) : (
             <div className="flex flex-col-reverse gap-2 sm:flex-row">
-              <Button variant="ghost" loading={create.isPending} onClick={() => submit(false)}>Save as draft</Button>
-              <Button loading={create.isPending} onClick={() => submit(true)}>Publish now</Button>
+              <Button variant="ghost" loading={create.isPending} disabled={!allComplete} onClick={() => submit(false)}>Save as draft</Button>
+              <Button loading={create.isPending} disabled={!allComplete} onClick={() => submit(true)}>Publish now</Button>
             </div>
           )}
         </div>

@@ -134,7 +134,7 @@ function PhoneStep() {
         <div className="mt-6 space-y-4">
           <TextField label="Phone number" type="tel" inputMode="tel" autoComplete="tel" placeholder="+919876543210" hint="International format, starting with +" value={phone} onChange={(e) => setPhone(e.target.value)} check={checkPhoneRequired} error={phoneErr} />
           <ErrorToast error={!phoneErr ? error : null} />
-          <Button type="submit" loading={busy} className="w-full !py-2.5">
+          <Button type="submit" loading={busy} disabled={!phone.trim()} className="w-full !py-2.5">
             Send code
           </Button>
         </div>
@@ -158,7 +158,7 @@ function PhoneStep() {
       <div className="mt-6 space-y-4">
         <TextField label="Phone code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" className={OTP_CLASS} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} check={checkOtp("phone")} error={codeErr} />
         <ErrorToast error={!codeErr ? error : null} message={wrong ? "That code is wrong or has expired. Try again." : undefined} />
-        <Button type="submit" loading={busy} className="w-full !py-2.5">
+        <Button type="submit" loading={busy} disabled={code.trim().length < 6} className="w-full !py-2.5">
           Verify and continue
         </Button>
         <div className="flex items-center justify-between">

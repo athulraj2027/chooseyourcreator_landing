@@ -364,7 +364,7 @@ function TermsModal({ a, onClose }: { a: AgreementDetail; onClose: () => void })
   );
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   return (
-    <Modal open onClose={onClose} wide title="Edit terms" tone="info" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save terms</Button></>}>
+    <Modal open onClose={onClose} wide title="Edit terms" tone="info" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} disabled={[amount, exclusivity, revisions, autoApprove].some((x) => x.trim() === "")} onClick={() => save.mutate(undefined)}>Save terms</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={`Agreed amount (${a.currency})`} type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
         <SelectField label="Payment schedule" value={schedule} onChange={(e) => setSchedule(e.target.value)} options={options("agreementPaymentSchedules")} />
@@ -397,7 +397,7 @@ function DisputeModal({ a, onClose }: { a: AgreementDetail; onClose: () => void 
   const open = useAction(() => api(`/agreements/${a.id}/disputes`, { method: "POST", body: { reasonCode: reason, description: text.trim(), evidenceUrls: evidence.trim() ? [evidence.trim()] : [] } }), { invalidate: ["/agreements"], success: "Dispute opened. Pending payouts are on hold while support reviews it.", onSuccess: onClose, silent: true });
   const f = fieldErrors(open.error);
   return (
-    <Modal open onClose={onClose} title="Open a dispute" tone="warning" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={open.isPending} onClick={() => open.mutate(undefined)}>Open dispute</Button></>}>
+    <Modal open onClose={onClose} title="Open a dispute" tone="warning" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={open.isPending} disabled={text.trim().length < 20} onClick={() => open.mutate(undefined)}>Open dispute</Button></>}>
       <div className="space-y-4">
         <p className="text-sm text-muted">Pending and due payments are frozen until support resolves it. Try chatting first.</p>
         <SelectField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} options={options("disputeReasons")} />

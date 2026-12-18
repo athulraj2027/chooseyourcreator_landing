@@ -127,7 +127,7 @@ function ApplyModal({ campaign: c, open, onClose, platforms }: { campaign: Campa
   );
   const fields = fieldErrors(apply.error);
   return (
-    <Modal open={open} onClose={onClose} title="Apply to this campaign" tone="success" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={apply.isPending} onClick={() => apply.mutate(undefined)}>Send application</Button></>}>
+    <Modal open={open} onClose={onClose} title="Apply to this campaign" tone="success" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={apply.isPending} disabled={!platform || rate.trim() === "" || pitch.trim().length < 10} onClick={() => apply.mutate(undefined)}>Send application</Button></>}>
       <div className="space-y-4">
         <SelectField label="Platform" value={platform} onChange={(e) => setPlatform(e.target.value)} options={quotaPlatforms.map((p) => ({ value: p, label: humanize(p) }))} error={fields.targetPlatform} hint={choices.length === 0 ? "None of your platforms are in this campaign's list." : undefined} />
         <TextField label={`Your rate (${c.currency})`} type="number" min={0} value={rate} onChange={(e) => setRate(e.target.value)} error={fields.proposedRate} hint={`Brand's range: ${formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)}`} />
@@ -452,7 +452,7 @@ function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: b
   }
 
   return (
-    <Modal open={open} onClose={onClose} title="Edit campaign" tone="info" xl footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} onClick={submit}>Save changes</Button></>}>
+    <Modal open={open} onClose={onClose} title="Edit campaign" tone="info" xl footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} disabled={!title.trim() || !description.trim() || min.trim() === "" || !start || !end} onClick={submit}>Save changes</Button></>}>
       <div className="space-y-6">
         <p className="text-xs text-muted">Once creators have been accepted, some fields are locked.</p>
 
