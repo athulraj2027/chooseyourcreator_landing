@@ -10,31 +10,36 @@ const VISIBLE = 5; // rows on screen; the middle one is selected
  * A slot-machine style number wheel. Scroll, drag, use the arrow keys or click a number:
  * it snaps to one value at a time and the numbers shrink and fade away from the centre.
  */
-export function WheelPicker({ min, max, value, onChange, label }: { min: number; max: number; value: number; onChange: (n: number) => void; label: string }) {
+export function WheelPicker({ min, max, value, onChange, label, step = 1, format, className, rowHeight = ITEM, textClass = "text-3xl" }: { min: number; max: number; value: number; onChange: (n: number) => void; label: string; /** Distance between two numbers on the wheel (1000 for a budget in thousands). */ step?: number; /** How a number is written on the wheel, e.g. with thousands separators. */ format?: (n: number) => string; /** Replaces the default width (w-40). */ className?: string; /** Height of one row in px (default 52); smaller for a compact wheel. */ rowHeight?: number; /** Text size class for the numbers. */ textClass?: string }) {
+  const item = rowHeight;
   const ref = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const frame = useRef(0);
   const lastScroll = useRef(0);
-  const numbers = Array.from({ length: max - min + 1 }, (_, i) => min + i);
+  const count = Math.floor((max - min) / step) + 1;
+  const numbers = Array.from({ length: count }, (_, i) => min + i * step);
+  const indexOf = (v: number) => Math.min(count - 1, Math.max(0, Math.round((v - min) / step)));
 
   const paint = () => {
     const el = ref.current;
     if (!el) return;
-    const pos = el.scrollTop / ITEM; // fractional index at the centre
-    items.current.forEach((node, i) => {
-      if (!node) return;
+    const pos = el.scrollTop / item; // fractional index at the centre
+    // Only the rows near the centre can be seen, so long wheels stay cheap to repaint.
+    for (let i = Math.max(0, Math.floor(pos) - 4); i <= Math.min(count - 1, Math.ceil(pos) + 4); i++) {
+      const node = items.current[i];
+      if (!node) continue;
       const d = Math.min(Math.abs(i - pos), 3);
       node.style.transform = `scale(${1 - d * 0.14}) rotateX(${(i - pos) * -18}deg)`;
       node.style.opacity = String(Math.max(0.12, 1 - d * 0.34));
       node.style.fontWeight = d < 0.5 ? "700" : "500";
-    });
+    }
   };
 
   // Place the wheel at the current value (on mount and when it changes from outside).
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
-    const target = (value - min) * ITEM;
+    const target = indexOf(value) * item;
     // Never fight the user mid-scroll; only sync when the wheel is at rest.
     if (performance.now() - lastScroll.current > 250 && Math.abs(el.scrollTop - target) > 1) el.scrollTo({ top: target, behavior: "instant" });
     paint();
@@ -49,20 +54,20 @@ export function WheelPicker({ min, max, value, onChange, label }: { min: number;
       paint();
       const el = ref.current;
       if (!el) return;
-      const next = Math.min(max, Math.max(min, min + Math.round(el.scrollTop / ITEM)));
+      const next = min + Math.min(count - 1, Math.max(0, Math.round(el.scrollTop / item))) * step;
       if (next !== value) onChange(next);
     });
   }
 
   function move(delta: number) {
-    const next = Math.min(max, Math.max(min, value + delta));
-    ref.current?.scrollTo({ top: (next - min) * ITEM, behavior: "smooth" });
+    const next = Math.min(count - 1, Math.max(0, indexOf(value) + delta));
+    ref.current?.scrollTo({ top: next * item, behavior: "smooth" });
   }
 
   return (
-    <div className="relative mx-auto w-40 select-none" style={{ height: ITEM * VISIBLE }}>
+    <div className={cn("relative mx-auto select-none", className ?? "w-40")} style={{ height: item * VISIBLE }}>
       {/* the selection window */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-xl border border-ink/25 bg-ink/[0.06]" style={{ height: ITEM }} />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 rounded-xl border border-ink/25 bg-ink/[0.06]" style={{ height: item }} />
       <div
         ref={ref}
         role="spinbutton"
@@ -79,7 +84,7 @@ export function WheelPicker({ min, max, value, onChange, label }: { min: number;
           if (e.key === "PageUp") (e.preventDefault(), move(-5));
         }}
         className="no-scrollbar h-full snap-y snap-mandatory overflow-y-auto overscroll-contain rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ink/30"
-        style={{ perspective: 600, paddingBlock: ITEM * Math.floor(VISIBLE / 2) }}
+        style={{ perspective: 600, paddingBlock: item * Math.floor(VISIBLE / 2) }}
       >
         {numbers.map((n, i) => (
           <button
@@ -89,11 +94,11 @@ export function WheelPicker({ min, max, value, onChange, label }: { min: number;
             }}
             type="button"
             tabIndex={-1}
-            onClick={() => move(n - value)}
-            className={cn("flex w-full snap-center items-center justify-center font-display text-3xl tabular-nums will-change-transform")}
-            style={{ height: ITEM }}
+            onClick={() => move(i - indexOf(value))}
+            className={cn("flex w-full snap-center items-center justify-center font-display tabular-nums will-change-transform", textClass)}
+            style={{ height: item }}
           >
-            {n}
+            {format ? format(n) : n}
           </button>
         ))}
       </div>

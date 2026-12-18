@@ -8,7 +8,9 @@ import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type
 import { AgreementRow, MessageButton } from "@/components/app/common";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { useMeta } from "@/lib/meta";
-import { Avatar, Badge, Button, Card, ConfirmModal, DefinitionList, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
+import { useToast } from "@/components/Toast";
+import { focusFirstInvalid } from "@/lib/validate";
+import { Avatar, Badge, BudgetField, Button, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
@@ -125,7 +127,7 @@ function ApplyModal({ campaign: c, open, onClose, platforms }: { campaign: Campa
   );
   const fields = fieldErrors(apply.error);
   return (
-    <Modal open={open} onClose={onClose} title="Apply to this campaign" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={apply.isPending} onClick={() => apply.mutate(undefined)}>Send application</Button></>}>
+    <Modal open={open} onClose={onClose} title="Apply to this campaign" tone="success" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={apply.isPending} onClick={() => apply.mutate(undefined)}>Send application</Button></>}>
       <div className="space-y-4">
         <SelectField label="Platform" value={platform} onChange={(e) => setPlatform(e.target.value)} options={quotaPlatforms.map((p) => ({ value: p, label: humanize(p) }))} error={fields.targetPlatform} hint={choices.length === 0 ? "None of your platforms are in this campaign's list." : undefined} />
         <TextField label={`Your rate (${c.currency})`} type="number" min={0} value={rate} onChange={(e) => setRate(e.target.value)} error={fields.proposedRate} hint={`Brand's range: ${formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)}`} />
@@ -179,7 +181,8 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
       {tab === "invitations" && <Invitations campaign={c} />}
       {tab === "agreements" && <CampaignAgreements id={c.id} />}
       {tab === "results" && <Results id={c.id} />}
-      <EditModal campaign={c} open={editing} onClose={() => setEditing(false)} />
+      {/* Mounted only while open, so it always starts from the campaign's current values. */}
+      {editing && <EditModal campaign={c} open onClose={() => setEditing(false)} />}
       <ConfirmModal open={confirm === "cancel"} onClose={() => setConfirm(null)} danger title="Cancel this campaign?" text="Applicants are told it's closed. Agreements already signed are not affected." confirmLabel="Cancel campaign" loading={cancel.isPending} onConfirm={() => cancel.mutate(undefined, { onSuccess: () => setConfirm(null) })} />
     </>
   );
@@ -251,6 +254,7 @@ function Applications({ campaign: c }: { campaign: Campaign }) {
       <Modal
         open={note !== null}
         onClose={() => setNote(null)}
+        tone={note?.action === "REJECT" ? "danger" : note?.action === "APPROVE" ? "success" : "info"}
         title={note ? `${humanize(note.action)} ${note.app.creator?.displayName ?? ""}` : ""}
         footer={<><Button variant="ghost" onClick={() => setNote(null)}>Cancel</Button><Button loading={review.isPending} onClick={() => note && review.mutate({ id: note.app.id, action: note.action, reviewNote })}>Confirm</Button></>}
       >
@@ -381,30 +385,117 @@ function OwnerNumbers({ c }: { c: Campaign }) {
 }
 
 function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: boolean; onClose: () => void }) {
+  const { options } = useMeta();
+  const toast = useToast();
+  const str = (n: number | null) => (n === null || n === undefined ? "" : String(n));
+  const day = () => new Date().toLocaleDateString("en-CA");
   const [title, setTitle] = useState(c.title);
   const [description, setDescription] = useState(c.description);
   const [min, setMin] = useState(String(c.budgetMinPerCreator));
   const [max, setMax] = useState(String(c.budgetMaxPerCreator));
-  const [deadline, setDeadline] = useState(c.applicationDeadline?.slice(0, 10) ?? "");
+  const [start, setStart] = useState(c.startDate.slice(0, 10));
   const [end, setEnd] = useState(c.endDate.slice(0, 10));
+  const [deadline, setDeadline] = useState(c.applicationDeadline?.slice(0, 10) ?? "");
+  const [minFollowers, setMinFollowers] = useState(str(c.minFollowers));
+  const [maxFollowers, setMaxFollowers] = useState(str(c.maxFollowers));
+  const [minAvgViews, setMinAvgViews] = useState(str(c.minAvgViews));
+  const [minEngagement, setMinEngagement] = useState(str(c.minEngagementRate));
+  const [niches, setNiches] = useState<string[]>(c.requiredNiches);
+  const [strict, setStrict] = useState(c.strictRequirements);
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const orNull = (v: string) => (v.trim() === "" ? null : Number(v));
+
   const save = useAction(
-    () => api(`/campaigns/${c.id}`, { method: "PATCH", body: { title: title.trim(), description: description.trim(), budgetMinPerCreator: Number(min), budgetMaxPerCreator: Number(max), applicationDeadline: deadline ? dateInputToIso(deadline, true) : null, endDate: dateInputToIso(end, true) } }),
-    { invalidate: ["/campaigns"], success: "Campaign updated", onSuccess: onClose, silent: true },
+    () =>
+      api(`/campaigns/${c.id}`, {
+        method: "PATCH",
+        body: {
+          title: title.trim(),
+          description: description.trim(),
+          budgetMinPerCreator: Number(min),
+          budgetMaxPerCreator: Number(max || min),
+          startDate: dateInputToIso(start),
+          endDate: dateInputToIso(end, true),
+          applicationDeadline: deadline ? dateInputToIso(deadline, true) : null,
+          minFollowers: orNull(minFollowers),
+          maxFollowers: orNull(maxFollowers),
+          minAvgViews: orNull(minAvgViews),
+          minEngagementRate: orNull(minEngagement),
+          requiredNiches: niches,
+          strictRequirements: strict,
+        },
+      }),
+    { invalidate: ["/campaigns"], success: "Campaign updated", onSuccess: onClose },
   );
-  const f = fieldErrors(save.error);
+  const f = { ...fieldErrors(save.error), ...problems };
+  const clear = (...keys: string[]) => keys.some((k) => k in problems) && setProblems((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.includes(k))));
+
+  function submit() {
+    const e: Record<string, string> = {};
+    if (title.trim().length < 3) e.title = "Give your campaign a title (at least 3 characters).";
+    if (description.trim().length < 10) e.description = "Describe the campaign in at least 10 characters.";
+    if (min.trim() === "") e.budgetMinPerCreator = "Enter the minimum budget per creator.";
+    if (max.trim() !== "" && Number(max) < Number(min || 0)) e.budgetMaxPerCreator = "Maximum budget can't be lower than the minimum.";
+    if (!start) e.startDate = "Choose when the campaign starts.";
+    if (!end) e.endDate = "Choose when the campaign ends.";
+    else if (start && end <= start) e.endDate = "The end date must be after the start date.";
+    if (deadline && end && deadline > end) e.applicationDeadline = "Applications must close on or before the end date.";
+    if (minFollowers.trim() && maxFollowers.trim() && Number(minFollowers) > Number(maxFollowers)) e.minFollowers = "Minimum followers can't be higher than the maximum.";
+    if (minEngagement.trim() && (Number(minEngagement) < 0 || Number(minEngagement) > 100)) e.minEngagementRate = "Engagement rate must be between 0 and 100.";
+    setProblems(e);
+    const n = Object.keys(e).length;
+    if (n) {
+      toast.error(n === 1 ? "Please fix the highlighted field." : `Please fix the ${n} highlighted fields.`);
+      return focusFirstInvalid();
+    }
+    save.mutate(undefined);
+  }
+
   return (
-    <Modal open={open} onClose={onClose} title="Edit campaign" wide footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button></>}>
-      <div className="space-y-4">
+    <Modal open={open} onClose={onClose} title="Edit campaign" tone="info" xl footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} onClick={submit}>Save changes</Button></>}>
+      <div className="space-y-6">
         <p className="text-xs text-muted">Once creators have been accepted, some fields are locked.</p>
-        <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} error={f.title} />
-        <TextAreaField label="Description" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} error={f.description} />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <TextField label="Budget min" type="number" value={min} onChange={(e) => setMin(e.target.value)} error={f.budgetMinPerCreator} />
-          <TextField label="Budget max" type="number" value={max} onChange={(e) => setMax(e.target.value)} error={f.budgetMaxPerCreator} />
-          <TextField label="Applications close" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} error={f.applicationDeadline} />
-          <TextField label="Ends" type="date" value={end} onChange={(e) => setEnd(e.target.value)} error={f.endDate} />
-        </div>
-        {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
+
+        <section className="space-y-4">
+          <SectionTitle>Basics</SectionTitle>
+          <TextField label="Title" value={title} onChange={(e) => { setTitle(e.target.value); clear("title"); }} error={f.title} maxLength={120} />
+          <TextAreaField label="Description" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear("description"); }} error={f.description} maxLength={3000} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <BudgetField label="Budget per creator, min" currency={c.currency} value={min} onChange={(v) => { setMin(v); clear("budgetMinPerCreator"); }} error={f.budgetMinPerCreator} />
+            <BudgetField label="Budget per creator, max (optional)" optional currency={c.currency} value={max} onChange={(v) => { setMax(v); clear("budgetMaxPerCreator"); }} error={f.budgetMaxPerCreator} />
+            <DateField label="Applications close (optional)" clearable min={day()} max={end || undefined} value={deadline} onChange={(v) => { setDeadline(v); clear("applicationDeadline"); }} error={f.applicationDeadline} />
+            <div className="grid grid-cols-2 gap-3">
+              <DateField label="Starts" min={day()} value={start} onChange={(v) => { setStart(v); clear("startDate", "endDate"); }} error={f.startDate} />
+              <DateField label="Ends" min={start || day()} value={end} onChange={(v) => { setEnd(v); clear("endDate", "applicationDeadline"); }} error={f.endDate} />
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-3">
+          <SectionTitle>Platforms and deliverables</SectionTitle>
+          <div className="space-y-2">
+            {(c.platformQuotas ?? []).map((q) => (
+              <div key={q.id} className="rounded-lg border border-line p-3 text-sm">
+                <p className="font-medium">{humanize(q.platform)} <span className="font-normal text-muted">· {q.creatorsNeeded} creator{q.creatorsNeeded === 1 ? "" : "s"}</span></p>
+                <p className="text-xs text-muted">{q.deliverables.map((d) => `${d.quantity}× ${d.format}`).join(", ") || "No deliverables"}</p>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-muted">Platforms and deliverables can't be changed after a campaign is created. Create a new campaign to change them.</p>
+        </section>
+
+        <section className="space-y-4">
+          <SectionTitle>Who can apply</SectionTitle>
+          <p className="-mt-2 text-sm text-muted">Everything here is optional. Leave a field empty for no limit.</p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Min followers" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} error={f.minFollowers} />
+            <TextField label="Max followers" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} error={f.maxFollowers} />
+            <TextField label="Min avg. views" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={f.minAvgViews} />
+            <TextField label="Min engagement %" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={f.minEngagementRate} />
+          </div>
+          <ChipSelect label="Niches" options={options("niches")} value={niches} onChange={setNiches} max={10} />
+          <Switch label="Only creators who meet every requirement can apply" checked={strict} onChange={setStrict} />
+        </section>
       </div>
     </Modal>
   );

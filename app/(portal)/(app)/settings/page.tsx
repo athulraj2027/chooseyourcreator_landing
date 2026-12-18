@@ -199,7 +199,7 @@ function AddressModal({ address, onClose }: { address: Address | null; onClose: 
   );
   const f = fieldErrors(save.error);
   return (
-    <Modal open onClose={onClose} wide title={address ? "Edit address" : "Add address"} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button></>}>
+    <Modal open onClose={onClose} wide tone="info" title={address ? "Edit address" : "Add address"} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Label (Home, Work…)" value={v.label} onChange={(e) => set("label", e.target.value)} error={f.label} />
         <TextField label="Recipient name" value={v.recipientName} onChange={(e) => set("recipientName", e.target.value)} error={f.recipientName} />

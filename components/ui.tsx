@@ -2,9 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
-import { AlertCircle, ChevronLeft, ChevronRight, Loader2, X } from "lucide-react";
+import { AlertCircle, ChevronLeft, ChevronRight, CircleCheck, Info, Loader2, ShieldCheck, TriangleAlert, Wallet, X, type LucideIcon } from "lucide-react";
 import { cn, initials, statusTone, humanize } from "@/lib/format";
 import { errorMessage } from "@/lib/api";
+import { BudgetPicker } from "./BudgetPicker";
+import { DatePicker } from "./DatePicker";
+import { Dropdown, type DropdownOption } from "./Dropdown";
 import { useToast } from "./Toast";
 
 // ---- buttons -------------------------------------------------------------------------------
@@ -137,19 +140,44 @@ export function TextAreaField({ label, error, hint, className, ...rest }: Textar
   );
 }
 
-export function SelectField({ label, error, hint, options, placeholder, className, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label?: string; error?: string | undefined; hint?: string; options: { value: string; label: string }[]; placeholder?: string }) {
+/**
+ * A labelled dropdown (the app's own, see components/Dropdown.tsx). `onChange` receives `{ target: { value } }`,
+ * so existing handlers written for a native select keep working.
+ */
+export function SelectField({ label, error, hint, options, placeholder, className, value, onChange, disabled }: { label?: string; error?: string | undefined; hint?: string; options: DropdownOption[]; placeholder?: string; className?: string; value: string; onChange: (e: { target: { value: string } }) => void; disabled?: boolean }) {
   return (
     <Field label={label} error={error} hint={hint} className={className}>
       {(id) => (
-        <Select id={id} aria-invalid={error ? true : undefined} {...rest}>
-          {placeholder !== undefined && <option value="">{placeholder}</option>}
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </Select>
+        <Dropdown
+          id={id}
+          label={label}
+          value={value}
+          disabled={disabled}
+          invalid={!!error}
+          placeholder={placeholder ?? "Select…"}
+          // A placeholder row lets the user clear the choice, like the native "Select…" option.
+          options={placeholder !== undefined ? [{ value: "", label: placeholder }, ...options] : options}
+          onChange={(v) => onChange({ target: { value: v } })}
+        />
       )}
+    </Field>
+  );
+}
+
+/** A labelled date field using the app's calendar (components/DatePicker.tsx). Values are "YYYY-MM-DD". */
+export function DateField({ label, error, hint, className, value, onChange, min, max, clearable }: { label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; min?: string | undefined; max?: string | undefined; clearable?: boolean }) {
+  return (
+    <Field label={label} error={error} hint={hint} className={className}>
+      {(id) => <DatePicker id={id} label={label} value={value} onChange={onChange} min={min} max={max} clearable={clearable} invalid={!!error} />}
+    </Field>
+  );
+}
+
+/** A labelled budget field: a scroll wheel in thousands (components/BudgetPicker.tsx). Values are digit strings, "" when not set. */
+export function BudgetField({ label, error, hint, className, value, onChange, currency, optional }: { label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; currency?: string | undefined; optional?: boolean }) {
+  return (
+    <Field label={label} error={error} hint={hint} className={className}>
+      {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} currency={currency} optional={optional} invalid={!!error} />}
     </Field>
   );
 }
@@ -449,7 +477,8 @@ export function Pagination({ page, totalPages, onPage }: { page: number; totalPa
 
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; count?: number | undefined }[]; value: T; onChange: (id: T) => void }) {
   return (
-    <div role="tablist" className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
+    <div className="mb-5 border-b border-line">
+    <div role="tablist" className="no-scrollbar -mb-px flex gap-1 overflow-x-auto overflow-y-hidden">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -458,7 +487,7 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
           aria-selected={value === t.id}
           onClick={() => onChange(t.id)}
           className={cn(
-            "-mb-px shrink-0 cursor-pointer border-b-2 px-3 py-2 text-sm font-medium transition-colors",
+            "shrink-0 cursor-pointer whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
             value === t.id ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink",
           )}
         >
@@ -467,17 +496,53 @@ export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: 
         </button>
       ))}
     </div>
+    </div>
   );
 }
 
 // ---- modal ---------------------------------------------------------------------------------
 
-export function Modal({ open, onClose, title, children, footer, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean }) {
+/**
+ * What a modal is for decides its colour, so people can tell at a glance whether they are
+ * confirming something risky, paying, or just filling a form.
+ *   default: neutral · info: forms and details · success: a positive action · warning: needs care
+ *   danger: destructive · money: payments and plans · security: identity checks
+ */
+export type ModalTone = "default" | "info" | "success" | "warning" | "danger" | "money" | "security";
+const MODAL_TONES: Record<ModalTone, { title: string; head: string; chip: string; icon: LucideIcon | null }> = {
+  default: { title: "", head: "", chip: "", icon: null },
+  info: { title: "text-blue-700 dark:text-blue-300", head: "bg-blue-500/[0.06]", chip: "bg-blue-500/15 text-blue-600 dark:text-blue-400", icon: Info },
+  success: { title: "text-green-700 dark:text-green-300", head: "bg-green-500/[0.06]", chip: "bg-green-500/15 text-green-600 dark:text-green-400", icon: CircleCheck },
+  warning: { title: "text-amber-700 dark:text-amber-300", head: "bg-amber-500/[0.07]", chip: "bg-amber-500/15 text-amber-600 dark:text-amber-400", icon: TriangleAlert },
+  danger: { title: "text-red-700 dark:text-red-300", head: "bg-red-500/[0.06]", chip: "bg-red-500/15 text-red-600 dark:text-red-400", icon: TriangleAlert },
+  money: { title: "text-teal-700 dark:text-teal-300", head: "bg-teal-500/[0.06]", chip: "bg-teal-500/15 text-teal-600 dark:text-teal-400", icon: Wallet },
+  security: { title: "text-indigo-700 dark:text-indigo-300", head: "bg-indigo-500/[0.06]", chip: "bg-indigo-500/15 text-indigo-600 dark:text-indigo-400", icon: ShieldCheck },
+};
+
+export function Modal({ open, onClose, title, children, footer, wide, xl, tone = "default" }: { open: boolean; onClose: () => void; title: string; children: ReactNode; footer?: ReactNode; wide?: boolean; /** Even wider, for long forms. */ xl?: boolean; /** Colour theme by purpose, see ModalTone. */ tone?: ModalTone }) {
   const ref = useRef<HTMLDivElement>(null);
+
+  const t = MODAL_TONES[tone];
+  const ToneIcon = t.icon;
+  const [leaving, setLeaving] = useState(false);
+  const drag = useRef<{ y: number; dy: number } | null>(null);
+
+  /** On phones the sheet slides back down before it goes away, like an iPhone sheet. */
+  const requestClose = () => {
+    if (leaving) return;
+    if (window.matchMedia("(min-width: 640px)").matches) return onClose();
+    setLeaving(true);
+    setTimeout(() => {
+      setLeaving(false);
+      onClose();
+    }, 220);
+  };
+  const closeRef = useRef(requestClose);
+  closeRef.current = requestClose;
 
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     document.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -486,38 +551,68 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;
     };
-  }, [open, onClose]);
+  }, [open]);
+
+  // Drag the top of the sheet down to dismiss it (phones).
+  const dragStart = (e: React.PointerEvent) => {
+    if (window.matchMedia("(min-width: 640px)").matches || (e.target as HTMLElement).closest("button")) return;
+    drag.current = { y: e.clientY, dy: 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+  };
+  const dragMove = (e: React.PointerEvent) => {
+    if (!drag.current || !ref.current) return;
+    drag.current.dy = Math.max(0, e.clientY - drag.current.y);
+    ref.current.style.transition = "none";
+    ref.current.style.translate = `0 ${drag.current.dy}px`;
+  };
+  const dragEnd = () => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d || !ref.current) return;
+    ref.current.style.transition = "translate 0.2s ease-out";
+    if (d.dy > 110) {
+      ref.current.style.translate = "0 100%";
+      setTimeout(onClose, 200);
+    } else ref.current.style.translate = "0 0";
+  };
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-end bg-black/50 backdrop-blur-[2px] sm:place-items-center" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={cn("sheet-fade fixed inset-0 z-[100] grid place-items-end bg-black/50 transition-opacity duration-200 sm:place-items-center sm:backdrop-blur-[2px]", leaving && "opacity-0")} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       <div
         ref={ref}
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={cn("pop flex max-h-[92svh] w-full flex-col rounded-t-3xl border border-line bg-surface shadow-2xl outline-none sm:rounded-3xl", wide ? "sm:max-w-2xl" : "sm:max-w-md")}
+        className={cn("sheet-in flex max-h-[92svh] w-full flex-col overflow-hidden rounded-t-[28px] border border-line bg-surface shadow-2xl outline-none transition-[translate] duration-200 sm:rounded-3xl", leaving && "max-sm:translate-y-full", xl ? "sm:max-w-4xl" : wide ? "sm:max-w-2xl" : "sm:max-w-md")}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-4">
-          <h2 className="h-display text-lg">{title}</h2>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid size-8 cursor-pointer place-items-center rounded-full text-muted hover:bg-wash hover:text-ink">
-            <X className="size-4" />
-          </button>
+        <div className={cn("touch-none sm:touch-auto", t.head)} onPointerDown={dragStart} onPointerMove={dragMove} onPointerUp={dragEnd} onPointerCancel={dragEnd}>
+          <div className="mx-auto mt-2 h-1.5 w-11 rounded-full bg-line sm:hidden" aria-hidden="true" />
+          <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 sm:py-4">
+            <h2 className={cn("h-display flex min-w-0 items-center gap-2.5 text-lg", t.title)}>
+              {ToneIcon && <span className={cn("grid size-8 shrink-0 place-items-center rounded-lg", t.chip)}><ToneIcon className="size-4" /></span>}
+              <span className="min-w-0">{title}</span>
+            </h2>
+            <button type="button" onClick={requestClose} aria-label="Close" className="grid size-9 cursor-pointer place-items-center rounded-full text-muted hover:bg-wash hover:text-ink">
+              <X className="size-4" />
+            </button>
+          </div>
         </div>
-        <div className="overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        <div className="overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
     </div>
   );
 }
 
-export function ConfirmModal({ open, onClose, onConfirm, title, text, confirmLabel = "Confirm", danger, loading }: { open: boolean; onClose: () => void; onConfirm: () => void; title: string; text: ReactNode; confirmLabel?: string; danger?: boolean; loading?: boolean }) {
+export function ConfirmModal({ open, onClose, onConfirm, title, text, confirmLabel = "Confirm", danger, loading, tone }: { open: boolean; onClose: () => void; onConfirm: () => void; title: string; text: ReactNode; confirmLabel?: string; danger?: boolean; loading?: boolean; /** Overrides the colour: red when `danger`, amber otherwise. */ tone?: ModalTone }) {
   return (
     <Modal
       open={open}
       onClose={onClose}
       title={title}
+      tone={tone ?? (danger ? "danger" : "warning")}
       footer={
         <>
           <Button variant="ghost" onClick={onClose}>

@@ -150,6 +150,20 @@ details[open]::details-content { height: auto; }
 
 @keyframes sweep { 0%, 55% { translate: -100% 0; } 100% { translate: 100% 0; } }
 @keyframes page-in { from { opacity: 0; translate: 0 8px; } }
+@keyframes sheet-up { from { translate: 0 100%; } }
+@keyframes sheet-fade { from { opacity: 0; } }
+/* Modals rise from the bottom edge on phones and pop in on wider screens. */
+.sheet-in { animation: sheet-up 0.3s cubic-bezier(0.32, 0.72, 0, 1); }
+.sheet-fade { animation: sheet-fade 0.2s ease-out; }
+@media (min-width: 640px) { .sheet-in { animation: pop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); } }
+@media (prefers-reduced-motion: reduce) { .sheet-in, .sheet-fade { animation: none; } }
+@keyframes dd-in { from { opacity: 0; translate: 0 -4px; scale: 0.98; } }
+@keyframes dd-sheet { from { translate: 0 100%; } }
+@keyframes dd-fade { from { opacity: 0; } }
+.dd-scrim { animation: dd-fade 0.2s ease-out; }
+.dd-pop { animation: dd-in 0.14s ease-out; }
+@media (max-width: 639px) { .dd-pop { animation: dd-sheet 0.22s cubic-bezier(0.32, 0.72, 0, 1); } }
+@media (prefers-reduced-motion: reduce) { .dd-pop, .dd-scrim { animation: none; } }
 @keyframes pop { from { opacity: 0; scale: 0.8; } }
 
 @media (prefers-reduced-motion: reduce) {

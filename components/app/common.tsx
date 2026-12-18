@@ -145,6 +145,31 @@ export function AgreementRow({ agreement, as }: { agreement: Agreement; as: "CRE
   );
 }
 
+/** The grid-view version of AgreementRow. */
+export function AgreementCard({ agreement, as }: { agreement: Agreement; as: "CREATOR" | "BRAND" }) {
+  const other = as === "BRAND" ? agreement.creator.displayName : agreement.brand.companyName;
+  const otherImg = as === "BRAND" ? agreement.creator.avatarUrl : agreement.brand.logoUrl;
+  return (
+    <Link href={`/agreements/${agreement.id}`} className="card lift flex flex-col gap-3 p-5">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <Avatar name={other} src={otherImg} size={36} />
+          <div className="min-w-0">
+            <h3 className="truncate font-medium">{agreement.campaignTitle}</h3>
+            <p className="truncate text-xs text-muted">{other}</p>
+          </div>
+        </div>
+        <StatusBadge status={agreement.status} />
+      </div>
+      <p className="text-sm font-medium">{agreement.compensationType === "BARTER" ? "Barter" : formatMoney(agreement.agreedAmount, agreement.currency)}</p>
+      <div className="mt-auto space-y-0.5 text-xs text-muted">
+        <p>{agreement.agreementNumber} · {humanize(agreement.targetPlatform)}</p>
+        <p>{agreement.deliverablesApproved}/{agreement.deliverablesTotal} deliverables · due {formatDate(agreement.endDate)}</p>
+      </div>
+    </Link>
+  );
+}
+
 /** Opens (or fetches) the chat for an application or invitation, then goes to it. */
 export function useOpenChat() {
   const router = useRouter();

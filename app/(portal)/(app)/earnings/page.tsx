@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Landmark, Plus, Wallet } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
+import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, Stat, StatusBadge, Switch, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { formatDate, formatPaise } from "@/lib/format";
@@ -21,6 +22,7 @@ export default function EarningsPage() {
 }
 
 function Payouts() {
+  const [view, setView] = useViewMode("payouts", "table");
   const [page, setPage] = useState(1);
   const [claiming, setClaiming] = useState<Payout | null>(null);
   const [mode, setMode] = useState("IMPS");
@@ -39,25 +41,38 @@ function Payouts() {
                 <Stat label="In progress" value={formatPaise(sum((p) => ["QUEUED", "PROCESSING"].includes(p.status)))} />
                 <Stat label="Needs your action" value={formatPaise(sum((p) => ["AWAITING_BANK_ACCOUNT", "FAILED"].includes(p.status)))} />
               </div>
-              <div className="card divide-y divide-line overflow-hidden !p-0">
-                {d.items.map((p) => (
-                  <div key={p.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                    <div className="min-w-0 flex-1">
-                      <p className="font-medium">{formatPaise(p.netAmountPaise, p.currency)} {p.kind === "REFERRAL_REWARD" && <Badge tone="blue">Referral reward</Badge>}</p>
-                      <p className="text-xs text-muted">{formatDate(p.settledAt ?? p.createdAt)}{p.utr ? ` · UTR ${p.utr}` : ""} · <Link href={`/agreements/${p.agreementId}`} className="underline">Agreement</Link></p>
-                      {p.failureReason && <p className="text-xs text-accent">{p.failureReason}</p>}
+              <ViewBar mode={view} onMode={setView}>{d.pagination.total} payout{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+              <DataView
+                items={d.items}
+                mode={view}
+                getKey={(p) => p.id}
+                renderCard={(p) => (
+                  <div className="card flex flex-col gap-3 p-5 text-sm">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="text-base font-medium">{formatPaise(p.netAmountPaise, p.currency)}</p>
+                      <StatusBadge status={p.status} />
                     </div>
-                    <StatusBadge status={p.status} />
-                    {["AWAITING_BANK_ACCOUNT", "FAILED"].includes(p.status) && <Button size="sm" onClick={() => setClaiming(p)}>Claim</Button>}
+                    {p.kind === "REFERRAL_REWARD" && <div><Badge tone="blue">Referral reward</Badge></div>}
+                    <p className="text-xs text-muted">{formatDate(p.settledAt ?? p.createdAt)}{p.utr ? ` · UTR ${p.utr}` : ""} · <Link href={`/agreements/${p.agreementId}`} className="underline">Agreement</Link></p>
+                    {p.failureReason && <p className="text-xs text-accent">{p.failureReason}</p>}
+                    {["AWAITING_BANK_ACCOUNT", "FAILED"].includes(p.status) && <div className="mt-auto"><Button size="sm" onClick={() => setClaiming(p)}>Claim</Button></div>}
                   </div>
-                ))}
-              </div>
+                )}
+                columns={[
+                  { key: "amount", header: "Amount", cell: (p) => <span className="whitespace-nowrap font-medium">{formatPaise(p.netAmountPaise, p.currency)} {p.kind === "REFERRAL_REWARD" && <Badge tone="blue">Referral</Badge>}</span> },
+                  { key: "status", header: "Status", cell: (p) => <StatusBadge status={p.status} /> },
+                  { key: "date", header: "Date", cell: (p) => <span className="whitespace-nowrap text-muted">{formatDate(p.settledAt ?? p.createdAt)}</span> },
+                  { key: "utr", header: "UTR", cell: (p) => <span className="text-muted">{p.utr ?? "–"}</span> },
+                  { key: "agreement", header: "Agreement", cell: (p) => <Link href={`/agreements/${p.agreementId}`} className="underline">View</Link> },
+                  { key: "act", header: "", align: "right", cell: (p) => (["AWAITING_BANK_ACCOUNT", "FAILED"].includes(p.status) ? <Button size="sm" onClick={() => setClaiming(p)}>Claim</Button> : p.failureReason ? <span className="text-xs text-accent">{p.failureReason}</span> : null) },
+                ]}
+              />
               <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
             </>
           );
         }}
       </QueryState>
-      <Modal open={!!claiming} onClose={() => setClaiming(null)} title="Claim payout" footer={<><Button variant="ghost" onClick={() => setClaiming(null)}>Cancel</Button><Button loading={claim.isPending} onClick={() => claiming && claim.mutate(claiming.id)}>Send {claiming ? formatPaise(claiming.netAmountPaise) : ""}</Button></>}>
+      <Modal open={!!claiming} onClose={() => setClaiming(null)} title="Claim payout" tone="money" footer={<><Button variant="ghost" onClick={() => setClaiming(null)}>Cancel</Button><Button loading={claim.isPending} onClick={() => claiming && claim.mutate(claiming.id)}>Send {claiming ? formatPaise(claiming.netAmountPaise) : ""}</Button></>}>
         <div className="space-y-3 text-sm">
           <p className="text-muted">We'll send it to your primary verified bank account. Add one below first if you haven't.</p>
           <SelectField label="Transfer method" value={mode} onChange={(e) => setMode(e.target.value)} options={["IMPS", "NEFT", "UPI"].map((v) => ({ value: v, label: v }))} />
@@ -100,7 +115,7 @@ function Banks() {
         )}
       </QueryState>
       {adding && <AddBank onClose={() => setAdding(false)} />}
-      <ConfirmModal open={!!removing} onClose={() => setRemoving(null)} danger title="Remove bank account?" text="Accounts with payouts in progress can't be removed." confirmLabel="Remove" loading={remove.isPending} onConfirm={() => removing && remove.mutate(removing.id)} />
+      <ConfirmModal open={!!removing} onClose={() => setRemoving(null)} tone="money" danger title="Remove bank account?" text="Accounts with payouts in progress can't be removed." confirmLabel="Remove" loading={remove.isPending} onConfirm={() => removing && remove.mutate(removing.id)} />
     </section>
   );
 }
@@ -117,7 +132,7 @@ function AddBank({ onClose }: { onClose: () => void }) {
   );
   const f = fieldErrors(add.error);
   return (
-    <Modal open onClose={onClose} title="Add bank account" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={add.isPending} onClick={() => add.mutate(undefined)}>Verify and add</Button></>}>
+    <Modal open onClose={onClose} title="Add bank account" tone="money" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={add.isPending} onClick={() => add.mutate(undefined)}>Verify and add</Button></>}>
       <div className="space-y-4">
         <p className="text-xs text-muted">The name must match what the bank has on file. We verify it before saving.</p>
         <TextField label="Account holder name" value={holder} onChange={(e) => setHolder(e.target.value)} error={f.accountHolderName} />

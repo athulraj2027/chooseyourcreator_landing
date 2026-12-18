@@ -77,7 +77,7 @@ function WriteModal({ pending, onClose, existing }: { pending: { agreementId?: s
   );
   const f = fieldErrors(save.error);
   return (
-    <Modal open onClose={onClose} title={existing ? "Edit review" : `Review ${pending.counterpartName ?? ""}`} wide footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={rating < 1} onClick={() => save.mutate(undefined)}>{existing ? "Save" : "Submit"}</Button></>}>
+    <Modal open onClose={onClose} tone="warning" title={existing ? "Edit review" : `Review ${pending.counterpartName ?? ""}`} wide footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={rating < 1} onClick={() => save.mutate(undefined)}>{existing ? "Save" : "Submit"}</Button></>}>
       <div className="space-y-4">
         <div>
           <p className="mb-1 text-xs font-medium">Overall</p>
@@ -156,7 +156,7 @@ function ReplyModal({ review, onClose }: { review: Review; onClose: () => void }
   const [text, setText] = useState(review.replyText ?? "");
   const save = useAction(() => api(`/reviews/${review.id}/reply`, { method: "POST", body: { replyText: text.trim() } }), { invalidate: ["/reviews"], success: "Reply posted", onSuccess: onClose });
   return (
-    <Modal open onClose={onClose} title="Reply publicly" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={text.trim().length < 2} onClick={() => save.mutate(undefined)}>Post reply</Button></>}>
+    <Modal open onClose={onClose} tone="info" title="Reply publicly" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={text.trim().length < 2} onClick={() => save.mutate(undefined)}>Post reply</Button></>}>
       <TextAreaField label="Your reply" rows={4} maxLength={1000} value={text} onChange={(e) => setText(e.target.value)} />
     </Modal>
   );
@@ -168,7 +168,7 @@ function FlagModal({ review, onClose }: { review: Review; onClose: () => void })
   const [details, setDetails] = useState("");
   const save = useAction(() => api(`/reviews/${review.id}/flag`, { method: "POST", body: { reason, details: details.trim() || undefined } }), { success: "Thanks — our team will take a look", onSuccess: onClose });
   return (
-    <Modal open onClose={onClose} title="Report this review" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Report</Button></>}>
+    <Modal open onClose={onClose} tone="danger" title="Report this review" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Report</Button></>}>
       <div className="space-y-4">
         <SelectField label="Why?" value={reason} onChange={(e) => setReason(e.target.value)} options={options("reviewFlagReasons")} />
         <TextAreaField label="Details (optional)" rows={3} value={details} onChange={(e) => setDetails(e.target.value)} hint="At least 5 characters if provided." />

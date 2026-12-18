@@ -277,10 +277,10 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
 
       {submitOpen && <SubmitModal a={a} d={d} onClose={() => setSubmitOpen(false)} />}
       {history && <History a={a} d={d} onClose={() => setHistory(false)} />}
-      <Modal open={reviewing !== null} onClose={() => setReviewing(null)} title={reviewing === "REJECT" ? "Reject submission" : "Request changes"} footer={<><Button variant="ghost" onClick={() => setReviewing(null)}>Cancel</Button><Button loading={review.isPending} disabled={note.trim().length < 5} onClick={() => reviewing && review.mutate({ decision: reviewing, reviewNote: note.trim() })}>Send</Button></>}>
+      <Modal open={reviewing !== null} onClose={() => setReviewing(null)} title={reviewing === "REJECT" ? "Reject submission" : "Request changes"} tone={reviewing === "REJECT" ? "danger" : "warning"} footer={<><Button variant="ghost" onClick={() => setReviewing(null)}>Cancel</Button><Button loading={review.isPending} disabled={note.trim().length < 5} onClick={() => reviewing && review.mutate({ decision: reviewing, reviewNote: note.trim() })}>Send</Button></>}>
         <TextAreaField label="What needs to change?" rows={4} value={note} onChange={(e) => setNote(e.target.value)} hint="At least 5 characters. The creator sees this." />
       </Modal>
-      <Modal open={liveOpen} onClose={() => setLiveOpen(false)} title="Add the live post" footer={<><Button variant="ghost" onClick={() => setLiveOpen(false)}>Cancel</Button><Button loading={live.isPending} disabled={!liveUrl.trim()} onClick={() => live.mutate(undefined)}>Start tracking</Button></>}>
+      <Modal open={liveOpen} onClose={() => setLiveOpen(false)} title="Add the live post" tone="info" footer={<><Button variant="ghost" onClick={() => setLiveOpen(false)}>Cancel</Button><Button loading={live.isPending} disabled={!liveUrl.trim()} onClick={() => live.mutate(undefined)}>Start tracking</Button></>}>
         <div className="space-y-3 text-sm">
           <p className="text-muted">Paste the link to the published post. We'll track its views and engagement for the brand. It must be on one of your connected accounts.</p>
           <TextField label="Post URL" type="url" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} />
@@ -309,7 +309,7 @@ function SubmitModal({ a, d, onClose }: { a: AgreementDetail; d: AgreementDelive
   );
   const f = fieldErrors(submit.error);
   return (
-    <Modal open onClose={onClose} title={`Submit: ${d.title}`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={submit.isPending} disabled={type === "DRAFT_FILE" ? !file : !url.trim()} onClick={() => submit.mutate(undefined)}>Submit</Button></>}>
+    <Modal open onClose={onClose} tone="success" title={`Submit: ${d.title}`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={submit.isPending} disabled={type === "DRAFT_FILE" ? !file : !url.trim()} onClick={() => submit.mutate(undefined)}>Submit</Button></>}>
       <div className="space-y-4">
         <SelectField label="What are you sending?" value={type} onChange={(e) => setType(e.target.value)} options={options("deliverableSubmissionTypes")} />
         {type === "DRAFT_FILE" ? (
@@ -364,7 +364,7 @@ function TermsModal({ a, onClose }: { a: AgreementDetail; onClose: () => void })
   );
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   return (
-    <Modal open onClose={onClose} wide title="Edit terms" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save terms</Button></>}>
+    <Modal open onClose={onClose} wide title="Edit terms" tone="info" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} onClick={() => save.mutate(undefined)}>Save terms</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={`Agreed amount (${a.currency})`} type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
         <SelectField label="Payment schedule" value={schedule} onChange={(e) => setSchedule(e.target.value)} options={options("agreementPaymentSchedules")} />
@@ -397,7 +397,7 @@ function DisputeModal({ a, onClose }: { a: AgreementDetail; onClose: () => void 
   const open = useAction(() => api(`/agreements/${a.id}/disputes`, { method: "POST", body: { reasonCode: reason, description: text.trim(), evidenceUrls: evidence.trim() ? [evidence.trim()] : [] } }), { invalidate: ["/agreements"], success: "Dispute opened. Pending payouts are on hold while support reviews it.", onSuccess: onClose, silent: true });
   const f = fieldErrors(open.error);
   return (
-    <Modal open onClose={onClose} title="Open a dispute" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={open.isPending} onClick={() => open.mutate(undefined)}>Open dispute</Button></>}>
+    <Modal open onClose={onClose} title="Open a dispute" tone="warning" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={open.isPending} onClick={() => open.mutate(undefined)}>Open dispute</Button></>}>
       <div className="space-y-4">
         <p className="text-sm text-muted">Pending and due payments are frozen until support resolves it. Try chatting first.</p>
         <SelectField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} options={options("disputeReasons")} />

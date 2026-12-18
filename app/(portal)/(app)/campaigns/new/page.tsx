@@ -2,22 +2,35 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useRef, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, Check, Plus, Trash2 } from "lucide-react";
+import { FormatPicker, allFormats } from "@/components/app/FormatPicker";
 import { RoleGate } from "@/components/app/AppShell";
-import { Button, Card, ChipSelect, ErrorBox, PageHeader, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
+import { BudgetField, Button, Card, ChipSelect, DateField, FieldError, PageHeader, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
+import { useToast } from "@/components/Toast";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { dateInputToIso } from "@/lib/format";
+import { cn, dateInputToIso } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
 import { useAction } from "@/lib/query";
+import { focusFirstInvalid } from "@/lib/validate";
 
-type Del = { format: string; title: string; quantity: string; instructions: string };
-type Quota = { platform: string; creatorsNeeded: string; budgetMin: string; budgetMax: string; deliverables: Del[] };
+/** `formats` maps each ticked deliverable format to how many of it the creator delivers. */
+type Quota = { platform: string; creatorsNeeded: string; budgetMin: string; budgetMax: string; formats: Record<string, number>; instructions: string };
 
-const newDel = (): Del => ({ format: "", title: "", quantity: "1", instructions: "" });
+const newQuota = (platform: string): Quota => ({ platform, creatorsNeeded: "1", budgetMin: "", budgetMax: "", formats: allFormats(platform), instructions: "" });
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+const STEPS = [
+  { title: "Basics", hint: "What it is, budget and dates" },
+  { title: "Platforms", hint: "Where creators post and what they deliver" },
+  { title: "Who can apply", hint: "Requirements for creators" },
+] as const;
+/** Which step a field belongs to, so errors can send the user back to the right page. */
+const stepOf = (key: string) => (/^(platformQuotas|totalCreatorsNeeded)/.test(key) ? 1 : /^(minFollowers|maxFollowers|minAvgViews|minEngagementRate|requiredNiches)/.test(key) ? 2 : 0);
 const num = (s: string) => (s.trim() === "" ? undefined : Number(s));
-const list = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
+/** Everyone is in India and speaks Malayalam for now, so campaigns are created with these and the form does not ask. */
+const DEFAULT_COUNTRIES = ["India"];
+const DEFAULT_LANGUAGES = ["Malayalam"];
 
 export default function NewCampaignPage() {
   return (
@@ -44,15 +57,14 @@ function Form() {
   const [minAvgViews, setMinAvgViews] = useState("");
   const [minEngagement, setMinEngagement] = useState("");
   const [niches, setNiches] = useState<string[]>([]);
-  const [countries, setCountries] = useState("");
-  const [languages, setLanguages] = useState("");
-  const [strict, setStrict] = useState(false);
-  const [verified, setVerified] = useState(true);
+  const [strict, setStrict] = useState(true);
   const [deadline, setDeadline] = useState("");
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
-  const [quotas, setQuotas] = useState<Quota[]>([{ platform: "INSTAGRAM", creatorsNeeded: "1", budgetMin: "", budgetMax: "", deliverables: [newDel()] }]);
-  const [localError, setLocalError] = useState("");
+  const [quotas, setQuotas] = useState<Quota[]>([newQuota("INSTAGRAM")]);
+  const [step, setStep] = useState(0);
+  const [problems, setProblems] = useState<Record<string, string>>({});
+  const toast = useToast();
 
   const create = useAction(
     (publish: boolean) => {
@@ -71,10 +83,10 @@ function Form() {
         minAvgViews: num(minAvgViews),
         minEngagementRate: num(minEngagement),
         requiredNiches: niches,
-        requiredCountries: list(countries),
-        requiredLanguages: list(languages),
+        requiredCountries: DEFAULT_COUNTRIES,
+        requiredLanguages: DEFAULT_LANGUAGES,
         strictRequirements: strict,
-        requireVerifiedSocial: verified,
+        requireVerifiedSocial: true, // every creator on the platform is verified
         applicationDeadline: deadline ? dateInputToIso(deadline, true) : undefined,
         startDate: dateInputToIso(start),
         endDate: dateInputToIso(end, true),
@@ -83,7 +95,7 @@ function Form() {
           creatorsNeeded: Number(q.creatorsNeeded),
           budgetMin: num(q.budgetMin),
           budgetMax: num(q.budgetMax),
-          deliverables: q.deliverables.map((d) => ({ format: d.format.trim(), title: d.title.trim(), quantity: Number(d.quantity) || 1, instructions: d.instructions.trim() || undefined })),
+          deliverables: Object.entries(q.formats).map(([format, quantity]) => ({ format, title: format, quantity, instructions: q.instructions.trim() || undefined })),
         })),
       };
       return api<{ campaign: { id: string } }>("/campaigns", { method: "POST", body, idempotencyKey: key.current });
@@ -92,99 +104,189 @@ function Form() {
       invalidate: ["/campaigns"],
       success: "Campaign saved",
       onSuccess: ({ campaign }) => router.push(`/campaigns/${campaign.id}`),
-      silent: true,
     },
   );
 
-  const fields = fieldErrors(create.error);
+  // Our own checks first (plain wording), then whatever the server still rejected, also in plain wording.
+  const fields = { ...fieldErrors(create.error), ...problems };
+  const clear = (...keys: string[]) => problems && keys.some((k) => k in problems) && setProblems((p) => Object.fromEntries(Object.entries(p).filter(([k]) => !keys.includes(k))));
   const upgrade = create.error instanceof ApiError && create.error.code === "PLAN_UPGRADE_REQUIRED";
 
+  function check(only?: number): Record<string, string> {
+    const e: Record<string, string> = {};
+    const n = (v: string) => (v.trim() === "" ? undefined : Number(v));
+    if (title.trim().length < 3) e.title = "Give your campaign a title (at least 3 characters).";
+    if (description.trim().length < 10) e.description = "Describe the campaign in at least 10 characters.";
+    if (budgetMin.trim() === "" || !(Number(budgetMin) >= 0)) e.budgetMinPerCreator = "Enter the minimum budget per creator.";
+    if (n(budgetMax) !== undefined && Number(budgetMax) < Number(budgetMin || 0)) e.budgetMaxPerCreator = "Maximum budget can't be lower than the minimum.";
+    if (!start) e.startDate = "Choose when the campaign starts.";
+    else if (start < todayIso()) e.startDate = "The start date can't be in the past.";
+    if (!end) e.endDate = "Choose when the campaign ends.";
+    else if (start && end <= start) e.endDate = "The end date must be after the start date.";
+    if (deadline && end && deadline > end) e.applicationDeadline = "Applications must close on or before the end date.";
+    const [lo, hi] = [n(minFollowers), n(maxFollowers)];
+    if (lo !== undefined && hi !== undefined && lo > hi) e.minFollowers = "Minimum followers can't be higher than the maximum.";
+    if (n(minEngagement) !== undefined && (Number(minEngagement) < 0 || Number(minEngagement) > 100)) e.minEngagementRate = "Engagement rate must be between 0 and 100.";
+    quotas.forEach((q, i) => {
+      const name = options("platforms").find((p) => p.value === q.platform)?.label ?? q.platform;
+      if (!(Number(q.creatorsNeeded) >= 1)) e[`platformQuotas.${i}.creatorsNeeded`] = "At least 1.";
+      if (Object.keys(q.formats).length === 0) e[`platformQuotas.${i}.deliverables`] = `Tick at least one deliverable for ${name}.`;
+      if (n(q.budgetMin) !== undefined && n(q.budgetMax) !== undefined && Number(q.budgetMin) > Number(q.budgetMax)) e[`platformQuotas.${i}.budgetMin`] = "Minimum is higher than the maximum.";
+    });
+    return only === undefined ? e : Object.fromEntries(Object.entries(e).filter(([k]) => stepOf(k) === only));
+  }
+
+  function fail(found: Record<string, string>) {
+    setProblems(found);
+    const keys = Object.keys(found);
+    toast.error(keys.length === 1 ? "Please fix the highlighted field." : `Please fix the ${keys.length} highlighted fields.`);
+    // Go to the first page that has a problem, then focus it.
+    setStep(Math.min(...keys.map(stepOf)));
+    focusFirstInvalid();
+  }
+
+  function next() {
+    const found = check(step);
+    if (Object.keys(found).length) return fail(found);
+    setProblems({});
+    setStep((x) => x + 1);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // A rejection from the server may be about a page the user is not on.
+  useEffect(() => {
+    const keys = Object.keys(fieldErrors(create.error));
+    if (keys.length) setStep(Math.min(...keys.map(stepOf)));
+  }, [create.error]);
+
   function submit(publish: boolean) {
-    setLocalError("");
-    if (!start || !end) return setLocalError("Choose the campaign start and end dates.");
-    if (quotas.some((q) => q.deliverables.some((d) => !d.title.trim() || !d.format.trim()))) return setLocalError("Every deliverable needs a format and a title.");
+    const found = check();
+    if (Object.keys(found).length) return fail(found);
+    setProblems({});
     key.current = newIdempotencyKey();
     create.mutate(publish);
   }
 
   const setQuota = (i: number, patch: Partial<Quota>) => setQuotas((qs) => qs.map((q, j) => (j === i ? { ...q, ...patch } : q)));
-  const setDel = (qi: number, di: number, patch: Partial<Del>) => setQuota(qi, { deliverables: quotas[qi]!.deliverables.map((d, j) => (j === di ? { ...d, ...patch } : d)) });
   const usedPlatforms = quotas.map((q) => q.platform);
 
   return (
     <>
       <PageHeader title="New campaign" subtitle="Describe the work, who you want, and what you'll pay." />
+      <ol className="mb-6 flex items-center gap-2" aria-label="Progress">
+        {STEPS.map((st, i) => (
+          <li key={st.title} className={cn("flex items-center gap-2", i < STEPS.length - 1 && "flex-1")}>
+            <button
+              type="button"
+              disabled={i >= step}
+              onClick={() => setStep(i)}
+              aria-current={i === step ? "step" : undefined}
+              aria-label={`Step ${i + 1}: ${st.title}`}
+              className={cn("flex min-h-10 shrink-0 items-center gap-2 rounded-full pr-3 text-sm font-medium disabled:cursor-default", i < step && "cursor-pointer hover:bg-wash", i > step && "text-muted")}
+            >
+              <span className={cn("grid size-8 place-items-center rounded-full border text-xs font-semibold", i < step ? "border-ink bg-ink text-on-ink" : i === step ? "border-ink" : "border-line")}>
+                {i < step ? <Check className="size-4" /> : i + 1}
+              </span>
+              <span className={cn(i !== step && "hidden sm:inline")}>{st.title}</span>
+            </button>
+            {i < STEPS.length - 1 && <span className={cn("h-px flex-1", i < step ? "bg-ink" : "bg-line")} aria-hidden="true" />}
+          </li>
+        ))}
+      </ol>
+      <p className="mb-4 text-sm text-muted">Step {step + 1} of {STEPS.length} · {STEPS[step]!.hint}</p>
       <form className="space-y-6" onSubmit={(e) => e.preventDefault()}>
+        {step === 0 && (
         <Card className="space-y-4">
           <SectionTitle>Basics</SectionTitle>
-          <TextField label="Title" value={title} onChange={(e) => setTitle(e.target.value)} error={fields.title} maxLength={120} />
-          <TextAreaField label="Description" rows={5} value={description} onChange={(e) => setDescription(e.target.value)} error={fields.description} maxLength={3000} hint="What you're launching, the tone you want, and anything creators must know." />
+          <TextField label="Title" value={title} onChange={(e) => { setTitle(e.target.value); clear("title"); }} error={fields.title} maxLength={120} />
+          <TextAreaField label="Description" rows={5} value={description} onChange={(e) => { setDescription(e.target.value); clear("description"); }} error={fields.description} maxLength={3000} hint="What you're launching, the tone you want, and anything creators must know." />
           <div className="grid gap-4 sm:grid-cols-2">
-            <SelectField label="Visibility" value={visibility} onChange={(e) => setVisibility(e.target.value)} options={[{ value: "PUBLIC", label: "Public — creators can find and apply" }, { value: "PRIVATE", label: "Private — invite only" }]} hint="Private campaigns may need a higher plan." />
+            <SelectField label="Visibility" value={visibility} onChange={(e) => setVisibility(e.target.value)} options={[{ value: "PUBLIC", label: "Public", description: "Creators can find and apply" }, { value: "PRIVATE", label: "Private", description: "Invite only" }]} hint="Private campaigns may need a higher plan." />
             <SelectField label="Compensation" value={compensationType} onChange={(e) => setCompensationType(e.target.value)} options={options("campaignCompensationTypes")} />
-            <TextField label={`Budget per creator, min (${brand?.currency ?? "INR"})`} type="number" min={0} value={budgetMin} onChange={(e) => setBudgetMin(e.target.value)} error={fields.budgetMinPerCreator} />
-            <TextField label="Budget per creator, max" type="number" min={0} value={budgetMax} onChange={(e) => setBudgetMax(e.target.value)} error={fields.budgetMaxPerCreator} />
-            <TextField label="Applications close (optional)" type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} error={fields.applicationDeadline} />
+            <BudgetField label="Budget per creator, min" currency={brand?.currency ?? "INR"} value={budgetMin} onChange={(v) => { setBudgetMin(v); clear("budgetMinPerCreator"); }} error={fields.budgetMinPerCreator} />
+            <BudgetField label="Budget per creator, max (optional)" optional currency={brand?.currency ?? "INR"} value={budgetMax} onChange={(v) => { setBudgetMax(v); clear("budgetMaxPerCreator"); }} error={fields.budgetMaxPerCreator} />
+            <DateField label="Applications close (optional)" clearable min={todayIso()} max={end || undefined} value={deadline} onChange={(v) => { setDeadline(v); clear("applicationDeadline"); }} error={fields.applicationDeadline} />
             <div className="grid grid-cols-2 gap-3">
-              <TextField label="Starts" type="date" value={start} onChange={(e) => setStart(e.target.value)} error={fields.startDate} />
-              <TextField label="Ends" type="date" value={end} onChange={(e) => setEnd(e.target.value)} error={fields.endDate} />
+              <DateField label="Starts" min={todayIso()} value={start} onChange={(v) => { setStart(v); clear("startDate", "endDate"); }} error={fields.startDate} />
+              <DateField label="Ends" min={start || todayIso()} value={end} onChange={(v) => { setEnd(v); clear("endDate", "applicationDeadline"); }} error={fields.endDate} />
             </div>
           </div>
         </Card>
+        )}
 
+        {step === 1 && (
         <Card className="space-y-4">
-          <SectionTitle actions={usedPlatforms.length < 3 && <Button variant="ghost" size="sm" onClick={() => setQuotas((qs) => [...qs, { platform: options("platforms").find((p) => !usedPlatforms.includes(p.value))?.value ?? "YOUTUBE", creatorsNeeded: "1", budgetMin: "", budgetMax: "", deliverables: [newDel()] }])}><Plus className="size-3.5" /> Platform</Button>}>
+          <SectionTitle actions={usedPlatforms.length < 3 && <Button variant="ghost" size="sm" onClick={() => setQuotas((qs) => [...qs, newQuota(options("platforms").find((p) => !usedPlatforms.includes(p.value))?.value ?? "YOUTUBE")])}><Plus className="size-3.5" /> Platform</Button>}>
             Platforms and deliverables
           </SectionTitle>
-          {fields.platformQuotas && <p className="text-xs text-accent">{fields.platformQuotas}</p>}
-          {fields.totalCreatorsNeeded && <p className="text-xs text-accent">{fields.totalCreatorsNeeded}</p>}
+          <p className="-mt-2 text-sm text-muted">Pick the platform creators will post on, how many creators you need there, and what each one delivers.</p>
+          {fields.platformQuotas && <FieldError message={fields.platformQuotas} />}
+          {fields.totalCreatorsNeeded && <FieldError message={fields.totalCreatorsNeeded} />}
           {quotas.map((q, qi) => (
-            <div key={qi} className="space-y-3 rounded-xl border border-line p-4">
-              <div className="grid gap-3 sm:grid-cols-[1fr_8rem_1fr_1fr_auto] sm:items-end">
-                <SelectField label="Platform" value={q.platform} onChange={(e) => setQuota(qi, { platform: e.target.value })} options={options("platforms").filter((p) => p.value === q.platform || !usedPlatforms.includes(p.value))} />
-                <TextField label="Creators" type="number" min={1} value={q.creatorsNeeded} onChange={(e) => setQuota(qi, { creatorsNeeded: e.target.value })} />
-                <TextField label="Budget min (opt.)" type="number" min={0} value={q.budgetMin} onChange={(e) => setQuota(qi, { budgetMin: e.target.value })} />
-                <TextField label="Budget max (opt.)" type="number" min={0} value={q.budgetMax} onChange={(e) => setQuota(qi, { budgetMax: e.target.value })} />
-                {quotas.length > 1 && <Button variant="subtle" aria-label="Remove platform" onClick={() => setQuotas((qs) => qs.filter((_, j) => j !== qi))}><Trash2 className="size-4" /></Button>}
-              </div>
-              {q.deliverables.map((d, di) => (
-                <div key={di} className="grid gap-3 rounded-lg bg-wash p-3 sm:grid-cols-[1fr_1fr_6rem_auto] sm:items-end">
-                  <TextField label="Format" placeholder="Reel, Video, Post…" value={d.format} onChange={(e) => setDel(qi, di, { format: e.target.value })} />
-                  <TextField label="Title" value={d.title} onChange={(e) => setDel(qi, di, { title: e.target.value })} />
-                  <TextField label="Qty" type="number" min={1} value={d.quantity} onChange={(e) => setDel(qi, di, { quantity: e.target.value })} />
-                  {q.deliverables.length > 1 && <Button variant="subtle" aria-label="Remove deliverable" onClick={() => setQuota(qi, { deliverables: q.deliverables.filter((_, j) => j !== di) })}><Trash2 className="size-4" /></Button>}
-                  <TextField className="sm:col-span-4" label="Instructions (optional)" value={d.instructions} onChange={(e) => setDel(qi, di, { instructions: e.target.value })} />
+            <div key={qi} className="space-y-4 rounded-xl border border-line p-4">
+              {quotas.length > 1 && (
+                <div className="flex items-center justify-between gap-3">
+                  <p className="text-sm font-semibold">{options("platforms").find((p) => p.value === q.platform)?.label ?? q.platform}</p>
+                  <button
+                    type="button"
+                    onClick={() => setQuotas((qs) => qs.filter((_, j) => j !== qi))}
+                    className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-3 text-sm font-medium transition-colors hover:bg-wash"
+                  >
+                    <Trash2 className="size-4" /> Remove this platform
+                  </button>
                 </div>
-              ))}
-              <Button variant="subtle" size="sm" onClick={() => setQuota(qi, { deliverables: [...q.deliverables, newDel()] })}><Plus className="size-3.5" /> Deliverable</Button>
+              )}
+              <div className="grid gap-3 sm:grid-cols-[1fr_8rem_1fr_1fr] sm:items-end">
+                <SelectField label="Platform" value={q.platform} onChange={(e) => { setQuota(qi, { platform: e.target.value, formats: allFormats(e.target.value) }); clear(`platformQuotas.${qi}.deliverables`); }} options={options("platforms").filter((p) => p.value === q.platform || !usedPlatforms.includes(p.value))} />
+                <TextField label="Creators" type="number" min={1} value={q.creatorsNeeded} onChange={(e) => { setQuota(qi, { creatorsNeeded: e.target.value }); clear(`platformQuotas.${qi}.creatorsNeeded`); }} error={fields[`platformQuotas.${qi}.creatorsNeeded`]} />
+                <BudgetField label="Budget min (optional)" optional currency={brand?.currency ?? "INR"} value={q.budgetMin} onChange={(v) => { setQuota(qi, { budgetMin: v }); clear(`platformQuotas.${qi}.budgetMin`); }} error={fields[`platformQuotas.${qi}.budgetMin`]} />
+                <BudgetField label="Budget max (optional)" optional currency={brand?.currency ?? "INR"} value={q.budgetMax} onChange={(v) => setQuota(qi, { budgetMax: v })} />
+              </div>
+              <FormatPicker platform={q.platform} value={q.formats} onChange={(formats) => { setQuota(qi, { formats }); clear(`platformQuotas.${qi}.deliverables`); }} error={fields[`platformQuotas.${qi}.deliverables`]} />
+              <TextField label="Instructions for these deliverables (optional)" value={q.instructions} onChange={(e) => setQuota(qi, { instructions: e.target.value })} maxLength={1000} />
             </div>
           ))}
         </Card>
+        )}
 
+        {step === 2 && (
         <Card className="space-y-4">
           <SectionTitle>Who can apply</SectionTitle>
+          <p className="-mt-2 text-sm text-muted">Everything here is optional. Leave a field empty for no limit.</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Min followers" type="number" min={0} value={minFollowers} onChange={(e) => setMinFollowers(e.target.value)} error={fields.minFollowers} />
-            <TextField label="Max followers" type="number" min={0} value={maxFollowers} onChange={(e) => setMaxFollowers(e.target.value)} />
-            <TextField label="Min average views" type="number" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} />
-            <TextField label="Min engagement rate (%)" type="number" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => setMinEngagement(e.target.value)} />
-            <TextField label="Countries (comma separated)" value={countries} onChange={(e) => setCountries(e.target.value)} />
-            <TextField label="Languages (comma separated)" value={languages} onChange={(e) => setLanguages(e.target.value)} />
+            <TextField label="Min followers" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} error={fields.minFollowers} />
+            <TextField label="Max followers" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} error={fields.maxFollowers} />
+            <TextField label="Min avg. views" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={fields.minAvgViews} />
+            <TextField label="Min engagement %" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={fields.minEngagementRate} />
           </div>
           <ChipSelect label="Niches" options={options("niches")} value={niches} onChange={setNiches} max={10} />
           <Switch label="Only creators who meet every requirement can apply" checked={strict} onChange={setStrict} />
-          <Switch label="Require a verified social account" checked={verified} onChange={setVerified} />
         </Card>
-
-        {(localError || create.error) && (
-          <div className="space-y-2">
-            <ErrorBox error={localError ? new Error(localError) : create.error} />
-            {upgrade && <Link href="/billing" className="text-sm font-medium underline">See plans</Link>}
-          </div>
         )}
-        <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" loading={create.isPending} onClick={() => submit(false)}>Save as draft</Button>
-          <Button loading={create.isPending} onClick={() => submit(true)}>Publish now</Button>
+
+        {upgrade && (
+          <p className="text-sm">
+            Your plan doesn't allow this. <Link href="/billing" className="font-medium underline">See plans</Link>
+          </p>
+        )}
+        <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            {step > 0 && (
+              <Button variant="ghost" className="w-full sm:w-auto" onClick={() => { setStep((x) => x - 1); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                <ArrowLeft className="size-4" /> Back
+              </Button>
+            )}
+          </div>
+          {step < STEPS.length - 1 ? (
+            <Button className="w-full sm:w-auto" onClick={next}>
+              Next: {STEPS[step + 1]!.title} <ArrowRight className="size-4" />
+            </Button>
+          ) : (
+            <div className="flex flex-col-reverse gap-2 sm:flex-row">
+              <Button variant="ghost" loading={create.isPending} onClick={() => submit(false)}>Save as draft</Button>
+              <Button loading={create.isPending} onClick={() => submit(true)}>Publish now</Button>
+            </div>
+          )}
         </div>
       </form>
     </>

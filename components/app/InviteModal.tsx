@@ -31,7 +31,7 @@ export function InviteModal({ creator, onClose }: { creator: CreatorProfile; onC
   const f = fieldErrors(send.error);
 
   return (
-    <Modal open onClose={onClose} title={`Invite ${creator.displayName}`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} disabled={!campaignId || !platform || !rate} onClick={() => send.mutate(undefined)}>Send invitation</Button></>}>
+    <Modal open onClose={onClose} tone="success" title={`Invite ${creator.displayName}`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} disabled={!campaignId || !platform || !rate} onClick={() => send.mutate(undefined)}>Send invitation</Button></>}>
       <div className="space-y-4">
         {campaigns.data && items.length === 0 ? (
           <p className="text-sm text-muted">You need an open campaign to invite creators. <Link href="/campaigns/new" className="underline">Create one</Link>.</p>

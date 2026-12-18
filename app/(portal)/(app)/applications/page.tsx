@@ -6,7 +6,9 @@ import { useTab } from "@/lib/tabs";
 import { Inbox } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { MessageButton } from "@/components/app/common";
+import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
+import type { Column } from "@/components/app/dataview";
 import { Avatar, Button, Card, ConfirmModal, Empty, PageHeader, Pagination, QueryState, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatDate, formatMoney, humanize } from "@/lib/format";
@@ -16,6 +18,65 @@ import type { Application, Invitation, Paged } from "@/lib/types";
 const APPLICATION_STATUSES = ["APPLIED", "SHORTLISTED", "APPROVED", "REJECTED", "WITHDRAWN"];
 const PARTICIPATION_SORTS = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }, { value: "rate_desc", label: "Rate: high to low" }, { value: "rate_asc", label: "Rate: low to high" }];
 const INVITATION_STATUSES = ["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "CANCELLED"];
+
+const campaignCell = (c: Application["campaign"], campaignId: string) => (
+  <div className="flex items-center gap-2.5">
+    <Avatar name={c?.brand?.companyName ?? "?"} src={c?.brand?.logoUrl ?? null} size={32} />
+    <div className="min-w-0">
+      <Link href={`/campaigns/${campaignId}`} className="block max-w-64 truncate font-medium hover:underline">{c?.title}</Link>
+      <p className="truncate text-xs text-muted">{c?.brand?.companyName}</p>
+    </div>
+  </div>
+);
+
+function applicationColumns(onWithdraw: (a: Application) => void): Column<Application>[] {
+  return [
+    { key: "campaign", header: "Campaign", className: "min-w-56", cell: (a) => campaignCell(a.campaign, a.campaignId) },
+    { key: "status", header: "Status", cell: (a) => <StatusBadge status={a.status} /> },
+    { key: "platform", header: "Platform", cell: (a) => humanize(a.targetPlatform) },
+    { key: "rate", header: "Asked", align: "right", cell: (a) => <span className="whitespace-nowrap">{formatMoney(a.proposedRate, a.currency)}</span> },
+    { key: "date", header: "Applied", cell: (a) => <span className="whitespace-nowrap text-muted">{formatDate(a.createdAt)}</span> },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      cell: (a) => (
+        <div className="flex justify-end gap-2">
+          {["APPLIED", "SHORTLISTED", "APPROVED"].includes(a.status) && <MessageButton applicationId={a.id} />}
+          {a.status === "APPROVED" && <Link href="/agreements" className="btn-primary !px-3 !py-1.5 !text-xs">View agreement</Link>}
+          {["APPLIED", "SHORTLISTED"].includes(a.status) && <Button size="sm" variant="danger" onClick={() => onWithdraw(a)}>Withdraw</Button>}
+        </div>
+      ),
+    },
+  ];
+}
+
+function invitationColumns(respond: { isPending: boolean; mutate: (v: { id: string; decision: "ACCEPT" | "DECLINE" }) => void }): Column<Invitation>[] {
+  return [
+    { key: "campaign", header: "Campaign", className: "min-w-56", cell: (i) => campaignCell(i.campaign as Application["campaign"], i.campaignId) },
+    { key: "status", header: "Status", cell: (i) => <StatusBadge status={i.status} /> },
+    { key: "platform", header: "Platform", cell: (i) => humanize(i.targetPlatform) },
+    { key: "rate", header: "Offered", align: "right", cell: (i) => <span className="whitespace-nowrap">{formatMoney(i.offeredRate, i.currency)}</span> },
+    { key: "expires", header: "Expires", cell: (i) => <span className="whitespace-nowrap text-muted">{i.expiresAt ? formatDate(i.expiresAt) : "–"}</span> },
+    {
+      key: "actions",
+      header: "",
+      align: "right",
+      cell: (i) => (
+        <div className="flex justify-end gap-2">
+          {i.status === "PENDING" && (
+            <>
+              <Button size="sm" loading={respond.isPending} onClick={() => respond.mutate({ id: i.id, decision: "ACCEPT" })}>Accept</Button>
+              <Button size="sm" variant="danger" loading={respond.isPending} onClick={() => respond.mutate({ id: i.id, decision: "DECLINE" })}>Decline</Button>
+            </>
+          )}
+          {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}
+          {i.status === "ACCEPTED" && <Link href="/agreements" className="btn-primary !px-3 !py-1.5 !text-xs">View agreement</Link>}
+        </div>
+      ),
+    },
+  ];
+}
 
 export default function ApplicationsPage() {
   const tab = useTab(["applications", "invitations"] as const, "applications");
@@ -28,6 +89,7 @@ export default function ApplicationsPage() {
 }
 
 function Applications() {
+  const [view, setView] = useViewMode("applications", "table");
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("newest");
@@ -45,8 +107,13 @@ function Applications() {
       <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={status ? "No applications with this status" : "You haven't applied yet"} icon={<Inbox className="size-5" />} action={<Link href="/campaigns" className="btn-primary">Find campaigns</Link>} />}>
         {(d) => (
           <>
-            <div className="space-y-3">
-              {d.items.map((a) => (
+            <ViewBar mode={view} onMode={setView}>{d.pagination.total} application{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+            <DataView
+              items={d.items}
+              mode={view}
+              getKey={(a) => a.id}
+              gridClassName="grid gap-4 md:grid-cols-2"
+              renderCard={(a) => (
                 <Card key={a.id} className="space-y-3 !p-4">
                   <div className="flex flex-wrap items-center gap-3">
                     <Avatar name={a.campaign?.brand?.companyName ?? "?"} src={a.campaign?.brand?.logoUrl ?? null} size={40} />
@@ -63,8 +130,9 @@ function Applications() {
                     {["APPLIED", "SHORTLISTED"].includes(a.status) && <Button size="sm" variant="danger" onClick={() => setWithdraw(a)}>Withdraw</Button>}
                   </div>
                 </Card>
-              ))}
-            </div>
+              )}
+              columns={applicationColumns((a) => setWithdraw(a))}
+            />
             <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
           </>
         )}
@@ -75,6 +143,7 @@ function Applications() {
 }
 
 function Invitations() {
+  const [view, setView] = useViewMode("invitations", "table");
   const [page, setPage] = useState(1);
   const [status, setStatus] = useState("");
   const [sort, setSort] = useState("newest");
@@ -94,8 +163,13 @@ function Invitations() {
     <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={status ? "No invitations with this status" : "No invitations yet"} text={status ? "Try another status." : "Brands can invite you once your profile is complete."} icon={<Inbox className="size-5" />} />}>
       {(d) => (
         <>
-          <div className="space-y-3">
-            {d.items.map((i) => (
+          <ViewBar mode={view} onMode={setView}>{d.pagination.total} invitation{d.pagination.total === 1 ? "" : "s"}</ViewBar>
+          <DataView
+            items={d.items}
+            mode={view}
+            getKey={(i) => i.id}
+            gridClassName="grid gap-4 md:grid-cols-2"
+            renderCard={(i) => (
               <Card key={i.id} className="space-y-3 !p-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <Avatar name={i.campaign?.brand?.companyName ?? "?"} src={i.campaign?.brand?.logoUrl ?? null} size={40} />
@@ -117,8 +191,9 @@ function Invitations() {
                   {i.status === "ACCEPTED" && <Link href="/agreements" className="btn-primary !px-3 !py-1.5 !text-xs">View agreement</Link>}
                 </div>
               </Card>
-            ))}
-          </div>
+            )}
+            columns={invitationColumns(respond)}
+          />
           <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
         </>
       )}

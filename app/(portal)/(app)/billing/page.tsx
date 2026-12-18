@@ -62,8 +62,8 @@ function Current() {
           ))}
         </dl>
       )}
-      <ConfirmModal open={action === "pause"} onClose={() => setAction(null)} title="Pause subscription?" text="Billing stops while paused. You keep your campaigns, but plan features may be limited." confirmLabel="Pause" loading={pause.isPending} onConfirm={() => pause.mutate(undefined)} />
-      <ConfirmModal open={action === "cancel"} onClose={() => setAction(null)} danger title="Cancel subscription?" text="You keep the plan until the end of the current period, then move to the free plan." confirmLabel="Cancel plan" loading={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} />
+      <ConfirmModal open={action === "pause"} onClose={() => setAction(null)} tone="money" title="Pause subscription?" text="Billing stops while paused. You keep your campaigns, but plan features may be limited." confirmLabel="Pause" loading={pause.isPending} onConfirm={() => pause.mutate(undefined)} />
+      <ConfirmModal open={action === "cancel"} onClose={() => setAction(null)} tone="money" danger title="Cancel subscription?" text="You keep the plan until the end of the current period, then move to the free plan." confirmLabel="Cancel plan" loading={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} />
     </Card>
   );
 }
@@ -122,7 +122,7 @@ function Checkout({ plan, interval, onClose }: { plan: Plan; interval: string; o
   );
   const p = pv.data;
   return (
-    <Modal open onClose={onClose} title={`Switch to ${plan.name}`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={go.isPending} onClick={() => go.mutate(undefined)}>{trial ? "Start free trial" : "Continue to payment"}</Button></>}>
+    <Modal open onClose={onClose} tone="money" title={`Switch to ${plan.name}`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={go.isPending} onClick={() => go.mutate(undefined)}>{trial ? "Start free trial" : "Continue to payment"}</Button></>}>
       <div className="space-y-4 text-sm">
         <p>{plan.name} · {humanize(interval)} · {formatPaise(interval === "MONTHLY" ? plan.monthlyPricePaise : plan.annualPricePaise, plan.currency)} + GST</p>
         {plan.trialDays > 0 && <label className="flex items-center gap-2"><input type="checkbox" checked={trial} onChange={(e) => setTrial(e.target.checked)} /> Start with a {plan.trialDays}-day free trial</label>}
@@ -148,7 +148,7 @@ function CustomRequest({ onClose }: { onClose: () => void }) {
   const send = useAction(() => api("/plans/custom-requests", { method: "POST", body: { contactName: name.trim(), contactEmail: email.trim(), billingInterval: interval, notes: notes.trim() || undefined } }), { invalidate: ["/plans"], success: "Request sent — we'll be in touch", onSuccess: onClose, silent: true });
   const f = fieldErrors(send.error);
   return (
-    <Modal open onClose={onClose} title="Request a custom plan" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} onClick={() => send.mutate(undefined)}>Send request</Button></>}>
+    <Modal open onClose={onClose} tone="money" title="Request a custom plan" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} onClick={() => send.mutate(undefined)}>Send request</Button></>}>
       <div className="space-y-4">
         <TextField label="Your name" value={name} onChange={(e) => setName(e.target.value)} error={f.contactName} />
         <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={f.contactEmail} />
