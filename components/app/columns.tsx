@@ -52,6 +52,8 @@ export function creatorColumns(extra?: { header: string; cell: (c: CreatorProfil
     { key: "platforms", header: "Platforms", cell: (c) => <PlatformBadges platforms={c.platforms} /> },
     { key: "niches", header: "Niches", cell: (c) => <span className="block max-w-56 truncate text-muted">{c.niches.slice(0, 3).map(humanize).join(", ") || "–"}</span> },
     { key: "location", header: "Location", cell: (c) => <span className="whitespace-nowrap text-muted">{[c.city, c.country].filter(Boolean).join(", ") || "–"}</span> },
+    { key: "followers", header: "Followers", align: "right", cell: (c) => (c.followers != null ? compact(c.followers) : "–") },
+    { key: "engagement", header: "Engagement", align: "right", cell: (c) => (c.engagementRate != null ? `${c.engagementRate.toFixed(1)}%` : "–") },
     { key: "rating", header: "Rating", align: "right", cell: (c) => (c.rating ? c.rating.toFixed(1) : "–") },
     { key: "rate", header: "From", align: "right", cell: (c) => <span className="whitespace-nowrap">{c.startingRate ? formatMoney(c.startingRate, c.currency) : "–"}</span> },
   ];
