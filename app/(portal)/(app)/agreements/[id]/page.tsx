@@ -1,5 +1,6 @@
 "use client";
 
+import { useDirty } from "@/lib/useDirty";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -358,13 +359,14 @@ function TermsModal({ a, onClose }: { a: AgreementDetail; onClose: () => void })
   const [revisions, setRevisions] = useState(String(a.maxRevisions));
   const [autoApprove, setAutoApprove] = useState(String(a.autoApproveDays));
   const [clauses, setClauses] = useState(a.customClauses ?? "");
+  const dirty = useDirty({ amount, schedule, rights, exclusivity, revisions, autoApprove, clauses });
   const save = useAction(
     () => api(`/agreements/${a.id}/terms`, { method: "PATCH", body: { expectedVersion: a.version, agreedAmount: Number(amount), paymentSchedule: schedule, usageRights: rights, exclusivityDays: Number(exclusivity), maxRevisions: Number(revisions), autoApproveDays: Number(autoApprove), customClauses: clauses.trim() || null } }),
     { invalidate: ["/agreements"], success: "Terms updated — both sides will need to sign again", onSuccess: onClose, silent: true },
   );
   const conflict = save.error instanceof ApiError && save.error.status === 409;
   return (
-    <Modal open onClose={onClose} wide title="Edit terms" tone="info" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} disabled={[amount, exclusivity, revisions, autoApprove].some((x) => x.trim() === "")} onClick={() => save.mutate(undefined)}>Save terms</Button></>}>
+    <Modal open onClose={onClose} wide title="Edit terms" tone="info" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} disabled={!dirty || [amount, exclusivity, revisions, autoApprove].some((x) => x.trim() === "")} onClick={() => save.mutate(undefined)}>Save terms</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label={`Agreed amount (${a.currency})`} type="number" min={0} value={amount} onChange={(e) => setAmount(e.target.value)} />
         <SelectField label="Payment schedule" value={schedule} onChange={(e) => setSchedule(e.target.value)} options={options("agreementPaymentSchedules")} />

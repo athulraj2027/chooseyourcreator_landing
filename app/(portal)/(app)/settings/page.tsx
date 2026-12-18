@@ -1,5 +1,6 @@
 "use client";
 
+import { useDirty } from "@/lib/useDirty";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, CheckCircle2, Plus, ShieldCheck } from "lucide-react";
@@ -67,6 +68,7 @@ function CreatorProfileForm() {
   const [niches, setNiches] = useState(p.niches);
   const [platforms, setPlatforms] = useState<string[]>(p.platforms);
   const [avatarUploadId, setAvatarUploadId] = useState<string>();
+  const dirty = useDirty({ v, niches, platforms, avatarUploadId });
   const save = useAction(
     () => api("/creators/me", { method: "PATCH", body: { displayName: v.displayName.trim(), handle: v.handle.trim().toLowerCase() || undefined, bio: v.bio.trim() || null, country: v.country.trim() || null, city: v.city.trim() || null, languages: csv(v.languages), formats: csv(v.formats), startingRate: v.startingRate === "" ? null : Number(v.startingRate), niches, platforms, openToOffers: v.openToOffers, isAvailable: v.isAvailable, avatarUploadId } }),
     { success: "Profile saved", onSuccess: () => void reload(), silent: true },
@@ -92,7 +94,7 @@ function CreatorProfileForm() {
       <Switch label="Open to offers from brands" checked={v.openToOffers} onChange={(x) => set("openToOffers", x)} />
       <Switch label="Currently available for new work" checked={v.isAvailable} onChange={(x) => set("isAvailable", x)} />
       {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
-      <div className="flex justify-end"><Button loading={save.isPending} disabled={!v.displayName.trim()} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
+      <div className="flex justify-end"><Button loading={save.isPending} disabled={!dirty || !v.displayName.trim()} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
     </Card>
   );
 }
@@ -105,6 +107,7 @@ function BrandProfileForm() {
   const [niches, setNiches] = useState(p.targetNiches);
   const [platforms, setPlatforms] = useState<string[]>(p.targetPlatforms);
   const [logoUploadId, setLogoUploadId] = useState<string>();
+  const dirty = useDirty({ v, niches, platforms, logoUploadId });
   const save = useAction(
     () => api("/brands/me", { method: "PATCH", body: { companyName: v.companyName.trim(), handle: v.handle.trim().toLowerCase() || undefined, websiteUrl: v.websiteUrl.trim() || null, description: v.description.trim() || null, industry: v.industry || null, accountType: v.accountType, contactRole: v.contactRole.trim() || null, targetNiches: niches.length ? niches : undefined, targetPlatforms: platforms.length ? platforms : undefined, targetCountries: csv(v.countries), targetLanguages: csv(v.languages), logoUploadId } }),
     { success: "Profile saved", onSuccess: () => void reload(), silent: true },
@@ -128,7 +131,7 @@ function BrandProfileForm() {
       <ChipSelect label="Creator niches you look for" options={options("niches")} value={niches} onChange={setNiches} max={10} />
       <ChipSelect label="Platforms" options={options("platforms")} value={platforms} onChange={setPlatforms} />
       {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
-      <div className="flex justify-end"><Button loading={save.isPending} disabled={!v.companyName.trim()} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
+      <div className="flex justify-end"><Button loading={save.isPending} disabled={!dirty || !v.companyName.trim()} onClick={() => save.mutate(undefined)}>Save changes</Button></div>
     </Card>
   );
 }
@@ -190,6 +193,7 @@ function Addresses() {
 function AddressModal({ address, onClose }: { address: Address | null; onClose: () => void }) {
   const [v, setV] = useState({ label: address?.label ?? "", recipientName: address?.recipientName ?? "", phone: address?.phone ?? "", line1: address?.line1 ?? "", line2: address?.line2 ?? "", city: address?.city ?? "", state: address?.state ?? "", postalCode: address?.postalCode ?? "", country: address?.country ?? "India" });
   const set = (k: keyof typeof v, val: string) => setV((s) => ({ ...s, [k]: val }));
+  const dirty = useDirty(v);
   const save = useAction(
     () => {
       const body = { label: v.label.trim() || null, recipientName: v.recipientName.trim(), phone: v.phone.trim(), line1: v.line1.trim(), line2: v.line2.trim() || null, city: v.city.trim(), state: v.state.trim(), postalCode: v.postalCode.trim(), country: v.country.trim() };
@@ -199,7 +203,7 @@ function AddressModal({ address, onClose }: { address: Address | null; onClose: 
   );
   const f = fieldErrors(save.error);
   return (
-    <Modal open onClose={onClose} wide tone="info" title={address ? "Edit address" : "Add address"} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={[v.recipientName, v.phone, v.line1, v.city, v.state, v.postalCode, v.country].some((x) => !x.trim())} onClick={() => save.mutate(undefined)}>Save</Button></>}>
+    <Modal open onClose={onClose} wide tone="info" title={address ? "Edit address" : "Add address"} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={save.isPending} disabled={(!!address && !dirty) || [v.recipientName, v.phone, v.line1, v.city, v.state, v.postalCode, v.country].some((x) => !x.trim())} onClick={() => save.mutate(undefined)}>Save</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
         <TextField label="Label (Home, Work…)" value={v.label} onChange={(e) => set("label", e.target.value)} error={f.label} />
         <TextField label="Recipient name" value={v.recipientName} onChange={(e) => set("recipientName", e.target.value)} error={f.recipientName} />
