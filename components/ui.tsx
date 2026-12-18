@@ -8,6 +8,7 @@ import { errorMessage } from "@/lib/api";
 import { BudgetPicker } from "./BudgetPicker";
 import { DatePicker } from "./DatePicker";
 import { Dropdown, type DropdownOption } from "./Dropdown";
+import { haptic } from "@/lib/haptics";
 import { useToast } from "./Toast";
 
 // ---- buttons -------------------------------------------------------------------------------
@@ -564,6 +565,7 @@ export function Modal({ open, onClose, title, children, footer, wide, xl, tone =
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     ref.current?.focus();
+    haptic("tap");
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = previous;

@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search, X } from "lucide-react";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/format";
 
 export type DropdownOption = {
@@ -69,6 +70,7 @@ export function Dropdown({
     if (refocus) trigger.current?.focus();
   };
   const pick = (v: string) => {
+    haptic("tap");
     onChange(v);
     close();
   };
@@ -95,6 +97,7 @@ export function Dropdown({
   // Start on the chosen row, and move focus into the menu.
   useEffect(() => {
     if (!open) return;
+    haptic("tap");
     setActive(Math.max(0, options.findIndex((o) => o.value === value)));
     if (searchable && window.matchMedia("(min-width: 640px)").matches) searchBox.current?.focus();
     else menu.current?.focus();

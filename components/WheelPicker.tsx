@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/format";
 
 const ITEM = 52; // px per number
@@ -55,7 +56,10 @@ export function WheelPicker({ min, max, value, onChange, label, step = 1, format
       const el = ref.current;
       if (!el) return;
       const next = min + Math.min(count - 1, Math.max(0, Math.round(el.scrollTop / item))) * step;
-      if (next !== value) onChange(next);
+      if (next !== value) {
+        haptic("tick");
+        onChange(next);
+      }
     });
   }
 

@@ -3,6 +3,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, X } from "lucide-react";
+import { haptic } from "@/lib/haptics";
 import { cn } from "@/lib/format";
 
 /** Dates travel as "YYYY-MM-DD" strings, exactly what <input type="date"> used, so callers did not change shape. */
@@ -73,6 +74,7 @@ export function DatePicker({
   };
   const choose = (s: string) => {
     if (blocked(s)) return;
+    haptic("tap");
     onChange(s);
     close();
   };
@@ -82,6 +84,7 @@ export function DatePicker({
     setView(new Date(start.getFullYear(), start.getMonth(), 1));
     setFocus(start);
     setPicking("day");
+    haptic("tap");
     setOpen(true);
   };
 
