@@ -10,7 +10,7 @@ import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { useMeta } from "@/lib/meta";
 import { useToast } from "@/components/Toast";
 import { focusFirstInvalid } from "@/lib/validate";
-import { Avatar, Badge, BudgetField, Button, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, BudgetField, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { addDaysIso, compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
@@ -305,7 +305,7 @@ function Invitations({ campaign: c }: { campaign: Campaign }) {
                     <p className="text-xs text-muted">{humanize(i.targetPlatform)} · offered {formatMoney(i.offeredRate, i.currency)} · sent {formatDate(i.createdAt)}</p>
                   </div>
                   <StatusBadge status={i.status} />
-                  {i.status === "PENDING" && <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(i.id)}>Cancel</Button>}
+                  {i.status === "PENDING" && <ConfirmButton size="sm" variant="ghost" loading={cancel.isPending} onConfirm={() => cancel.mutate(i.id)} confirm={{ title: "Cancel this invitation?", text: "The creator can no longer accept it.", confirmLabel: "Cancel invitation", tone: "danger" }}>Cancel</ConfirmButton>}
                   {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}
                 </Card>
               ))}

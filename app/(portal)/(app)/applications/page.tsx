@@ -9,7 +9,7 @@ import { MessageButton } from "@/components/app/common";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import type { Column } from "@/components/app/dataview";
-import { Avatar, Button, Card, ConfirmModal, Empty, PageHeader, Pagination, QueryState, StatusBadge } from "@/components/ui";
+import { Avatar, Button, ConfirmButton, Card, ConfirmModal, Empty, PageHeader, Pagination, QueryState, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatDate, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -66,8 +66,8 @@ function invitationColumns(respond: { isPending: boolean; mutate: (v: { id: stri
         <div className="flex justify-end gap-2">
           {i.status === "PENDING" && (
             <>
-              <Button size="sm" loading={respond.isPending} onClick={() => respond.mutate({ id: i.id, decision: "ACCEPT" })}>Accept</Button>
-              <Button size="sm" variant="danger" loading={respond.isPending} onClick={() => respond.mutate({ id: i.id, decision: "DECLINE" })}>Decline</Button>
+              <ConfirmButton size="sm" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "ACCEPT" })} confirm={{ title: "Accept this invitation?", text: "An agreement is created for you and the brand to sign.", confirmLabel: "Accept", tone: "success" }}>Accept</ConfirmButton>
+              <ConfirmButton size="sm" variant="danger" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "DECLINE" })} confirm={{ title: "Decline this invitation?", text: "The brand is told you said no. This can't be undone." }}>Decline</ConfirmButton>
             </>
           )}
           {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}
@@ -183,8 +183,8 @@ function Invitations() {
                 <div className="flex flex-wrap gap-2">
                   {i.status === "PENDING" && (
                     <>
-                      <Button size="sm" loading={respond.isPending} onClick={() => respond.mutate({ id: i.id, decision: "ACCEPT" })}>Accept</Button>
-                      <Button size="sm" variant="danger" loading={respond.isPending} onClick={() => respond.mutate({ id: i.id, decision: "DECLINE" })}>Decline</Button>
+                      <ConfirmButton size="sm" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "ACCEPT" })} confirm={{ title: "Accept this invitation?", text: "An agreement is created for you and the brand to sign.", confirmLabel: "Accept", tone: "success" }}>Accept</ConfirmButton>
+                      <ConfirmButton size="sm" variant="danger" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "DECLINE" })} confirm={{ title: "Decline this invitation?", text: "The brand is told you said no. This can't be undone." }}>Decline</ConfirmButton>
                     </>
                   )}
                   {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}

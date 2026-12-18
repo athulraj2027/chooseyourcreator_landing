@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { ExternalLink, Plus, Share2 } from "lucide-react";
-import { Avatar, Badge, Button, Card, Empty, PageHeader, QueryState, StatusBadge } from "@/components/ui";
+import { Avatar, Badge, Button, ConfirmButton, Card, Empty, PageHeader, QueryState, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { compact, formatDate, humanize } from "@/lib/format";
@@ -57,7 +57,7 @@ export default function SocialPage() {
                     {a.status !== "CONNECTED" && <Button className="min-h-10" loading={connect.isPending && connect.variables === a.platform} onClick={() => connect.mutate(a.platform)}>Reconnect</Button>}
                     <Button className="min-h-10" variant="ghost" loading={sync.isPending && sync.variables === a.id} onClick={() => sync.mutate(a.id)}>Refresh</Button>
                     {!a.isPrimary && <Button className="min-h-10" variant="ghost" onClick={() => primary.mutate(a.id)}>Make primary</Button>}
-                    <Button className="min-h-10" variant="subtle" loading={remove.isPending && remove.variables === a.id} onClick={() => remove.mutate(a.id)}>Disconnect</Button>
+                    <ConfirmButton className="min-h-10" variant="subtle" loading={remove.isPending && remove.variables === a.id} onConfirm={() => remove.mutate(a.id)} confirm={{ title: "Disconnect this account?", text: "We stop tracking its stats, and campaigns that need this platform won't count it. You can connect it again later.", confirmLabel: "Disconnect", tone: "danger" }}>Disconnect</ConfirmButton>
                   </div>
                 </Card>
               ))}

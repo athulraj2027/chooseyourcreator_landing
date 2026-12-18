@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { AlertCircle, ChevronLeft, Eye, EyeOff, ChevronRight, CircleCheck, Info, Loader2, ShieldCheck, TriangleAlert, Wallet, X, type LucideIcon } from "lucide-react";
 import { cn, initials, statusTone, humanize } from "@/lib/format";
 import { errorMessage } from "@/lib/api";
@@ -655,5 +655,34 @@ export function ConfirmModal({ open, onClose, onConfirm, title, text, confirmLab
     >
       <div className="text-sm text-muted">{text}</div>
     </Modal>
+  );
+}
+
+/**
+ * A button that asks first. Use it for anything critical or hard to undo (signing, paying, accepting, declining,
+ * removing, unfollowing): the click opens a confirmation, and `onConfirm` runs only when the person agrees.
+ */
+export function ConfirmButton({ confirm, onConfirm, children, ...button }: Omit<ButtonProps, "onClick"> & { confirm: { title: string; text: ReactNode; confirmLabel?: string; tone?: ComponentProps<typeof ConfirmModal>["tone"] }; onConfirm: () => void }) {
+  const [open, setOpen] = useState(false);
+  const danger = button.variant === "danger";
+  return (
+    <>
+      <Button {...button} onClick={() => setOpen(true)}>
+        {children}
+      </Button>
+      <ConfirmModal
+        open={open}
+        onClose={() => setOpen(false)}
+        danger={danger}
+        title={confirm.title}
+        text={confirm.text}
+        confirmLabel={confirm.confirmLabel ?? (typeof children === "string" ? children : "Confirm")}
+        tone={confirm.tone}
+        onConfirm={() => {
+          setOpen(false);
+          onConfirm();
+        }}
+      />
+    </>
   );
 }

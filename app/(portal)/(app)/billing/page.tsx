@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { RoleGate } from "@/components/app/AppShell";
-import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
+import { Badge, Button, ConfirmButton, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { formatDate, formatPaise, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -187,7 +187,7 @@ function Invoices() {
                 <div className="min-w-0 flex-1"><p className="font-medium">{i.billTitle ?? i.invoiceNumber}</p><p className="text-xs text-muted">{formatDate(i.createdAt)} · {humanize(i.billingInterval)}</p></div>
                 <span>{formatPaise(i.totalAmountPaise, i.currency)}</span>
                 <StatusBadge status={i.status} />
-                {i.status === "OPEN" && (i.isCustomBill ? <Button size="sm" loading={pay.isPending} onClick={() => pay.mutate(i.id)}>Pay</Button> : <Button size="sm" variant="ghost" loading={verify.isPending} onClick={() => verify.mutate(i.orderId)}>Check payment</Button>)}
+                {i.status === "OPEN" && (i.isCustomBill ? <ConfirmButton size="sm" loading={pay.isPending} onConfirm={() => pay.mutate(i.id)} confirm={{ title: "Pay this invoice?", text: `${formatPaise(i.totalAmountPaise, i.currency)} will be charged to you.`, confirmLabel: "Pay", tone: "money" }}>Pay</ConfirmButton> : <Button size="sm" variant="ghost" loading={verify.isPending} onClick={() => verify.mutate(i.orderId)}>Check payment</Button>)}
               </div>
             ))}
           </div>

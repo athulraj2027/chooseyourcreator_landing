@@ -7,7 +7,7 @@ import { RoleGate } from "@/components/app/AppShell";
 import { brandColumns, campaignColumns } from "@/components/app/columns";
 import { BrandCard, CampaignCard } from "@/components/app/common";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
-import { Button, Empty, PageHeader, Pagination, QueryState, Switch } from "@/components/ui";
+import { Button, ConfirmButton, Empty, PageHeader, Pagination, QueryState, Switch } from "@/components/ui";
 import { api } from "@/lib/api";
 import { humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -57,7 +57,7 @@ function Mine() {
             getKey={(f) => f.brand.id}
             renderCard={(f) => (
               <div className="space-y-2">
-                <BrandCard brand={f.brand} action={<Button size="sm" variant="ghost" onClick={() => unfollow.mutate(f.brand.id)}>Unfollow</Button>} />
+                <BrandCard brand={f.brand} action={<ConfirmButton size="sm" variant="ghost" onConfirm={() => unfollow.mutate(f.brand.id)} confirm={{ title: `Unfollow ${f.brand.companyName}?`, text: "You will stop getting alerts about their new campaigns.", confirmLabel: "Unfollow" }}>Unfollow</ConfirmButton>} />
                 <div className="card px-4 py-2.5"><Switch label={`Alerts · ${f.openCampaignsCount} open`} checked={f.notifyNewCampaigns} onChange={(on) => mute.mutate({ id: f.brand.id, on })} /></div>
               </div>
             )}
@@ -65,7 +65,7 @@ function Mine() {
               ...brandColumns().slice(0, 2).map((c) => ({ ...c, cell: (f: FollowItem) => c.cell(f.brand) })),
               { key: "open", header: "Open campaigns", align: "right" as const, cell: (f: FollowItem) => f.openCampaignsCount },
               { key: "alerts", header: "Alerts", cell: (f: FollowItem) => <Switch label="" checked={f.notifyNewCampaigns} onChange={(on) => mute.mutate({ id: f.brand.id, on })} /> },
-              { key: "act", header: "", align: "right" as const, cell: (f: FollowItem) => <Button size="sm" variant="ghost" onClick={() => unfollow.mutate(f.brand.id)}>Unfollow</Button> },
+              { key: "act", header: "", align: "right" as const, cell: (f: FollowItem) => <ConfirmButton size="sm" variant="ghost" onConfirm={() => unfollow.mutate(f.brand.id)} confirm={{ title: `Unfollow ${f.brand.companyName}?`, text: "You will stop getting alerts about their new campaigns.", confirmLabel: "Unfollow" }}>Unfollow</ConfirmButton> },
             ]}
           />
           <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
