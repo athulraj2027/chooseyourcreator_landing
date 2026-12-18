@@ -12,9 +12,11 @@ export type DashboardFilters = {
   platform: "" | Platform;
   agreementStatus: string;
   compensation: string;
+  /** A campaign id; only brands pick one (creators never see this filter). */
+  campaign: string;
 };
 
-export const DEFAULT_FILTERS: DashboardFilters = { period: "30d", from: "", to: "", platform: "", agreementStatus: "", compensation: "" };
+export const DEFAULT_FILTERS: DashboardFilters = { period: "30d", from: "", to: "", platform: "", agreementStatus: "", compensation: "", campaign: "" };
 
 export const PERIODS: { id: Period; label: string }[] = [
   { id: "7d", label: "7 days" },
@@ -27,7 +29,7 @@ export const PERIODS: { id: Period; label: string }[] = [
 
 /** How many filters differ from the defaults (shown as a count on the Filters button). */
 export function activeFilterCount(f: DashboardFilters) {
-  return [f.platform, f.agreementStatus, f.compensation].filter(Boolean).length + (f.period !== DEFAULT_FILTERS.period ? 1 : 0);
+  return [f.platform, f.agreementStatus, f.compensation, f.campaign].filter(Boolean).length + (f.period !== DEFAULT_FILTERS.period ? 1 : 0);
 }
 
 // ---- date ranges -----------------------------------------------------------------------------

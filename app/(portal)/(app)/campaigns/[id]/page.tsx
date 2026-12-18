@@ -3,13 +3,17 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
+import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Share2, Users } from "lucide-react";
+import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
+import { FilterPanel, FilterSelect } from "@/components/app/filters";
+import { useMeta } from "@/lib/meta";
 import { Avatar, Badge, Button, Card, ConfirmModal, DefinitionList, Empty, ErrorBox, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { compact, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
+import { compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
-import type { Agreement, Application, Campaign, Invitation, Paged } from "@/lib/types";
+import type { Agreement, Application, Campaign, Invitation, Paged, TrackedPost } from "@/lib/types";
 
 export default function CampaignDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -161,6 +165,7 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
         }
       />
       <Summary c={c} />
+      <OwnerNumbers c={c} />
       {Boolean(upgrade) && (
         <div className="mb-4 space-y-2"><ErrorBox error={upgrade} /><Link href="/billing" className="text-sm font-medium underline">See plans</Link></div>
       )}
@@ -180,12 +185,19 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
   );
 }
 
+const APPLICATION_SORTS = [{ value: "newest", label: "Newest" }, { value: "followers_desc", label: "Most followers" }, { value: "engagement_desc", label: "Best engagement" }, { value: "rate_asc", label: "Lowest ask" }];
+
 function Applications({ campaign: c }: { campaign: Campaign }) {
+  const { options } = useMeta();
   const [status, setStatus] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [fit, setFit] = useState("");
+  const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
+  const active = [status, platform, fit, sort !== "newest"].filter(Boolean).length;
   const [note, setNote] = useState<{ app: Application; action: "SHORTLIST" | "APPROVE" | "REJECT" } | null>(null);
   const [reviewNote, setReviewNote] = useState("");
-  const query = useApi<Paged<Application>>(`/campaigns/${c.id}/applications`, { status, page, limit: 10 }, { keep: true });
+  const query = useApi<Paged<Application>>(`/campaigns/${c.id}/applications`, { status, platform, meetsCriteria: fit, sort, page, limit: 10 }, { keep: true });
   const review = useAction(
     (v: { id: string; action: string; reviewNote?: string }) => api(`/campaigns/${c.id}/applications/${v.id}`, { method: "PATCH", body: { action: v.action, reviewNote: v.reviewNote || undefined } }),
     { invalidate: ["/campaigns", "/agreements"], success: (_r) => "Application updated", onSuccess: () => { setNote(null); setReviewNote(""); } },
@@ -193,12 +205,18 @@ function Applications({ campaign: c }: { campaign: Campaign }) {
 
   return (
     <>
-      <div className="mb-4 max-w-xs">
-        <SelectField value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} options={["APPLIED", "SHORTLISTED", "APPROVED", "REJECTED", "WITHDRAWN"].map((s) => ({ value: s, label: humanize(s) }))} placeholder="All statuses" />
-      </div>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No applications yet" text="They'll show up here as creators apply." />}>
+      <FilterPanel active={active} onClear={() => { setStatus(""); setPlatform(""); setFit(""); setSort("newest"); setPage(1); }}>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <FilterSelect label="Status" value={status} allLabel="All statuses" options={["APPLIED", "SHORTLISTED", "APPROVED", "REJECTED", "WITHDRAWN"].map((s) => ({ value: s, label: humanize(s) }))} onChange={(v) => { setStatus(v); setPage(1); }} />
+          <FilterSelect label="Platform" value={platform} allLabel="All platforms" options={options("platforms")} onChange={(v) => { setPlatform(v); setPage(1); }} />
+          <FilterSelect label="Requirements" value={fit} allLabel="Any" options={[{ value: "true", label: "Meets requirements" }, { value: "false", label: "Doesn't meet all" }]} onChange={(v) => { setFit(v); setPage(1); }} />
+          <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={APPLICATION_SORTS} onChange={(v) => { setSort(v); setPage(1); }} />
+        </div>
+      </FilterPanel>
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={active ? "No applications match" : "No applications yet"} text={active ? "Try removing a filter." : "They'll show up here as creators apply."} icon={<Users className="size-5" />} />}>
         {(d) => (
           <>
+            <p className="mb-3 text-xs text-muted">{d.pagination.total} application{d.pagination.total === 1 ? "" : "s"}</p>
             <div className="space-y-3">
               {d.items.map((a) => (
                 <Card key={a.id} className="space-y-3">
@@ -245,27 +263,48 @@ function Applications({ campaign: c }: { campaign: Campaign }) {
   );
 }
 
+const INVITATION_STATUSES = ["PENDING", "ACCEPTED", "DECLINED", "EXPIRED", "CANCELLED"] as const;
+const INVITATION_SORTS = [{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }, { value: "rate_desc", label: "Offer: high to low" }, { value: "rate_asc", label: "Offer: low to high" }];
+
 function Invitations({ campaign: c }: { campaign: Campaign }) {
-  const query = useApi<Paged<Invitation>>(`/campaigns/${c.id}/invitations`, { limit: 50 });
+  const { options } = useMeta();
+  const [status, setStatus] = useState("");
+  const [platform, setPlatform] = useState("");
+  const [sort, setSort] = useState("newest");
+  const [page, setPage] = useState(1);
+  const active = [status, platform, sort !== "newest"].filter(Boolean).length;
+  const query = useApi<Paged<Invitation> & { summary?: Partial<Record<(typeof INVITATION_STATUSES)[number], number>> }>(`/campaigns/${c.id}/invitations`, { status, platform, sort, page, limit: 10 }, { keep: true });
   const cancel = useAction((inviteId: string) => api(`/campaigns/${c.id}/invitations/${inviteId}`, { method: "DELETE" }), { invalidate: [`/campaigns/${c.id}`], success: "Invitation cancelled" });
+  const counts = query.data?.summary;
   return (
     <>
       <p className="mb-4 text-sm text-muted">Invite creators from <Link href="/creators" className="underline">Find creators</Link> — choose this campaign when you click Invite.</p>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No invitations sent" />}>
+      <FilterPanel active={active} onClear={() => { setStatus(""); setPlatform(""); setSort("newest"); setPage(1); }}>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <FilterSelect label="Status" value={status} allLabel="All statuses" options={INVITATION_STATUSES.map((v) => ({ value: v, label: counts ? `${humanize(v)} (${counts[v] ?? 0})` : humanize(v) }))} onChange={(v) => { setStatus(v); setPage(1); }} />
+          <FilterSelect label="Platform" value={platform} allLabel="All platforms" options={options("platforms")} onChange={(v) => { setPlatform(v); setPage(1); }} />
+          <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={INVITATION_SORTS} onChange={(v) => { setSort(v); setPage(1); }} />
+        </div>
+      </FilterPanel>
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={active ? "No invitations match" : "No invitations sent"} text={active ? "Try removing a filter." : undefined} icon={<Users className="size-5" />} />}>
         {(d) => (
-          <div className="space-y-2.5">
-            {d.items.map((i) => (
-              <Card key={i.id} className="flex flex-wrap items-center gap-3 !p-4">
-                <div className="min-w-0 flex-1 text-sm">
-                  <p className="font-medium">{i.creator?.displayName ?? "Creator"}</p>
-                  <p className="text-xs text-muted">{humanize(i.targetPlatform)} · offered {formatMoney(i.offeredRate, i.currency)}</p>
-                </div>
-                <StatusBadge status={i.status} />
-                {i.status === "PENDING" && <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(i.id)}>Cancel</Button>}
-                {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}
-              </Card>
-            ))}
-          </div>
+          <>
+            <p className="mb-3 text-xs text-muted">{d.pagination.total} invitation{d.pagination.total === 1 ? "" : "s"}</p>
+            <div className="space-y-2.5">
+              {d.items.map((i) => (
+                <Card key={i.id} className="flex flex-wrap items-center gap-3 !p-4">
+                  <div className="min-w-0 flex-1 text-sm">
+                    <p className="font-medium">{i.creator?.displayName ?? "Creator"}</p>
+                    <p className="text-xs text-muted">{humanize(i.targetPlatform)} · offered {formatMoney(i.offeredRate, i.currency)} · sent {formatDate(i.createdAt)}</p>
+                  </div>
+                  <StatusBadge status={i.status} />
+                  {i.status === "PENDING" && <Button size="sm" variant="ghost" loading={cancel.isPending} onClick={() => cancel.mutate(i.id)}>Cancel</Button>}
+                  {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}
+                </Card>
+              ))}
+            </div>
+            <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
+          </>
         )}
       </QueryState>
     </>
@@ -282,19 +321,62 @@ function CampaignAgreements({ id }: { id: string }) {
 }
 
 type Totals = { views: number; likes: number; comments: number; shares: number; reach: number; posts: number };
+type Bucket = Totals & { platform?: string; creatorId?: string };
+type Summary = { totals: Totals; costPerThousandViews: number | null; byPlatform: Bucket[]; byCreator: Bucket[]; topPosts: TrackedPost[] };
+
 function Results({ id }: { id: string }) {
-  const query = useApi<{ summary: { totals: Totals; costPerThousandViews: number | null } }>(`/analytics/campaigns/${id}/summary`);
+  const query = useApi<{ summary: Summary }>(`/analytics/campaigns/${id}/summary`);
+  const people = useApi<Paged<Agreement>>(`/agreements/by-campaign/${id}`, { limit: 100 });
   if (query.isPending) return <Loading />;
-  if (query.error) return <Empty title="No results yet" text="Numbers appear once creators add their live posts." />;
-  const t = query.data!.summary.totals;
-  const cpm = query.data!.summary.costPerThousandViews;
+  if (query.error) return <Empty title="No results yet" text="Numbers appear once creators add their live posts." icon={<BarChart3 className="size-5" />} />;
+  const { totals: t, costPerThousandViews: cpm, byPlatform, byCreator, topPosts } = query.data!.summary;
+  const names = new Map((people.data?.items ?? []).map((a) => [a.creator.id, a.creator.displayName]));
+  const engagement = t.likes + t.comments + t.shares;
   return (
-    <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      {([["Posts", t.posts], ["Views", t.views], ["Likes", t.likes], ["Comments", t.comments], ["Shares", t.shares], ["Reach", t.reach]] as const).map(([k, v]) => (
-        <Card key={k} className="!p-4"><p className="text-xs text-muted">{k}</p><p className="h-display text-2xl">{compact(v)}</p></Card>
-      ))}
-      <Card className="!p-4"><p className="text-xs text-muted">Cost per 1,000 views</p><p className="h-display text-2xl">{cpm != null ? formatMoney(cpm) : "—"}</p></Card>
+    <div className="space-y-4">
+      <section aria-label="Campaign results" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Posts live" value={t.posts} icon={<FileText className="size-4" />} color="var(--chart-1)" />
+        <Kpi label="Views" value={compact(t.views)} hint={t.reach ? `${compact(t.reach)} reach` : undefined} icon={<Eye className="size-4" />} color="var(--chart-5)" />
+        <Kpi label="Likes" value={compact(t.likes)} hint={t.views ? `${((t.likes / t.views) * 100).toFixed(1)}% of views` : undefined} icon={<Heart className="size-4" />} color="var(--chart-4)" />
+        <Kpi label="Comments" value={compact(t.comments)} icon={<MessageCircle className="size-4" />} color="var(--chart-2)" />
+        <Kpi label="Shares" value={compact(t.shares)} icon={<Share2 className="size-4" />} color="var(--chart-3)" />
+        <Kpi label="Engagements" value={compact(engagement)} hint="Likes, comments and shares" icon={<Gauge className="size-4" />} color="var(--chart-6)" />
+        <Kpi label="Cost per 1,000 views" value={cpm != null ? formatMoney(cpm) : "—"} icon={<Coins className="size-4" />} color="var(--chart-1)" />
+      </section>
+      <div className="grid gap-4 md:grid-cols-2">
+        <ChartCard title="Views by platform">
+          {byPlatform.some((p) => p.views > 0) ? <Donut centerLabel="views" format={compact} slices={byPlatform.map((p, i): Slice => ({ label: humanize(p.platform), value: p.views, color: chartColor(i) }))} /> : <ChartEmpty text="No views yet." />}
+        </ChartCard>
+        <ChartCard title="Views by creator">
+          {byCreator.some((p) => p.views > 0) ? <HBars format={compact} rows={byCreator.map((p, i): BarRow => ({ label: names.get(p.creatorId ?? "") ?? `Creator ${i + 1}`, value: p.views, color: chartColor(i) }))} /> : <ChartEmpty text="No views yet." />}
+        </ChartCard>
+      </div>
+      {topPosts.length > 0 && (
+        <ChartCard title="Top posts" subtitle="By views">
+          <ul className="divide-y divide-line">
+            {topPosts.map((p) => (
+              <li key={p.id} className="flex items-center gap-3 py-2.5 text-sm">
+                <div className="min-w-0 flex-1"><p className="truncate font-medium">{p.title ?? p.deliverableTitle}</p><p className="truncate text-xs text-muted">{humanize(p.platform)}</p></div>
+                <span className="shrink-0 font-medium">{compact(p.metrics.views)} <span className="text-xs font-normal text-muted">views</span></span>
+              </li>
+            ))}
+          </ul>
+        </ChartCard>
+      )}
     </div>
+  );
+}
+
+/** Slots, budget and timing at a glance, above the tabs. */
+function OwnerNumbers({ c }: { c: Campaign }) {
+  const left = daysUntil(c.applicationDeadline ?? c.endDate);
+  return (
+    <section aria-label="Campaign numbers" className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Kpi label="Creators accepted" value={`${c.totalCreatorsAccepted}/${c.totalCreatorsNeeded}`} hint={c.totalCreatorsAccepted >= c.totalCreatorsNeeded ? "All slots filled" : `${c.totalCreatorsNeeded - c.totalCreatorsAccepted} slot${c.totalCreatorsNeeded - c.totalCreatorsAccepted === 1 ? "" : "s"} open`} icon={<Users className="size-4" />} color="var(--chart-6)" />
+      <Kpi label="Budget per creator" value={c.compensationType === "BARTER" ? "Barter" : formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)} icon={<Coins className="size-4" />} color="var(--chart-1)" />
+      <Kpi label="Platforms" value={c.platformQuotas?.length ?? 0} hint={c.platformQuotas?.map((q) => humanize(q.platform)).join(", ")} icon={<Share2 className="size-4" />} color="var(--chart-5)" />
+      <Kpi label={c.applicationDeadline ? "Applications close" : "Ends"} value={left === null ? "—" : left < 0 ? "Closed" : left === 0 ? "Today" : `${left}d`} hint={formatDate(c.applicationDeadline ?? c.endDate)} icon={<CalendarDays className="size-4" />} color="var(--chart-3)" />
+    </section>
   );
 }
 

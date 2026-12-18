@@ -1,27 +1,45 @@
 "use client";
 
 import { useState } from "react";
-import { BarChart3, ExternalLink, RefreshCw } from "lucide-react";
+import { BarChart3, ExternalLink, Megaphone, RefreshCw, Share2, Activity } from "lucide-react";
+import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { Badge, Button, Card, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { compact, formatDateTime, humanize } from "@/lib/format";
+import { useMeta } from "@/lib/meta";
 import { useAction, useApi } from "@/lib/query";
-import type { Paged, TrackedPost } from "@/lib/types";
+import type { Campaign, Paged, TrackedPost } from "@/lib/types";
 
 const METRICS = ["views", "likes", "comments", "shares", "saves", "reach"] as const;
 
 export default function AnalyticsPage() {
   const { role } = useAuth();
+  const { options } = useMeta();
   const [page, setPage] = useState(1);
+  const [platform, setPlatform] = useState("");
+  const [status, setStatus] = useState("");
+  const [campaignId, setCampaignId] = useState("");
+  const [sort, setSort] = useState("newest");
   const [open, setOpen] = useState<TrackedPost | null>(null);
-  const query = useApi<Paged<TrackedPost>>("/analytics/posts", { page, limit: 12 }, { keep: true });
+  const campaigns = useApi<Paged<Campaign>>("/campaigns/mine", { limit: 100 }, { enabled: role === "BRAND" });
+  const active = [platform, status, campaignId, sort !== "newest"].filter(Boolean).length;
+  const query = useApi<Paged<TrackedPost>>("/analytics/posts", { platform, status, campaignId, sort, page, limit: 12 }, { keep: true });
   return (
     <>
       <PageHeader title="Analytics" subtitle={role === "BRAND" ? "How the posts from your campaigns are performing." : "How your posts are performing. Add live links from each approved deliverable."} />
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No tracked posts yet" text="After a deliverable is approved, the creator adds the live post link and tracking starts." icon={<BarChart3 className="size-5" />} />}>
+      <FilterPanel active={active} onClear={() => { setPlatform(""); setStatus(""); setCampaignId(""); setSort("newest"); setPage(1); }}>
+        <div className={role === "BRAND" ? "grid gap-3 sm:grid-cols-2 lg:grid-cols-4" : "grid gap-3 sm:grid-cols-3"}>
+          {role === "BRAND" && <FilterSelect label="Campaign" icon={<Megaphone className="size-4" />} value={campaignId} allLabel="All campaigns" options={(campaigns.data?.items ?? []).map((c) => ({ value: c.id, label: c.title }))} onChange={(v) => { setCampaignId(v); setPage(1); }} />}
+          <FilterSelect label="Platform" icon={<Share2 className="size-4" />} value={platform} allLabel="All platforms" options={options("platforms")} onChange={(v) => { setPlatform(v); setPage(1); }} />
+          <FilterSelect label="Tracking" icon={<Activity className="size-4" />} value={status} allLabel="Any status" options={["ACTIVE", "PAUSED_AUTH", "COMPLETED", "REMOVED", "STOPPED"].map((s) => ({ value: s, label: humanize(s) }))} onChange={(v) => { setStatus(v); setPage(1); }} />
+          <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={[{ value: "newest", label: "Newest" }, { value: "views_desc", label: "Most views" }, { value: "likes_desc", label: "Most likes" }]} onChange={(v) => { setSort(v); setPage(1); }} />
+        </div>
+      </FilterPanel>
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={active ? "No posts match" : "No tracked posts yet"} text={active ? "Try removing a filter." : "After a deliverable is approved, the creator adds the live post link and tracking starts."} icon={<BarChart3 className="size-5" />} />}>
         {(d) => (
           <>
+            <p className="mb-3 text-xs text-muted">{d.pagination.total} post{d.pagination.total === 1 ? "" : "s"}</p>
             <div className="grid gap-4 md:grid-cols-2">
               {d.items.map((p) => (
                 <Card key={p.id} className="space-y-3 !p-4">
