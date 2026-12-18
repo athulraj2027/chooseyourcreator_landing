@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Share2, Users } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Send, Share2, Users, XCircle } from "lucide-react";
 import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
@@ -157,12 +157,13 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
       <PageHeader
         title={c.title}
         subtitle="Your campaign"
+        actionsBelow
         actions={
           <>
-            {["DRAFT", "PAUSED"].includes(c.status) && <Button loading={publish.isPending} onClick={() => publish.mutate(undefined)}>Publish</Button>}
-            {c.status === "OPEN" && <Button variant="ghost" loading={pause.isPending} onClick={() => pause.mutate(undefined)}>Pause</Button>}
-            {!["CANCELLED", "COMPLETED"].includes(c.status) && <Button variant="ghost" onClick={() => setEditing(true)}>Edit</Button>}
-            {!["CANCELLED", "COMPLETED"].includes(c.status) && <Button variant="danger" onClick={() => setConfirm("cancel")}>Cancel</Button>}
+            {["DRAFT", "PAUSED"].includes(c.status) && <Button loading={publish.isPending} onClick={() => publish.mutate(undefined)}><Send className="size-4" /> Publish</Button>}
+            {c.status === "OPEN" && <Button variant="ghost" loading={pause.isPending} onClick={() => pause.mutate(undefined)}><Pause className="size-4" /> Pause</Button>}
+            {!["CANCELLED", "COMPLETED"].includes(c.status) && <Button variant="ghost" onClick={() => setEditing(true)}><Pencil className="size-4" /> Edit</Button>}
+            {!["CANCELLED", "COMPLETED"].includes(c.status) && <Button variant="danger" onClick={() => setConfirm("cancel")}><XCircle className="size-4" /> Cancel</Button>}
           </>
         }
       />
