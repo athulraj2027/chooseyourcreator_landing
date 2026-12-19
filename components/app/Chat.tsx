@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Info, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import { Avatar, Button, Empty, ErrorBox, Loading, Spinner } from "@/components/ui";
 import { api, errorMessage, fieldErrors } from "@/lib/api";
 import { cn, formatDateTime, timeAgo } from "@/lib/format";
@@ -175,6 +175,10 @@ function Thread({ id }: { id: string }) {
       {c.canSend === false ? (
         <p className="border-t border-line bg-wash px-4 py-3 text-center text-xs text-muted">{c.sendBlockedReason ?? "You can read this conversation but can't send new messages."}</p>
       ) : (
+        <>
+        {messages.some((m) => m.isMine && !m.isDeleted) && (
+          <p className="flex items-center gap-1.5 border-t border-line bg-surface px-3 pt-2 text-xs text-muted sm:px-4"><Info className="size-3.5 shrink-0" />Tip: tap one of your messages to edit it (pencil) or delete it (bin).</p>
+        )}
         <form className="border-t border-line bg-surface p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           {sendErrorText && <p role="alert" className="mb-2 flex items-center gap-1.5 text-xs text-accent"><TriangleAlert className="size-3.5 shrink-0" />{sendErrorText}</p>}
           {editing && <p className="mb-2 flex items-center justify-between text-xs text-muted">Editing a message <button type="button" className="cursor-pointer underline" onClick={() => { setEditing(null); setText(""); }}>Cancel</button></p>}
@@ -195,6 +199,7 @@ function Thread({ id }: { id: string }) {
             <Button type="submit" aria-label="Send" className="!size-10 !rounded-full !border-pop !bg-pop !p-0 !text-white hover:!bg-pop-dark" loading={sendMsg.isPending || edit.isPending} disabled={!text.trim()}><Send className="size-4" /></Button>
           </div>
         </form>
+        </>
       )}
     </>
   );
@@ -237,9 +242,9 @@ function Bubble({ m, peerReadAt, onEdit, onDelete }: { m: ChatMessage; peerReadA
           </>
         )}
         {canAct && open && (
-          <div className="mt-1 flex justify-end gap-4 border-t border-white/20 pt-1 text-xs" onClick={(e) => e.stopPropagation()}>
-            {m.type === "TEXT" && <button type="button" className="min-h-8 cursor-pointer underline" onClick={() => { setOpen(false); onEdit(); }}>Edit</button>}
-            <button type="button" className="inline-flex min-h-8 cursor-pointer items-center gap-1 underline" onClick={onDelete}><Trash2 className="size-3" />Delete</button>
+          <div className="mt-1 flex justify-end gap-1 border-t border-white/20 pt-1" onClick={(e) => e.stopPropagation()}>
+            {m.type === "TEXT" && <button type="button" aria-label="Edit message" title="Edit" className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-white/15" onClick={() => { setOpen(false); onEdit(); }}><Pencil className="size-4" /></button>}
+            <button type="button" aria-label="Delete message" title="Delete" className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-white/15" onClick={onDelete}><Trash2 className="size-4" /></button>
           </div>
         )}
       </div>
