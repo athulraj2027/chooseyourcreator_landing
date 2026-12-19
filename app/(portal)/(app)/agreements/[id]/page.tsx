@@ -68,7 +68,7 @@ function Detail({ a }: { a: AgreementDetail }) {
         actions={
           <>
             <MessageButton {...chatRef} />
-            <Link href={`/support/new?agreementId=${a.id}`} className="btn-ghost">Get help</Link>
+            <Link href={`/support?agreementId=${a.id}`} className="btn-ghost">Get help</Link>
           </>
         }
       />
