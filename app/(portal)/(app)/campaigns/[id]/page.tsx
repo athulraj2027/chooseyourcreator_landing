@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Search, Send, Share2, Users, XCircle } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Search, Send, Share2, TriangleAlert, Users, XCircle } from "lucide-react";
 import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
@@ -15,7 +15,7 @@ import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { addDaysIso, compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
-import type { Agreement, Application, Campaign, Invitation, Paged, TrackedPost } from "@/lib/types";
+import type { Agreement, Application, Campaign, Invitation, Paged, SocialAccount, TrackedPost } from "@/lib/types";
 
 export default function CampaignDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -110,15 +110,26 @@ function CreatorView({ campaign: c }: { campaign: Campaign }) {
       />
       <Summary c={c} />
       <Overview c={c} />
-      {creator && <ApplyModal campaign={c} open={applying} onClose={() => setApplying(false)} platforms={creator.platforms} />}
+      {creator && <ApplyModal campaign={c} open={applying} onClose={() => setApplying(false)} />}
     </>
   );
 }
 
-function ApplyModal({ campaign: c, open, onClose, platforms }: { campaign: Campaign; open: boolean; onClose: () => void; platforms: string[] }) {
+/**
+ * Applying on a platform needs a CONNECTED account on it (the API enforces this too). The form
+ * reads the creator's own accounts, so it can say which platforms are missing before they submit.
+ */
+function ApplyModal({ campaign: c, open, onClose }: { campaign: Campaign; open: boolean; onClose: () => void }) {
+  const social = useApi<{ accounts: SocialAccount[] }>("/social/accounts", { limit: 100 });
+  const loaded = social.data !== undefined;
+  const connected = new Set<string>((social.data?.accounts ?? []).filter((a) => a.status === "CONNECTED").map((a) => a.platform));
   const quotaPlatforms = c.platformQuotas?.map((q) => q.platform) ?? [];
-  const choices = quotaPlatforms.filter((p) => platforms.includes(p));
-  const [platform, setPlatform] = useState<string>(choices[0] ?? quotaPlatforms[0] ?? "");
+  const usable = quotaPlatforms.filter((p) => connected.has(p));
+  const missing = quotaPlatforms.filter((p) => !connected.has(p));
+  const [picked, setPicked] = useState<string | null>(null);
+  // Until the creator picks, default to a platform they can use.
+  const platform = picked ?? usable[0] ?? quotaPlatforms[0] ?? "";
+  const platformMissing = loaded && platform !== "" && !connected.has(platform);
   const [rate, setRate] = useState(String(c.budgetMinPerCreator));
   const [pitch, setPitch] = useState("");
   const apply = useAction(
@@ -127,9 +138,37 @@ function ApplyModal({ campaign: c, open, onClose, platforms }: { campaign: Campa
   );
   const fields = fieldErrors(apply.error);
   return (
-    <Modal open={open} onClose={onClose} title="Apply to this campaign" tone="success" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={apply.isPending} disabled={!platform || rate.trim() === "" || pitch.trim().length < 10} onClick={() => apply.mutate(undefined)}>Send application</Button></>}>
+    <Modal open={open} onClose={onClose} title="Apply to this campaign" tone="success" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={apply.isPending} disabled={!loaded || !platform || platformMissing || rate.trim() === "" || pitch.trim().length < 10} onClick={() => apply.mutate(undefined)}>Send application</Button></>}>
       <div className="space-y-4">
-        <SelectField label="Platform" value={platform} onChange={(e) => setPlatform(e.target.value)} options={quotaPlatforms.map((p) => ({ value: p, label: humanize(p) }))} error={fields.targetPlatform} hint={choices.length === 0 ? "None of your platforms are in this campaign's list." : undefined} />
+        {social.isError && <ErrorBox error={social.error} />}
+        <SelectField
+          label="Platform"
+          value={platform}
+          onChange={(e) => setPicked(e.target.value)}
+          options={quotaPlatforms.map((p) => ({ value: p, label: loaded && !connected.has(p) ? `${humanize(p)} · not connected` : humanize(p) }))}
+          error={fields.targetPlatform}
+          hint={!loaded ? "Checking your connected accounts…" : undefined}
+        />
+        {loaded && platformMissing && usable.length > 0 && (
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm sm:flex-row sm:items-center">
+            <TriangleAlert className="size-5 shrink-0 text-amber-600" />
+            <div className="flex-1">
+              <p className="font-medium">You can&apos;t apply on {humanize(platform)} yet.</p>
+              <p className="text-muted">
+                This application needs a connected {humanize(platform)} account, and yours isn&apos;t connected.
+                {usable.length > 0 ? ` Connect it, or pick ${usable.map(humanize).join(" or ")}, which you've already connected.` : " Connect it to continue."}
+              </p>
+            </div>
+            <LinkButton href="/social" size="sm" variant="primary">Connect {humanize(platform)}</LinkButton>
+          </div>
+        )}
+        {loaded && usable.length === 0 && (
+          <div className="flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm sm:flex-row sm:items-center">
+            <TriangleAlert className="size-5 shrink-0 text-amber-600" />
+            <p className="flex-1"><span className="font-medium">No platform for this campaign is connected.</span> Connect {missing.map(humanize).join(" or ")} to apply.</p>
+            <LinkButton href="/social" size="sm" variant="primary">Connect accounts</LinkButton>
+          </div>
+        )}
         <TextField label={`Your rate (${c.currency})`} type="number" min={0} value={rate} onChange={(e) => setRate(e.target.value)} error={fields.proposedRate} hint={`Brand's range: ${formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)}`} />
         <TextAreaField label="Pitch" rows={5} value={pitch} onChange={(e) => setPitch(e.target.value)} error={fields.pitch} hint="Why you're a good fit. At least 10 characters." />
         {apply.error && !Object.keys(fields).length && <ErrorBox error={apply.error} />}
