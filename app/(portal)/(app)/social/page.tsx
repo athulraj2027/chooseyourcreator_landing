@@ -38,7 +38,7 @@ export default function SocialPage() {
         <QueryState query={query}>
           {({ accounts }) => (
             <>
-              {accounts.length === 0 && <Empty title="No accounts connected" text="Connect YouTube to show brands your real follower and engagement numbers." icon={<Share2 className="size-5" />} />}
+              {accounts.length === 0 && <Empty title="No accounts connected" text={`Connect ${ENABLED_PLATFORMS.map(humanize).join(" or ")} to show brands your real follower and engagement numbers.`} icon={<Share2 className="size-5" />} />}
               {accounts.map((a) => (
                 <Card key={a.id} className="space-y-3 !p-4">
                   <div className="flex items-center gap-3">
