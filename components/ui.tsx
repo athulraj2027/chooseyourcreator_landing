@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type ComponentProps, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { AlertCircle, ChevronLeft, Eye, EyeOff, ChevronRight, CircleCheck, Info, Loader2, ShieldCheck, TriangleAlert, Wallet, X, type LucideIcon } from "lucide-react";
 import { cn, initials, statusTone, humanize } from "@/lib/format";
 import { errorMessage } from "@/lib/api";
@@ -606,7 +607,8 @@ export function Modal({ open, onClose, title, children, footer, wide, xl, tone =
   };
 
   if (!open) return null;
-  return (
+  // Portal to <body>: a `fixed` overlay inside an ancestor with backdrop-filter/transform (the blurred top bar) would be sized to that ancestor, not the screen.
+  return createPortal(
     <div className={cn("sheet-fade fixed inset-0 z-[100] grid place-items-end bg-black/50 transition-opacity duration-200 sm:place-items-center sm:backdrop-blur-[2px]", leaving && "opacity-0")} onMouseDown={(e) => e.target === e.currentTarget && requestClose()}>
       <div
         ref={ref}
@@ -631,7 +633,8 @@ export function Modal({ open, onClose, title, children, footer, wide, xl, tone =
         <div className="overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 
