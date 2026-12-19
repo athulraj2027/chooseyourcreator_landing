@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, BadgeCheck, CheckCircle2, Eye, FileSignature, Gift, HandCoins, Heart, Megaphone, PackageCheck, Star, TriangleAlert, Users, Wallet } from "lucide-react";
+import { ArrowRight, BadgeCheck, CheckCircle2, Eye, FileSignature, Gift, HandCoins, Heart, Megaphone, PackageCheck, Star, Users, Wallet } from "lucide-react";
 import { BarChart, ChartCard, ChartEmpty, Donut, HBars, Kpi, LineChart, StackedBar, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { DashboardFilterBar } from "@/components/app/DashboardFilters";
 import { AgreementRow, CampaignCard, useTotal } from "@/components/app/common";
+import { type Reminder, useReminderSource } from "@/components/app/Reminders";
 import { Empty, ErrorBox, LinkButton, Loading, SectionTitle } from "@/components/ui";
 import {
   DEFAULT_FILTERS,
@@ -169,13 +170,15 @@ export function CreatorDashboardView() {
     };
   }, [filters, agreementsQ.data, payoutsQ.data, applicationsQ.data, invitationsQ.data, postsQ.data, reviewsQ.data, socialQ.data]);
 
-  const attention = [
-    { show: d.attention.toSign > 0, text: `${d.attention.toSign} agreement${d.attention.toSign === 1 ? "" : "s"} waiting for your signature`, href: "/agreements", cta: "Review" },
-    { show: d.attention.payouts > 0, text: `${d.attention.payouts} payout${d.attention.payouts === 1 ? " needs" : "s need"} your bank details or a retry`, href: "/earnings", cta: "Fix" },
-    { show: d.attention.invites > 0, text: `${d.attention.invites} pending invitation${d.attention.invites === 1 ? "" : "s"} from brands`, href: "/applications?tab=invitations", cta: "Respond" },
-    { show: (pendingReviews.total ?? 0) > 0, text: `${pendingReviews.total} collaboration${pendingReviews.total === 1 ? "" : "s"} waiting for your review`, href: "/reviews", cta: "Write" },
-    { show: d.attention.reconnect > 0, text: "A social account or tracked post needs you to reconnect", href: "/social", cta: "Reconnect" },
-  ].filter((a) => a.show);
+  // What needs the creator's attention is reported as reminders: one modal at a time (see Reminders.tsx).
+  const rawAttention = [
+    { show: d.attention.payouts > 0, key: "payouts", title: "Payout needs you", text: `${d.attention.payouts} payout${d.attention.payouts === 1 ? " needs" : "s need"} your bank details or a retry`, href: "/earnings", cta: "Fix" },
+    { show: d.attention.invites > 0, key: "invites", title: "Invitations waiting", text: `${d.attention.invites} pending invitation${d.attention.invites === 1 ? "" : "s"} from brands`, href: "/applications?tab=invitations", cta: "Respond" },
+    { show: (pendingReviews.total ?? 0) > 0, key: "reviews", title: "Reviews to write", text: `${pendingReviews.total} collaboration${pendingReviews.total === 1 ? "" : "s"} waiting for your review`, href: "/reviews", cta: "Write" },
+    { show: d.attention.reconnect > 0, key: "reconnect", title: "Reconnect an account", text: "A social account or tracked post needs you to reconnect", href: "/social", cta: "Reconnect" },
+  ];
+  const attention: Reminder[] = rawAttention.filter((a) => a.show).map(({ key, title, text, href, cta }) => ({ id: `attention:${key}`, title, text, href, cta }));
+  useReminderSource("attention", attention);
 
   const money = (n: number) => formatPaise(Math.round(n));
   const platformName = (p: string) => (p === "OTHER" ? "Referral & other" : humanize(p));
@@ -190,20 +193,6 @@ export function CreatorDashboardView() {
         <Loading />
       ) : (
         <>
-          {attention.length > 0 && (
-            <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 sm:p-4" aria-label="Needs your attention">
-              <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" /> Needs your attention</p>
-              <ul className="divide-y divide-amber-500/20">
-                {attention.map((a) => (
-                  <li key={a.href + a.cta} className="flex items-center gap-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1">{a.text}</span>
-                    <Link href={a.href} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-3 font-medium underline">{a.cta} <ArrowRight className="size-3.5" /></Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi label="Earned (paid out)" value={money(d.earned)} change={d.earnedChange} hint={`${money(d.pending)} on its way`} icon={<Wallet className="size-4" />} color="var(--chart-1)" />
             <Kpi label="Agreements" value={d.cur.agreements.length} change={d.agreementsChange} hint={`${d.active} active · ${d.completed} completed`} icon={<FileSignature className="size-4" />} color="var(--chart-2)" />
