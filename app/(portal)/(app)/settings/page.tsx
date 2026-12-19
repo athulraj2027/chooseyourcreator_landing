@@ -4,7 +4,7 @@ import { useDirty } from "@/lib/useDirty";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, CheckCircle2, Plus, ShieldCheck } from "lucide-react";
-import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { compact, formatDate, formatDateTime, humanize } from "@/lib/format";
@@ -22,10 +22,15 @@ const csv = (s: string) => s.split(",").map((x) => x.trim()).filter(Boolean);
 export default function SettingsPage() {
   const { role } = useAuth();
   const creator = role === "CREATOR";
-  const tab = useTab<Tab>(creator ? ["profile", "digilocker", "addresses", "verify", "security"] : ["profile", "digilocker", "verify", "security"], "profile");
+  const ids: Tab[] = creator ? ["profile", "digilocker", "addresses", "verify", "security"] : ["profile", "digilocker", "verify", "security"];
+  const urlTab = useTab<Tab>(ids, "profile");
+  // Creators switch sections from the sidebar (?tab=); brands have no nested sidebar items, so they get in-page tabs.
+  const [brandTab, setBrandTab] = useState<Tab>(urlTab);
+  const tab = creator ? urlTab : brandTab;
   return (
     <>
-      <PageHeader title={TITLES[tab]} />
+      <PageHeader title={creator ? TITLES[tab] : "Settings"} />
+      {!creator && <Tabs<Tab> tabs={ids.map((id) => ({ id, label: TITLES[id] }))} value={tab} onChange={setBrandTab} />}
       {tab === "profile" && (creator ? <CreatorProfileForm /> : <BrandProfileForm />)}
       {tab === "digilocker" && <DigiLocker />}
       {tab === "addresses" && <Addresses />}

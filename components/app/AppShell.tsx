@@ -43,24 +43,12 @@ type NavChild = { tab: string; label: string; badge?: string };
 type NavSection = { title?: string; items: NavItem[] };
 type NavItem = { href: string; label: string; icon: LucideIcon; children?: NavChild[]; /** Key into the counts: a red number on the row when there is something waiting. */ badge?: string };
 
-const SETTINGS_BASE: NavChild[] = [{ tab: "profile", label: "Profile" }];
 const SETTINGS_CREATOR: NavChild[] = [
-  ...SETTINGS_BASE,
+  { tab: "profile", label: "Profile" },
   { tab: "digilocker", label: "DigiLocker" },
   { tab: "addresses", label: "Addresses" },
   { tab: "verify", label: "Verification" },
   { tab: "security", label: "Security" },
-];
-const SETTINGS_BRAND: NavChild[] = [
-  ...SETTINGS_BASE,
-  { tab: "digilocker", label: "DigiLocker" },
-  { tab: "verify", label: "Verification" },
-  { tab: "security", label: "Security" },
-];
-const REVIEW_TABS: NavChild[] = [
-  { tab: "pending", label: "To write", badge: "reviews" },
-  { tab: "received", label: "Received" },
-  { tab: "given", label: "Given" },
 ];
 
 const CREATOR_NAV: NavSection[] = [
@@ -79,7 +67,7 @@ const CREATOR_NAV: NavSection[] = [
     items: [
       { href: "/brands", label: "Brands", icon: Building2 },
       { href: "/following", label: "Following", icon: Heart, children: [{ tab: "feed", label: "Feed" }, { tab: "following", label: "Brands I follow" }, { tab: "suggestions", label: "Suggestions" }] },
-      { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews", children: REVIEW_TABS },
+      { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews" },
     ],
   },
   {
@@ -115,7 +103,7 @@ const BRAND_NAV: NavSection[] = [
     title: "Community",
     items: [
       { href: "/followers", label: "Followers", icon: Users },
-      { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews", children: REVIEW_TABS },
+      { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews" },
     ],
   },
   { title: "Growth", items: [{ href: "/analytics", label: "Analytics", icon: BarChart3 }] },
@@ -124,7 +112,7 @@ const BRAND_NAV: NavSection[] = [
     items: [
       { href: "/billing", label: "Plan & billing", icon: CreditCard },
       { href: "/support", label: "Support", icon: LifeBuoy },
-      { href: "/settings", label: "Settings", icon: Settings, children: SETTINGS_BRAND },
+      { href: "/settings", label: "Settings", icon: Settings },
     ],
   },
 ];

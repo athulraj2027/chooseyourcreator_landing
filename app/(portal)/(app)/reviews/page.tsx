@@ -6,7 +6,7 @@ import { useTab } from "@/lib/tabs";
 import { Star } from "lucide-react";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { ReviewCard } from "@/components/app/reviews";
-import { Badge, Button, Card, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SelectField, StatusBadge, Switch, TextAreaField, TextField } from "@/components/ui";
+import { Badge, Button, Card, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { formatDate, humanize } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
@@ -21,10 +21,12 @@ const SUB_RATINGS: Record<Review["direction"], [string, string][]> = {
 type Tab = "pending" | "received" | "given";
 
 export default function ReviewsPage() {
-  const tab = useTab<Tab>(["pending", "received", "given"], "pending");
+  const [tab, setTab] = useState<Tab>(useTab<Tab>(["pending", "received", "given"], "pending"));
+  const pending = useApi<Paged<PendingReview>>("/reviews/pending", { limit: 1 });
   return (
     <>
-      <PageHeader title={{ pending: "Reviews to write", received: "Reviews received", given: "Reviews given" }[tab]} subtitle="Reviews stay hidden until both sides have written one, so they're honest." />
+      <PageHeader title="Reviews" subtitle="Reviews stay hidden until both sides have written one, so they're honest." />
+      <Tabs<Tab> value={tab} onChange={setTab} tabs={[{ id: "pending", label: "To write", count: pending.data?.pagination.total }, { id: "received", label: "Received" }, { id: "given", label: "Given" }]} />
       {tab === "pending" && <Pending />}
       {tab === "received" && <Received />}
       {tab === "given" && <Given />}
