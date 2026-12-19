@@ -250,7 +250,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </aside>
         <div className="min-w-0">
           <div className="h-14 border-b border-line" />
-          <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8"><PageSkeleton /></div>
+          <div className="w-full px-4 py-6 sm:px-6 sm:py-8"><PageSkeleton /></div>
         </div>
       </div>
     );
@@ -315,7 +315,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {pathname !== "/dashboard" && (
             <button
               type="button"
