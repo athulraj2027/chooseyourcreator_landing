@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Button, ErrorBox, Modal, SelectField, TextAreaField, TextField } from "@/components/ui";
+import { Button, Modal, SelectField, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useMeta } from "@/lib/meta";
 import { useAction } from "@/lib/query";
@@ -20,7 +20,7 @@ export function NewTicketModal({ onClose, agreementId: linked }: { onClose: () =
 
   const create = useAction(
     () => api<{ ticket: { id: string } }>("/tickets", { method: "POST", body: { subject: subject.trim(), description: description.trim(), category, priority, agreementId: agreementId || undefined }, idempotencyKey: key.current }),
-    { invalidate: ["/tickets"], success: "Ticket opened", onSuccess: ({ ticket }) => { onClose(); router.push(`/support/${ticket.id}`); }, silent: true },
+    { invalidate: ["/tickets"], success: "Ticket opened", onSuccess: ({ ticket }) => { onClose(); router.push(`/support/${ticket.id}`); } },
   );
   const f = fieldErrors(create.error);
   const ready = subject.trim().length >= 5 && description.trim().length >= 10;
@@ -41,7 +41,6 @@ export function NewTicketModal({ onClose, agreementId: linked }: { onClose: () =
         </div>
         {agreementId && <p className="rounded-lg bg-wash px-3 py-2 text-xs text-muted">Linked to an agreement. <button type="button" className="cursor-pointer underline" onClick={() => setAgreementId("")}>Remove</button></p>}
         <TextAreaField label="What's happening?" rows={6} value={description} onChange={(e) => setDescription(e.target.value)} error={f.description} hint="At least 10 characters. Include what you expected and what happened." />
-        {create.error && !Object.keys(f).length && <ErrorBox error={create.error} />}
       </div>
     </Modal>
   );

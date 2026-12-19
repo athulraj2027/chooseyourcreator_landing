@@ -4,7 +4,7 @@ import { useDirty } from "@/lib/useDirty";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, CheckCircle2, Clapperboard, Globe, KeyRound, Languages, Mail, MapPin, MonitorSmartphone, Pencil, Plus, ShieldCheck, Trash2, UserRound, Wallet } from "lucide-react";
-import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { compact, formatDate, formatDateTime, humanize } from "@/lib/format";
@@ -159,7 +159,7 @@ function CreatorProfileModal({ onClose }: { onClose: () => void }) {
   const dirty = useDirty({ v, niches, platforms, avatarUploadId });
   const save = useAction(
     () => api("/creators/me", { method: "PATCH", body: { displayName: v.displayName.trim(), handle: v.handle.trim().toLowerCase() || undefined, bio: v.bio.trim() || null, country: v.country.trim() || null, city: v.city.trim() || null, languages: csv(v.languages), formats: csv(v.formats), startingRate: v.startingRate === "" ? null : Number(v.startingRate), niches, platforms, openToOffers: v.openToOffers, isAvailable: v.isAvailable, avatarUploadId } }),
-    { success: "Profile saved", onSuccess: () => { void reload(); onClose(); }, silent: true },
+    { success: "Profile saved", onSuccess: () => { void reload(); onClose(); } },
   );
   const f = fieldErrors(save.error);
   const set = (k: keyof typeof v, val: string | boolean) => setV((s) => ({ ...s, [k]: val }));
@@ -181,7 +181,6 @@ function CreatorProfileModal({ onClose }: { onClose: () => void }) {
         <ChipSelect label="Platforms" options={options("platforms")} value={platforms} onChange={setPlatforms} error={f.platforms} />
         <Switch label="Open to offers from brands" checked={v.openToOffers} onChange={(x) => set("openToOffers", x)} />
         <Switch label="Currently available for new work" checked={v.isAvailable} onChange={(x) => set("isAvailable", x)} />
-        {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
       </div>
     </Modal>
   );
@@ -230,7 +229,7 @@ function BrandProfileModal({ onClose }: { onClose: () => void }) {
   const dirty = useDirty({ v, niches, platforms, logoUploadId });
   const save = useAction(
     () => api("/brands/me", { method: "PATCH", body: { companyName: v.companyName.trim(), handle: v.handle.trim().toLowerCase() || undefined, websiteUrl: v.websiteUrl.trim() || null, description: v.description.trim() || null, industry: v.industry || null, accountType: v.accountType, contactRole: v.contactRole.trim() || null, targetNiches: niches.length ? niches : undefined, targetPlatforms: platforms.length ? platforms : undefined, targetCountries: csv(v.countries), targetLanguages: csv(v.languages), logoUploadId } }),
-    { success: "Profile saved", onSuccess: () => { void reload(); onClose(); }, silent: true },
+    { success: "Profile saved", onSuccess: () => { void reload(); onClose(); } },
   );
   const f = fieldErrors(save.error);
   const set = (k: keyof typeof v, val: string) => setV((s) => ({ ...s, [k]: val }));
@@ -251,7 +250,6 @@ function BrandProfileModal({ onClose }: { onClose: () => void }) {
         <TextAreaField label="About" rows={4} maxLength={1000} value={v.description} onChange={(e) => set("description", e.target.value)} error={f.description} />
         <ChipSelect label="Creator niches you look for" options={options("niches")} value={niches} onChange={setNiches} max={10} />
         <ChipSelect label="Platforms" options={options("platforms")} value={platforms} onChange={setPlatforms} />
-        {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
       </div>
     </Modal>
   );
@@ -352,7 +350,7 @@ function AddressModal({ address, onClose }: { address: Address | null; onClose: 
       const body = { label: v.label.trim() || null, recipientName: v.recipientName.trim(), phone: v.phone.trim(), line1: v.line1.trim(), line2: v.line2.trim() || null, city: v.city.trim(), state: v.state.trim(), postalCode: v.postalCode.trim(), country: v.country.trim() };
       return address ? api(`/addresses/${address.id}`, { method: "PATCH", body }) : api("/addresses", { method: "POST", body });
     },
-    { invalidate: ["/addresses"], success: "Address saved", onSuccess: onClose, silent: true },
+    { invalidate: ["/addresses"], success: "Address saved", onSuccess: onClose },
   );
   const f = fieldErrors(save.error);
   return (
@@ -368,7 +366,6 @@ function AddressModal({ address, onClose }: { address: Address | null; onClose: 
         <TextField label="State" value={v.state} onChange={(e) => set("state", e.target.value)} error={f.state} />
         <TextField label="Postal code" value={v.postalCode} onChange={(e) => set("postalCode", e.target.value)} error={f.postalCode} />
       </div>
-      {save.error && !Object.keys(f).length && <div className="mt-4"><ErrorBox error={save.error} /></div>}
     </Modal>
   );
 }
@@ -416,7 +413,7 @@ function Security() {
   const [confirmAll, setConfirmAll] = useState(false);
   const [confirmText, setConfirmText] = useState("");
   const [delPassword, setDelPassword] = useState("");
-  const change = useAction(() => api("/auth/password/change", { method: "POST", body: { currentPassword: cur, newPassword: next } }), { success: "Password changed. Other devices were signed out.", onSuccess: () => { setCur(""); setNext(""); }, silent: true });
+  const change = useAction(() => api("/auth/password/change", { method: "POST", body: { currentPassword: cur, newPassword: next } }), { success: "Password changed. Other devices were signed out.", onSuccess: () => { setCur(""); setNext(""); } });
   const f = fieldErrors(change.error);
   const everywhere = useAction(() => api("/auth/logout", { method: "POST", body: { allDevices: true } }), { onSuccess: () => void logout().then(() => router.replace("/login")) });
   const remove = useAction(() => api("/auth/me", { method: "DELETE", body: { confirm: "DELETE", password: delPassword || undefined } }), { onSuccess: () => void logout().then(() => router.replace("/")) });
@@ -430,7 +427,6 @@ function Security() {
           <div className="space-y-4">
             <TextField label="Current password" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} error={f.currentPassword} />
             <TextField label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={f.newPassword} hint="At least 8 characters" />
-            {change.error && !Object.keys(f).length && <ErrorBox error={change.error} />}
             <Button className="w-full sm:w-auto" loading={change.isPending} disabled={!cur || !next} onClick={() => change.mutate(undefined)}>Update password</Button>
           </div>
         </Panel>

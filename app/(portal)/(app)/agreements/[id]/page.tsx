@@ -6,7 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { MessageButton } from "@/components/app/common";
-import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, DefinitionList, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, DefinitionList, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { bpsToPercent, formatDate, formatMoney, formatPaise, humanize } from "@/lib/format";
@@ -309,7 +309,7 @@ function SubmitModal({ a, d, onClose }: { a: AgreementDetail; d: AgreementDelive
         body: { submissionType: type, contentUrl: upload ? undefined : url.trim(), contentUploadId: upload?.id, captionText: caption.trim() || undefined, creatorNotes: notes.trim() || undefined },
       });
     },
-    { invalidate: ["/agreements"], success: "Submitted for review", onSuccess: onClose, silent: true },
+    { invalidate: ["/agreements"], success: "Submitted for review", onSuccess: onClose },
   );
   const f = fieldErrors(submit.error);
   return (
@@ -323,7 +323,6 @@ function SubmitModal({ a, d, onClose }: { a: AgreementDetail; d: AgreementDelive
         )}
         <TextAreaField label="Caption (optional)" rows={3} value={caption} onChange={(e) => setCaption(e.target.value)} />
         <TextAreaField label="Notes for the brand (optional)" rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />
-        {submit.error && <ErrorBox error={submit.error} />}
       </div>
     </Modal>
   );
@@ -365,9 +364,8 @@ function TermsModal({ a, onClose }: { a: AgreementDetail; onClose: () => void })
   const dirty = useDirty({ amount, schedule, rights, exclusivity, revisions, autoApprove, clauses });
   const save = useAction(
     () => api(`/agreements/${a.id}/terms`, { method: "PATCH", body: { expectedVersion: a.version, agreedAmount: Number(amount), paymentSchedule: schedule, usageRights: rights, exclusivityDays: Number(exclusivity), maxRevisions: Number(revisions), autoApproveDays: Number(autoApprove), customClauses: clauses.trim() || null } }),
-    { invalidate: ["/agreements"], success: "Terms updated — both sides will need to sign again", onSuccess: onClose, silent: true },
+    { invalidate: ["/agreements"], success: "Terms updated — both sides will need to sign again", onSuccess: onClose, message: (e) => (e instanceof ApiError && e.status === 409 ? "The agreement changed while you were editing. Close this and reopen it." : undefined) },
   );
-  const conflict = save.error instanceof ApiError && save.error.status === 409;
   return (
     <Modal open onClose={onClose} wide title="Edit terms" tone="info" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={save.isPending} disabled={!dirty || [amount, exclusivity, revisions, autoApprove].some((x) => x.trim() === "")} onClick={() => save.mutate(undefined)}>Save terms</Button></>}>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -379,7 +377,6 @@ function TermsModal({ a, onClose }: { a: AgreementDetail; onClose: () => void })
         <TextField label="Auto-approve after (days)" type="number" min={1} max={30} value={autoApprove} onChange={(e) => setAutoApprove(e.target.value)} />
         <TextAreaField className="sm:col-span-2" label="Custom clauses" rows={4} value={clauses} onChange={(e) => setClauses(e.target.value)} />
       </div>
-      {save.error && <div className="mt-4"><ErrorBox error={conflict ? new Error("The agreement changed while you were editing. Close this and reopen it.") : save.error} /></div>}
     </Modal>
   );
 }
@@ -399,7 +396,7 @@ function DisputeModal({ a, onClose }: { a: AgreementDetail; onClose: () => void 
   const [reason, setReason] = useState("DELIVERABLE_QUALITY");
   const [text, setText] = useState("");
   const [evidence, setEvidence] = useState("");
-  const open = useAction(() => api(`/agreements/${a.id}/disputes`, { method: "POST", body: { reasonCode: reason, description: text.trim(), evidenceUrls: evidence.trim() ? [evidence.trim()] : [] } }), { invalidate: ["/agreements"], success: "Dispute opened. Pending payouts are on hold while support reviews it.", onSuccess: onClose, silent: true });
+  const open = useAction(() => api(`/agreements/${a.id}/disputes`, { method: "POST", body: { reasonCode: reason, description: text.trim(), evidenceUrls: evidence.trim() ? [evidence.trim()] : [] } }), { invalidate: ["/agreements"], success: "Dispute opened. Pending payouts are on hold while support reviews it.", onSuccess: onClose });
   const f = fieldErrors(open.error);
   return (
     <Modal open onClose={onClose} title="Open a dispute" tone="warning" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={open.isPending} disabled={text.trim().length < 20} onClick={() => open.mutate(undefined)}>Open dispute</Button></>}>
@@ -408,7 +405,6 @@ function DisputeModal({ a, onClose }: { a: AgreementDetail; onClose: () => void 
         <SelectField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} options={options("disputeReasons")} />
         <TextAreaField label="What happened?" rows={5} value={text} onChange={(e) => setText(e.target.value)} error={f.description} hint="At least 20 characters." />
         <TextField label="Evidence link (optional)" type="url" value={evidence} onChange={(e) => setEvidence(e.target.value)} />
-        {open.error && !Object.keys(f).length && <ErrorBox error={open.error} />}
       </div>
     </Modal>
   );

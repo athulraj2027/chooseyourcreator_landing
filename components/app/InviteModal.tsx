@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Button, ErrorBox, Modal, SelectField, TextAreaField, TextField } from "@/components/ui";
+import { Button, Modal, SelectField, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -26,7 +26,7 @@ export function InviteModal({ creator, onClose }: { creator: CreatorProfile; onC
         body: { invitations: [{ creatorId: creator.id, targetPlatform: platform, offeredRate: Number(rate), message: message.trim() || undefined }] },
         idempotencyKey: newIdempotencyKey(),
       }),
-    { invalidate: ["/campaigns"], success: `Invitation sent to ${creator.displayName}`, onSuccess: onClose, silent: true },
+    { invalidate: ["/campaigns"], success: `Invitation sent to ${creator.displayName}`, onSuccess: onClose },
   );
   const f = fieldErrors(send.error);
 
@@ -43,7 +43,6 @@ export function InviteModal({ creator, onClose }: { creator: CreatorProfile; onC
             <TextAreaField label="Message (optional)" rows={3} value={message} onChange={(e) => setMessage(e.target.value)} />
           </>
         )}
-        {send.error && <ErrorBox error={send.error} />}
       </div>
     </Modal>
   );

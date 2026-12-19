@@ -1,7 +1,7 @@
 "use client";
 
 import { keepPreviousData, useMutation, useQueries, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { api, errorMessage, type ApiOptions } from "./api";
+import { api, errorMessage, fieldErrors, type ApiOptions } from "./api";
 import { useToast } from "@/components/Toast";
 
 type Query = NonNullable<ApiOptions["query"]>;
@@ -58,7 +58,7 @@ export function useInvalidate() {
  */
 export function useAction<TVars, TResult = unknown>(
   run: (vars: TVars) => Promise<TResult>,
-  options: { invalidate?: string[]; success?: string | ((r: TResult) => string); onSuccess?: (r: TResult, vars: TVars) => void; silent?: boolean } = {},
+  options: { invalidate?: string[]; success?: string | ((r: TResult) => string); onSuccess?: (r: TResult, vars: TVars) => void; silent?: boolean; /** Replaces the toast text for a failure; return undefined to keep the server's message. */ message?: (error: Error) => string | undefined } = {},
 ) {
   const toast = useToast();
   const invalidate = useInvalidate();
@@ -70,7 +70,9 @@ export function useAction<TVars, TResult = unknown>(
       options.onSuccess?.(result, vars);
     },
     onError: (error) => {
-      if (!options.silent) toast.error(errorMessage(error));
+      // Field validation errors are shown on their fields. Every other failure is a toast.
+      const onFields = Object.keys(fieldErrors(error)).length > 0;
+      if (!options.silent && !onFields) toast.error(options.message?.(error) ?? errorMessage(error));
     },
   });
 }

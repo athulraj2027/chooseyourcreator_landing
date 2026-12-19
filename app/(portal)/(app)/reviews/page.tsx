@@ -6,7 +6,7 @@ import { useTab } from "@/lib/tabs";
 import { Star } from "lucide-react";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { ReviewCard } from "@/components/app/reviews";
-import { Badge, Button, Card, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
+import { Badge, Button, Card, Empty, Modal, PageHeader, Pagination, QueryState, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { formatDate, humanize } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
@@ -75,7 +75,7 @@ function WriteModal({ pending, onClose, existing }: { pending: { agreementId?: s
       const body = { rating, wouldWorkAgain: again, headline: headline.trim() || undefined, comment: comment.trim() || undefined, subRatings: Object.keys(subs).length ? subs : undefined };
       return existing ? api(`/reviews/${existing.id}`, { method: "PATCH", body }) : api(`/reviews/agreements/${pending.agreementId}`, { method: "POST", body });
     },
-    { invalidate: ["/reviews"], success: existing ? "Review updated" : "Review submitted", onSuccess: onClose, silent: true },
+    { invalidate: ["/reviews"], success: existing ? "Review updated" : "Review submitted", onSuccess: onClose },
   );
   const f = fieldErrors(save.error);
   return (
@@ -93,7 +93,6 @@ function WriteModal({ pending, onClose, existing }: { pending: { agreementId?: s
         <Switch label="I'd work with them again" checked={again} onChange={setAgain} />
         <TextField label="Headline (optional)" value={headline} onChange={(e) => setHeadline(e.target.value)} error={f.headline} />
         <TextAreaField label="Your experience (optional)" rows={4} value={comment} onChange={(e) => setComment(e.target.value)} error={f.comment} />
-        {save.error && !Object.keys(f).length && <ErrorBox error={save.error} />}
       </div>
     </Modal>
   );
