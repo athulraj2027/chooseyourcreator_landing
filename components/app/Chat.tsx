@@ -14,28 +14,28 @@ import type { ChatMessage, Conversation, Paged } from "@/lib/types";
 export function Chat({ activeId }: { activeId?: string }) {
   const list = useApi<Paged<Conversation>>("/chat/conversations", { limit: 50 }, { refetchInterval: 30_000 });
   return (
-    <div className="card -mx-1 grid h-[calc(100svh-9.5rem)] min-h-[28rem] overflow-hidden !p-0 md:grid-cols-[18rem_1fr] lg:h-[calc(100svh-8rem)]">
-      <aside className={cn("flex-col overflow-y-auto border-r border-line", activeId ? "hidden md:flex" : "flex")}>
-        <div className="border-b border-line px-4 py-3 text-sm font-semibold">Messages</div>
+    <div className="grid min-h-0 flex-1 bg-surface md:grid-cols-[20rem_1fr]">
+      <aside className={cn("min-h-0 flex-col overflow-y-auto border-r border-line", activeId ? "hidden md:flex" : "flex")}>
+        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-pop-soft px-4 py-3.5 text-pop-dark dark:text-pop"><MessageSquare className="size-4" /><span className="text-sm font-semibold">Messages</span></div>
         {list.isPending ? <Loading variant="rows" /> : list.error ? <div className="p-3"><ErrorBox error={list.error} onRetry={() => void list.refetch()} /></div> : list.data!.items.length === 0 ? (
           <p className="p-5 text-sm text-muted">No conversations yet. Start one from an application or invitation.</p>
         ) : (
           list.data!.items.map((c) => (
-            <Link key={c.id} href={`/messages/${c.id}`} className={cn("flex items-center gap-3 border-b border-line px-4 py-3 hover:bg-wash", c.id === activeId && "bg-wash")}>
+            <Link key={c.id} href={`/messages/${c.id}`} className={cn("flex items-center gap-3 border-b border-line px-4 py-3 hover:bg-wash", c.id === activeId && "bg-pop-soft/70 shadow-[inset_3px_0_0_var(--pop)]")}>
               <Avatar name={c.counterparty.name} src={c.counterparty.imageUrl} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="truncate text-sm font-medium">{c.counterparty.name}</p>
                   <span className="shrink-0 text-[11px] text-muted">{timeAgo(c.lastMessage?.createdAt ?? c.createdAt)}</span>
                 </div>
-                <p className="truncate text-xs text-muted">{c.lastMessage ? c.lastMessage.body || "Attachment" : "No messages yet"}</p>
+                <p className={cn("truncate text-xs", c.unreadCount > 0 ? "font-medium text-ink" : "text-muted")}>{c.lastMessage ? c.lastMessage.body || "Attachment" : "No messages yet"}</p>
               </div>
               {c.unreadCount > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[10px] font-semibold leading-5 text-white">{c.unreadCount}</span>}
             </Link>
           ))
         )}
       </aside>
-      <section className={cn("min-h-0 flex-col", activeId ? "flex" : "hidden md:flex")}>
+      <section className={cn("min-h-0 min-w-0 flex-col", activeId ? "flex" : "hidden md:flex")}>
         {activeId ? <Thread key={activeId} id={activeId} /> : <div className="grid flex-1 place-items-center p-6"><Empty title="Select a conversation" icon={<MessageSquare className="size-5" />} /></div>}
       </section>
     </div>
@@ -146,8 +146,8 @@ function Thread({ id }: { id: string }) {
 
   return (
     <>
-      <div className="flex items-center gap-3 border-b border-line px-4 py-3">
-        <Link href="/messages" aria-label="Back" className="md:hidden"><ArrowLeft className="size-5" /></Link>
+      <div className="flex items-center gap-3 border-b border-line bg-surface px-3 py-2.5 sm:px-4">
+        <Link href="/messages" aria-label="Back to conversations" className="grid size-10 place-items-center rounded-full hover:bg-wash md:hidden"><ArrowLeft className="size-5" /></Link>
         <Avatar name={c.counterparty.name} src={c.counterparty.imageUrl} size={34} />
         <div className="min-w-0">
           <Link href={c.counterparty.role === "BRAND" ? `/brands/${c.counterparty.handle}` : `/creators/${c.counterparty.handle}`} className="block truncate text-sm font-medium hover:underline">{c.counterparty.name}</Link>
@@ -155,7 +155,7 @@ function Thread({ id }: { id: string }) {
         </div>
       </div>
 
-      <div className="flex-1 space-y-2 overflow-y-auto px-4 py-4">
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto bg-pop-soft/50 px-3 py-4 sm:px-6">
         {latest.isPending ? <Loading variant="rows" /> : (
           <>
             {canMoreOlder && <div className="text-center"><Button variant="subtle" size="sm" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>}
@@ -169,7 +169,7 @@ function Thread({ id }: { id: string }) {
       {c.canSend === false ? (
         <p className="border-t border-line bg-wash px-4 py-3 text-center text-xs text-muted">{c.sendBlockedReason ?? "You can read this conversation but can't send new messages."}</p>
       ) : (
-        <form className="border-t border-line p-3" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+        <form className="border-t border-line bg-surface p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           {editing && <p className="mb-2 flex items-center justify-between text-xs text-muted">Editing a message <button type="button" className="cursor-pointer underline" onClick={() => { setEditing(null); setText(""); }}>Cancel</button></p>}
           <div className="flex items-end gap-2">
             <label className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-wash hover:text-ink" aria-label="Attach a file">
@@ -183,9 +183,9 @@ function Thread({ id }: { id: string }) {
               onChange={(e) => onType(e.target.value)}
               onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); submit(); } }}
               placeholder="Write a message"
-              className="max-h-32 min-h-10 flex-1 resize-none rounded-2xl border border-line bg-surface px-4 py-2.5 text-sm outline-none focus:border-ink"
+              className="max-h-32 min-h-10 flex-1 resize-none rounded-3xl border border-line bg-wash px-4 py-2.5 text-base outline-none focus:border-pop sm:text-sm"
             />
-            <Button type="submit" aria-label="Send" className="!size-10 !rounded-full !p-0" loading={sendMsg.isPending || edit.isPending} disabled={!text.trim()}><Send className="size-4" /></Button>
+            <Button type="submit" aria-label="Send" className="!size-10 !rounded-full !border-pop !bg-pop !p-0 !text-white hover:!bg-pop-dark" loading={sendMsg.isPending || edit.isPending} disabled={!text.trim()}><Send className="size-4" /></Button>
           </div>
         </form>
       )}
@@ -194,12 +194,29 @@ function Thread({ id }: { id: string }) {
 }
 
 function Bubble({ m, peerReadAt, onEdit, onDelete }: { m: ChatMessage; peerReadAt: string | null; onEdit: () => void; onDelete: () => void }) {
+  const [open, setOpen] = useState(false);
   const read = m.isMine && peerReadAt && m.createdAt <= peerReadAt;
   const a = m.attachment;
+  const canAct = m.isMine && !m.isDeleted;
+  // Time and ticks sit at the end of the last line, like WhatsApp, so a short message stays a short bubble.
+  const meta = (
+    <span className={cn("float-right ml-3 mt-1.5 inline-flex items-center gap-1 text-[10.5px] leading-none", m.isMine ? "text-white/75" : "text-muted")}>
+      {m.isEdited && !m.isDeleted && <span>edited</span>}
+      <span title={formatDateTime(m.createdAt)}>{new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+      {canAct && (read ? <CheckCheck className="size-3.5 text-sky-300" /> : m.deliveredAt ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />)}
+    </span>
+  );
   return (
-    <div className={cn("group flex", m.isMine ? "justify-end" : "justify-start")}>
-      <div className={cn("max-w-[80%] rounded-2xl px-3.5 py-2 text-sm", m.isMine ? "rounded-br-md bg-ink text-on-ink" : "rounded-bl-md bg-wash ring-1 ring-line")}>
-        {m.isDeleted ? <p className="italic opacity-60">Message deleted</p> : (
+    <div className={cn("flex", m.isMine ? "justify-end" : "justify-start")}>
+      <div
+        onClick={() => canAct && setOpen((o) => !o)}
+        className={cn(
+          "w-fit max-w-[85%] rounded-2xl px-2.5 py-1.5 text-[15px] leading-snug shadow-sm sm:max-w-[70%] sm:text-sm",
+          canAct && "cursor-pointer",
+          m.isMine ? "rounded-br-sm bg-pop text-white" : "rounded-bl-sm bg-surface ring-1 ring-line",
+        )}
+      >
+        {m.isDeleted ? <p className="italic opacity-60">Message deleted{meta}</p> : (
           <>
             {a && (a.contentType.startsWith("image/") ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -207,20 +224,15 @@ function Bubble({ m, peerReadAt, onEdit, onDelete }: { m: ChatMessage; peerReadA
             ) : a.contentType.startsWith("audio/") ? (
               <audio controls src={a.downloadUrl} className="mb-1 max-w-full" />
             ) : (
-              <a href={a.downloadUrl} target="_blank" rel="noopener noreferrer" className="mb-1 flex items-center gap-2 underline"><Download className="size-4" />{a.filename}</a>
+              <a href={a.downloadUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mb-1 flex items-center gap-2 underline"><Download className="size-4" />{a.filename}</a>
             ))}
-            {m.body && <p className="whitespace-pre-wrap break-words">{m.body}</p>}
+            {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}{meta}</p> : <div className="flow-root">{meta}</div>}
           </>
         )}
-        <div className={cn("mt-1 flex items-center justify-end gap-1.5 text-[10px]", m.isMine ? "opacity-70" : "text-muted")}>
-          {m.isEdited && !m.isDeleted && <span>edited</span>}
-          <span title={formatDateTime(m.createdAt)}>{new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
-          {m.isMine && !m.isDeleted && (read ? <CheckCheck className="size-3.5 text-sky-400" /> : m.deliveredAt ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />)}
-        </div>
-        {m.isMine && !m.isDeleted && (
-          <div className="mt-1 hidden justify-end gap-3 text-[11px] opacity-80 group-hover:flex">
-            {m.type === "TEXT" && <button type="button" className="cursor-pointer underline" onClick={onEdit}>Edit</button>}
-            <button type="button" className="inline-flex cursor-pointer items-center gap-1 underline" onClick={onDelete}><Trash2 className="size-3" />Delete</button>
+        {canAct && open && (
+          <div className="mt-1 flex justify-end gap-4 border-t border-white/20 pt-1 text-xs" onClick={(e) => e.stopPropagation()}>
+            {m.type === "TEXT" && <button type="button" className="min-h-8 cursor-pointer underline" onClick={() => { setOpen(false); onEdit(); }}>Edit</button>}
+            <button type="button" className="inline-flex min-h-8 cursor-pointer items-center gap-1 underline" onClick={onDelete}><Trash2 className="size-3" />Delete</button>
           </div>
         )}
       </div>
