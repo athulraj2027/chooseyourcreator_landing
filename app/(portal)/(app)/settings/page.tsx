@@ -305,7 +305,7 @@ function DigiLocker() {
 // ---- addresses ----------------------------------------------------------------------------
 
 function Addresses() {
-  const query = useApi<{ addresses: Address[] }>("/addresses");
+  const query = useApi<{ items: Address[] }>("/addresses");
   const [editing, setEditing] = useState<Address | "new" | null>(null);
   const opts = { invalidate: ["/addresses"] };
   const makeDefault = useAction((id: string) => api(`/addresses/${id}/default`, { method: "PATCH" }), opts);
@@ -318,10 +318,10 @@ function Addresses() {
         text="Used when a brand needs to ship you a product. Only the brand on an active agreement can see your default address."
         action={<Button size="sm" className="w-full sm:w-auto" onClick={() => setEditing("new")}><Plus className="size-3.5" /> Add address</Button>}
       >
-        <QueryState query={query} isEmpty={(d) => d.addresses.length === 0} empty={<Empty title="No addresses saved" />}>
-          {({ addresses }) => (
+        <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No addresses saved" />}>
+          {({ items }) => (
             <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-              {addresses.map((a) => (
+              {items.map((a) => (
                 <div key={a.id} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-wash p-4">
                   <address className="min-w-0 flex-1 break-words text-sm not-italic">
                     <p className="flex flex-wrap items-center gap-2 font-medium">{a.label ?? "Address"} {a.isDefault && <Badge tone="blue">Default</Badge>}</p>
