@@ -3,7 +3,7 @@
 import { useDirty } from "@/lib/useDirty";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Camera, CheckCircle2, Clapperboard, Globe, Languages, Mail, MapPin, Pencil, Plus, ShieldCheck, UserRound, Wallet } from "lucide-react";
+import { Camera, CheckCircle2, Clapperboard, Globe, KeyRound, Languages, Mail, MapPin, MonitorSmartphone, Pencil, Plus, ShieldCheck, Trash2, UserRound, Wallet } from "lucide-react";
 import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -257,6 +257,23 @@ function BrandProfileModal({ onClose }: { onClose: () => void }) {
   );
 }
 
+/** A full-width settings section: icon chip, title and short description on the left, an optional action on the right. */
+function Panel({ icon, title, text, action, tone, className, children }: { icon: React.ReactNode; title: string; text?: string; action?: React.ReactNode; tone?: "danger"; className?: string; children?: React.ReactNode }) {
+  return (
+    <Card className={`w-full !p-0 ${tone === "danger" ? "!border-accent/30" : ""} ${className ?? ""}`}>
+      <div className="flex flex-wrap items-start gap-3 p-4 sm:p-6">
+        <span className={`grid size-10 shrink-0 place-items-center rounded-lg [&>svg]:size-5 ${tone === "danger" ? "bg-accent/12 text-accent" : "bg-pop-soft text-pop-dark dark:text-pop"}`}>{icon}</span>
+        <div className="min-w-0 flex-1 basis-56">
+          <h2 className="font-semibold">{title}</h2>
+          {text && <p className="mt-0.5 text-sm text-muted">{text}</p>}
+        </div>
+        {action}
+      </div>
+      {children && <div className="border-t border-line p-4 sm:p-6">{children}</div>}
+    </Card>
+  );
+}
+
 // ---- social / digilocker ------------------------------------------------------------------
 
 function DigiLocker() {
@@ -265,17 +282,23 @@ function DigiLocker() {
   const [confirm, setConfirm] = useState(false);
   const disconnect = useAction(() => api("/digilocker/me", { method: "DELETE" }), { invalidate: ["/digilocker"], success: "Disconnected", onSuccess: () => setConfirm(false) });
   return (
-    <Card className="max-w-2xl space-y-3">
-      <SectionTitle>DigiLocker</SectionTitle>
-      <p className="text-sm text-muted">Agreements are signed with your DigiLocker identity, so both sides know who signed.</p>
-      {query.isPending ? null : query.data ? (
-        <>
-          <p className="flex items-center gap-2 text-sm"><ShieldCheck className="size-4 text-green-600" /><b>{query.data.account.verifiedName}</b> · {query.data.account.maskedIdentifier} · verified {formatDate(query.data.account.verifiedAt)}</p>
-          <Button variant="danger" size="sm" onClick={() => setConfirm(true)}>Disconnect</Button>
-        </>
-      ) : <Button loading={connect.isPending} onClick={() => connect.mutate(undefined)}>Connect DigiLocker</Button>}
+    <>
+      <Panel
+        icon={<ShieldCheck />}
+        title="DigiLocker"
+        text="Agreements are signed with your DigiLocker identity, so both sides know who signed."
+        action={query.data ? <Button variant="danger" size="sm" className="w-full sm:w-auto" onClick={() => setConfirm(true)}>Disconnect</Button> : query.isPending ? null : <Button className="w-full sm:w-auto" loading={connect.isPending} onClick={() => connect.mutate(undefined)}>Connect DigiLocker</Button>}
+      >
+        {query.isPending ? null : query.data ? (
+          <dl className="grid gap-4 sm:grid-cols-3">
+            <div><dt className="text-xs font-medium text-muted">Verified name</dt><dd className="mt-0.5 text-sm font-medium">{query.data.account.verifiedName}</dd></div>
+            <div><dt className="text-xs font-medium text-muted">Identifier</dt><dd className="mt-0.5 text-sm font-medium">{query.data.account.maskedIdentifier}</dd></div>
+            <div><dt className="text-xs font-medium text-muted">Verified on</dt><dd className="mt-0.5 flex items-center gap-1.5 text-sm font-medium"><CheckCircle2 className="size-4 text-green-600" />{formatDate(query.data.account.verifiedAt)}</dd></div>
+          </dl>
+        ) : <p className="text-sm text-muted">Not connected yet. You need it to sign agreements.</p>}
+      </Panel>
       <ConfirmModal open={confirm} onClose={() => setConfirm(false)} title="Disconnect DigiLocker?" text="Agreements you've already signed stay valid. You'll need to reconnect to sign new ones." confirmLabel="Disconnect" danger loading={disconnect.isPending} onConfirm={() => disconnect.mutate(undefined)} />
-    </Card>
+    </>
   );
 }
 
@@ -288,26 +311,35 @@ function Addresses() {
   const makeDefault = useAction((id: string) => api(`/addresses/${id}/default`, { method: "PATCH" }), opts);
   const remove = useAction((id: string) => api(`/addresses/${id}`, { method: "DELETE" }), { ...opts, success: "Address removed" });
   return (
-    <div className="max-w-3xl space-y-4">
-      <p className="text-sm text-muted">Used when a brand needs to ship you a product. Only the brand on an active agreement can see your default address.</p>
-      <div className="flex justify-end"><Button size="sm" onClick={() => setEditing("new")}><Plus className="size-3.5" /> Add address</Button></div>
-      <QueryState query={query} isEmpty={(d) => d.addresses.length === 0} empty={<Empty title="No addresses saved" />}>
-        {({ addresses }) => addresses.map((a) => (
-          <Card key={a.id} className="flex flex-wrap items-start gap-3 !p-4">
-            <address className="min-w-0 flex-1 text-sm not-italic">
-              <p className="font-medium">{a.label ?? "Address"} {a.isDefault && <Badge tone="blue">Default</Badge>}</p>
-              <p className="text-muted">{a.recipientName} · {a.phone}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{a.city}, {a.state} {a.postalCode}, {a.country}</p>
-            </address>
-            <div className="flex gap-1.5">
-              {!a.isDefault && <Button size="sm" variant="ghost" onClick={() => makeDefault.mutate(a.id)}>Make default</Button>}
-              <Button size="sm" variant="ghost" onClick={() => setEditing(a)}>Edit</Button>
-              <ConfirmButton size="sm" variant="subtle" onConfirm={() => remove.mutate(a.id)} confirm={{ title: "Delete this address?", text: "It is removed from your account for good.", confirmLabel: "Delete", tone: "danger" }}>Delete</ConfirmButton>
+    <>
+      <Panel
+        icon={<MapPin />}
+        title="Shipping addresses"
+        text="Used when a brand needs to ship you a product. Only the brand on an active agreement can see your default address."
+        action={<Button size="sm" className="w-full sm:w-auto" onClick={() => setEditing("new")}><Plus className="size-3.5" /> Add address</Button>}
+      >
+        <QueryState query={query} isEmpty={(d) => d.addresses.length === 0} empty={<Empty title="No addresses saved" />}>
+          {({ addresses }) => (
+            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+              {addresses.map((a) => (
+                <div key={a.id} className="flex min-w-0 flex-col gap-4 rounded-xl border border-line bg-wash p-4">
+                  <address className="min-w-0 flex-1 break-words text-sm not-italic">
+                    <p className="flex flex-wrap items-center gap-2 font-medium">{a.label ?? "Address"} {a.isDefault && <Badge tone="blue">Default</Badge>}</p>
+                    <p className="mt-1 text-muted">{a.recipientName} · {a.phone}<br />{a.line1}{a.line2 ? `, ${a.line2}` : ""}<br />{a.city}, {a.state} {a.postalCode}, {a.country}</p>
+                  </address>
+                  <div className="flex flex-wrap gap-1.5">
+                    {!a.isDefault && <Button size="sm" variant="ghost" onClick={() => makeDefault.mutate(a.id)}>Make default</Button>}
+                    <Button size="sm" variant="ghost" onClick={() => setEditing(a)}>Edit</Button>
+                    <ConfirmButton size="sm" variant="subtle" onConfirm={() => remove.mutate(a.id)} confirm={{ title: "Delete this address?", text: "It is removed from your account for good.", confirmLabel: "Delete", tone: "danger" }}>Delete</ConfirmButton>
+                  </div>
+                </div>
+              ))}
             </div>
-          </Card>
-        ))}
-      </QueryState>
+          )}
+        </QueryState>
+      </Panel>
       {editing && <AddressModal address={editing === "new" ? null : editing} onClose={() => setEditing(null)} />}
-    </div>
+    </>
   );
 }
 
@@ -367,10 +399,11 @@ function Verify() {
   const { user } = useAuth();
   const [phone, setPhone] = useState(user?.phone ?? "");
   return (
-    <div className="max-w-xl space-y-4">
-      <p className="text-sm text-muted">Verified contact details protect your account and are needed for some actions.</p>
-      <OtpRow channel="PHONE" target={phone} onTarget={setPhone} verified={!!user?.phoneVerifiedAt} />
-    </div>
+    <Panel icon={<CheckCircle2 />} title="Verification" text="Verified contact details protect your account and are needed for some actions.">
+      <div className="grid gap-4 md:grid-cols-2">
+        <OtpRow channel="PHONE" target={phone} onTarget={setPhone} verified={!!user?.phoneVerifiedAt} />
+      </div>
+    </Panel>
   );
 }
 
@@ -391,25 +424,22 @@ function Security() {
   const rows = activity.data?.items ?? activity.data?.activity ?? [];
 
   return (
-    <div className="max-w-xl space-y-6">
-      <Card className="space-y-4">
-        <SectionTitle>Change password</SectionTitle>
-        <TextField label="Current password" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} error={f.currentPassword} />
-        <TextField label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={f.newPassword} hint="At least 8 characters" />
-        {change.error && !Object.keys(f).length && <ErrorBox error={change.error} />}
-        <Button loading={change.isPending} disabled={!cur || !next} onClick={() => change.mutate(undefined)}>Update password</Button>
-      </Card>
-      <Card className="space-y-3">
-        <SectionTitle>Sessions</SectionTitle>
-        <Button variant="ghost" size="sm" onClick={() => setConfirmAll(true)}>Sign out of all devices</Button>
-        <ConfirmModal open={confirmAll} onClose={() => setConfirmAll(false)} title="Sign out of all devices?" text="Every device where you are signed in, including this one, will need to sign in again." confirmLabel="Sign out everywhere" loading={everywhere.isPending} onConfirm={() => everywhere.mutate(undefined)} />
-        {rows.length > 0 && <ul className="divide-y divide-line text-sm">{rows.map((r) => <li key={r.id} className="flex justify-between py-2"><span>{humanize(r.action)}</span><span className="text-xs text-muted">{formatDateTime(r.createdAt)}</span></li>)}</ul>}
-      </Card>
-      <Card className="space-y-3 !border-accent/30">
-        <SectionTitle>Delete account</SectionTitle>
-        <p className="text-sm text-muted">Your profile is anonymised and you're signed out everywhere. This can't be undone.</p>
-        <Button variant="danger" size="sm" onClick={() => setDel(true)}>Delete my account</Button>
-      </Card>
+    <div className="space-y-4 sm:space-y-6">
+      <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2">
+        <Panel icon={<KeyRound />} title="Change password" text="You'll be signed out of your other devices.">
+          <div className="space-y-4">
+            <TextField label="Current password" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} error={f.currentPassword} />
+            <TextField label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={f.newPassword} hint="At least 8 characters" />
+            {change.error && !Object.keys(f).length && <ErrorBox error={change.error} />}
+            <Button className="w-full sm:w-auto" loading={change.isPending} disabled={!cur || !next} onClick={() => change.mutate(undefined)}>Update password</Button>
+          </div>
+        </Panel>
+        <Panel icon={<MonitorSmartphone />} title="Sessions" text="Recent activity on your account." action={<Button variant="ghost" size="sm" className="w-full sm:w-auto" onClick={() => setConfirmAll(true)}>Sign out of all devices</Button>}>
+          {rows.length > 0 ? <ul className="divide-y divide-line text-sm">{rows.map((r) => <li key={r.id} className="flex flex-wrap justify-between gap-x-3 py-2"><span>{humanize(r.action)}</span><span className="text-xs text-muted">{formatDateTime(r.createdAt)}</span></li>)}</ul> : <p className="text-sm text-muted">No recent activity.</p>}
+        </Panel>
+      </div>
+      <ConfirmModal open={confirmAll} onClose={() => setConfirmAll(false)} title="Sign out of all devices?" text="Every device where you are signed in, including this one, will need to sign in again." confirmLabel="Sign out everywhere" loading={everywhere.isPending} onConfirm={() => everywhere.mutate(undefined)} />
+      <Panel tone="danger" icon={<Trash2 />} title="Delete account" text="Your profile is anonymised and you're signed out everywhere. This can't be undone." action={<Button variant="danger" size="sm" className="w-full sm:w-auto" onClick={() => setDel(true)}>Delete my account</Button>} />
       <Modal open={del} onClose={() => setDel(false)} title="Delete account" footer={<><Button variant="ghost" onClick={() => setDel(false)}>Cancel</Button><Button variant="danger" loading={remove.isPending} disabled={confirmText !== "DELETE"} onClick={() => remove.mutate(undefined)}>Delete forever</Button></>}>
         <div className="space-y-4">
           <TextField label='Type "DELETE" to confirm' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
