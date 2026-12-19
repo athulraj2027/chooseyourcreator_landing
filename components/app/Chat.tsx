@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Trash2 } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Trash2, TriangleAlert } from "lucide-react";
 import { Avatar, Button, Empty, ErrorBox, Loading, Spinner } from "@/components/ui";
-import { api } from "@/lib/api";
+import { api, errorMessage, fieldErrors } from "@/lib/api";
 import { cn, formatDateTime, timeAgo } from "@/lib/format";
 import { useRealtime, useRealtimeEvent } from "@/lib/realtime";
 import { useAction, useApi, useInvalidate } from "@/lib/query";
@@ -85,11 +85,16 @@ function Thread({ id }: { id: string }) {
 
   const sendMsg = useAction((v: { body?: string; attachmentUploadId?: string }) => api(`/chat/conversations/${id}/messages`, { method: "POST", body: v }), {
     invalidate: [`/chat/conversations/${id}`, "/chat/conversations"],
+    silent: true,
   });
   const edit = useAction((v: { messageId: string; body: string }) => api(`/chat/conversations/${id}/messages/${v.messageId}`, { method: "PATCH", body: { body: v.body } }), {
     invalidate: [`/chat/conversations/${id}`],
     onSuccess: () => { setEditing(null); setText(""); setOlder([]); },
+    silent: true,
   });
+  // The server refuses links (and anything else it dislikes) with a plain message: show it by the composer.
+  const sendError = sendMsg.error ?? edit.error;
+  const sendErrorText = sendError ? fieldErrors(sendError).body ?? errorMessage(sendError) : null;
   const remove = useAction((messageId: string) => api(`/chat/conversations/${id}/messages/${messageId}`, { method: "DELETE" }), {
     invalidate: [`/chat/conversations/${id}`],
     onSuccess: () => setOlder([]),
@@ -119,6 +124,7 @@ function Thread({ id }: { id: string }) {
 
   function onType(value: string) {
     setText(value);
+    if (sendError) { sendMsg.reset(); edit.reset(); }
     const now = Date.now();
     if (connected && now - lastTypingSent.current > 1500) {
       lastTypingSent.current = now;
@@ -170,6 +176,7 @@ function Thread({ id }: { id: string }) {
         <p className="border-t border-line bg-wash px-4 py-3 text-center text-xs text-muted">{c.sendBlockedReason ?? "You can read this conversation but can't send new messages."}</p>
       ) : (
         <form className="border-t border-line bg-surface p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+          {sendErrorText && <p role="alert" className="mb-2 flex items-center gap-1.5 text-xs text-accent"><TriangleAlert className="size-3.5 shrink-0" />{sendErrorText}</p>}
           {editing && <p className="mb-2 flex items-center justify-between text-xs text-muted">Editing a message <button type="button" className="cursor-pointer underline" onClick={() => { setEditing(null); setText(""); }}>Cancel</button></p>}
           <div className="flex items-end gap-2">
             <label className="grid size-10 shrink-0 cursor-pointer place-items-center rounded-full text-muted hover:bg-wash hover:text-ink" aria-label="Attach a file">
