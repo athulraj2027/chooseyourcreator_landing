@@ -170,7 +170,6 @@ export function CreatorDashboardView() {
   }, [filters, agreementsQ.data, payoutsQ.data, applicationsQ.data, invitationsQ.data, postsQ.data, reviewsQ.data, socialQ.data]);
 
   const attention = [
-    { show: d.attention.toSign > 0, text: `${d.attention.toSign} agreement${d.attention.toSign === 1 ? "" : "s"} waiting for your signature`, href: "/agreements", cta: "Review" },
     { show: d.attention.payouts > 0, text: `${d.attention.payouts} payout${d.attention.payouts === 1 ? " needs" : "s need"} your bank details or a retry`, href: "/earnings", cta: "Fix" },
     { show: d.attention.invites > 0, text: `${d.attention.invites} pending invitation${d.attention.invites === 1 ? "" : "s"} from brands`, href: "/applications?tab=invitations", cta: "Respond" },
     { show: (pendingReviews.total ?? 0) > 0, text: `${pendingReviews.total} collaboration${pendingReviews.total === 1 ? "" : "s"} waiting for your review`, href: "/reviews", cta: "Write" },

@@ -27,6 +27,8 @@ function Detail({ a }: { a: AgreementDetail }) {
   const { label } = useMeta();
   const isBrand = role === "BRAND";
   const mySigned = isBrand ? a.brandSignedAt : a.creatorSignedAt;
+  // The creator signs first; the brand countersigns.
+  const waitingForCreator = isBrand && !a.creatorSignedAt;
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [disputing, setDisputing] = useState(false);
@@ -78,8 +80,9 @@ function Detail({ a }: { a: AgreementDetail }) {
           {/* Next step */}
           {a.status === "PENDING_SIGNATURES" && (
             <Card className="space-y-3 !border-pop/40 !bg-pop-soft">
-              <p className="font-medium">{mySigned ? "Waiting for the other side to sign" : "Review the terms, then sign"}</p>
-              {!mySigned && (
+              <p className="font-medium">{mySigned ? (isBrand ? "Both sides signed" : "Waiting for the brand to countersign") : waitingForCreator ? "Waiting for the creator to sign first" : isBrand ? "The creator has signed. Your turn." : "You sign first. Review the terms, then sign"}</p>
+              {!mySigned && waitingForCreator && <p className="text-sm text-muted">The creator signs first, then you countersign. We'll let you know as soon as they have.</p>}
+              {!mySigned && !waitingForCreator && (
                 <>
                   <p className="text-sm text-muted">Signing uses your DigiLocker identity and locks these exact terms (fingerprint {a.termsHash.slice(0, 10)}…).</p>
                   {digilocker.isPending ? null : digilocker.data ? (
@@ -191,8 +194,8 @@ function Detail({ a }: { a: AgreementDetail }) {
           </Card>
           <Card className="space-y-2 text-sm">
             <SectionTitle>Signatures</SectionTitle>
-            <Row k="Brand" v={a.brandSignedAt ? formatDate(a.brandSignedAt) : "Pending"} />
-            <Row k="Creator" v={a.creatorSignedAt ? formatDate(a.creatorSignedAt) : "Pending"} />
+            <Row k="Creator (signs first)" v={a.creatorSignedAt ? formatDate(a.creatorSignedAt) : "Pending"} />
+            <Row k="Brand" v={a.brandSignedAt ? formatDate(a.brandSignedAt) : a.creatorSignedAt ? "Pending" : "After the creator"} />
             {a.signatures.map((s) => <p key={s.id} className="text-xs text-muted">{s.legalName} ({humanize(s.signerRole)}) · {formatDate(s.signedAt)}</p>)}
           </Card>
           {isBrand && a.status === "ACTIVE" && <ShippingAddress id={a.id} />}

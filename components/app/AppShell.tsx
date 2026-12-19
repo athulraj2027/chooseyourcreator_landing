@@ -7,6 +7,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
   BarChart3,
+  Briefcase,
   Building2,
   ArrowLeft,
   ChevronDown,
@@ -31,6 +32,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { NotificationBell } from "@/components/app/NotificationBell";
+import { SignReminderModal } from "@/components/app/SignReminderModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, Button, ConfirmModal, PageSkeleton, Skeleton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -58,6 +60,7 @@ const CREATOR_NAV: NavSection[] = [
     items: [
       { href: "/campaigns", label: "Find campaigns", icon: Search },
       { href: "/applications", label: "Applications", icon: Megaphone, badge: "invitations", children: [{ tab: "applications", label: "My applications" }, { tab: "invitations", label: "Invitations", badge: "invitations" }] },
+      { href: "/works", label: "Active works", icon: Briefcase },
       { href: "/agreements", label: "Agreements", icon: FileSignature },
       { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
     ],
@@ -95,6 +98,7 @@ const BRAND_NAV: NavSection[] = [
     items: [
       { href: "/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/creators", label: "Find creators", icon: Search },
+      { href: "/works", label: "Active works", icon: Briefcase },
       { href: "/agreements", label: "Agreements", icon: FileSignature },
       { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
     ],
@@ -347,6 +351,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
+      <SignReminderModal />
       <ConfirmModal
         open={confirmOut}
         onClose={() => setConfirmOut(false)}

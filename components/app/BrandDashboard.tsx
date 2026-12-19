@@ -210,7 +210,6 @@ export function BrandDashboardView() {
   const atLimit = !!plan && !unlimited && d.openCount >= plan.maxActiveCampaigns;
 
   const attention = [
-    { show: d.attention.toSign > 0, text: `${d.attention.toSign} agreement${d.attention.toSign === 1 ? "" : "s"} waiting for your signature`, href: "/agreements", cta: "Sign" },
     { show: d.attention.toPay > 0, text: `${d.attention.toPay} agreement${d.attention.toPay === 1 ? " is" : "s are"} signed and waiting for your payment`, href: "/agreements", cta: "Pay" },
     { show: waitingTotal > 0, text: `${waitingTotal} applicant${waitingTotal === 1 ? " is" : "s are"} waiting for your decision`, href: waiting[0] ? `/campaigns/${waiting[0].campaign.id}` : "/campaigns", cta: "Review" },
     { show: d.attention.disputed > 0, text: `${d.attention.disputed} agreement${d.attention.disputed === 1 ? " is" : "s are"} in dispute`, href: "/agreements", cta: "Open" },
