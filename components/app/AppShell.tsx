@@ -256,6 +256,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     );
   }
 
+  // Messages fill the whole area under the top bar: no page padding, no Back button.
+  const flush = pathname.startsWith("/messages");
   const sections = role === "BRAND" ? BRAND_NAV : CREATOR_NAV;
   const avatar = creator?.avatarUrl ?? brand?.logoUrl ?? null;
   const unverified = user && !user.phoneVerifiedAt;
@@ -288,7 +290,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {account}
       </aside>
 
-      <div className="flex min-h-svh min-w-0 flex-col bg-backdrop">
+      <div className={cn("flex min-w-0 flex-col bg-backdrop", flush ? "h-svh" : "min-h-svh")}>
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-backdrop/85 px-4 backdrop-blur-md sm:px-6">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-wash lg:hidden">
             <Menu className="size-5" />
@@ -315,8 +317,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="w-full flex-1 px-4 py-6 sm:px-6 sm:py-8">
-          {pathname !== "/dashboard" && (
+        <main className={cn("w-full flex-1", flush ? "flex min-h-0 flex-col" : "px-4 py-6 sm:px-6 sm:py-8")}>
+          {pathname !== "/dashboard" && !flush && (
             <button
               type="button"
               onClick={() => (window.history.length > 1 ? router.back() : router.push("/dashboard"))}
@@ -366,7 +368,7 @@ function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const tab = useSearchParams().get("tab") ?? "";
   return (
-    <div key={`${pathname}?${tab}`} className="page-in">
+    <div key={`${pathname}?${tab}`} className={cn("page-in", pathname.startsWith("/messages") && "flex min-h-0 flex-1 flex-col")}>
       {children}
     </div>
   );
