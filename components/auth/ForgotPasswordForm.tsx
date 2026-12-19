@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button, ErrorToast, TextField } from "@/components/ui";
 import { checkEmail, focusFirstInvalid } from "@/lib/validate";
-import { api, fieldErrors } from "@/lib/api";
+import { ApiError, api, fieldErrors } from "@/lib/api";
 import { sidePath, type Side } from "@/lib/side";
 
 export function ForgotPasswordForm({ role }: { role: Side }) {
@@ -17,6 +17,9 @@ export function ForgotPasswordForm({ role }: { role: Side }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const fields = fieldErrors(error);
+  // The server says so when no account has this email: show it on the field and as a toast.
+  const noAccount = error instanceof ApiError && error.code === "NOT_FOUND";
+  const noAccountText = "No account found with this email. Check the address and try again.";
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -51,8 +54,8 @@ export function ForgotPasswordForm({ role }: { role: Side }) {
             <h1 className="h-display text-3xl">Reset your password</h1>
             <p className="mt-1 text-sm text-muted">We'll email you a code.</p>
           </div>
-          <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} check={checkEmail} error={localEmail ?? fields.email} />
-          <ErrorToast error={!fields.email ? error : null} />
+          <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} check={checkEmail} error={localEmail ?? fields.email ?? (noAccount ? noAccountText : undefined)} />
+          <ErrorToast error={!fields.email ? error : null} message={noAccount ? "No account with this email. Check it and try again." : undefined} />
           <Button type="submit" loading={busy} disabled={!email.trim()} className="w-full min-h-12 !rounded-full !text-base">
             Send code
           </Button>
@@ -72,7 +75,7 @@ export function ForgotPasswordForm({ role }: { role: Side }) {
         >
           <div>
             <h1 className="h-display text-3xl">Enter the code</h1>
-            <p className="mt-1 text-sm text-muted">If {email} has an account, a code is on its way.</p>
+            <p className="mt-1 text-sm text-muted">We sent a code to {email.trim()}. Enter it below with your new password.</p>
           </div>
           <TextField label="Code" inputMode="numeric" required value={code} onChange={(e) => setCode(e.target.value)} error={fields.code} />
           <TextField label="New password" type="password" autoComplete="new-password" required value={newPassword} onChange={(e) => setNewPassword(e.target.value)} error={fields.newPassword} hint="At least 8 characters" />
