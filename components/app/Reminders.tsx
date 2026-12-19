@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, usePathname } from "next/navigation";
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { ArrowRight } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
 
@@ -31,7 +31,15 @@ const Ctx = createContext<Store | null>(null);
 
 export function RemindersProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Store["items"]>({});
-  const value = useMemo<Store>(() => ({ items, set: (source, list) => setItems((s) => ({ ...s, [source]: list })) }), [items]);
+  // `set` must keep its identity: it is an effect dependency of every source, so a new one on each change loops forever.
+  const set = useCallback<Store["set"]>((source, list) => {
+    setItems((s) => {
+      const before = s[source] ?? [];
+      const same = before.length === list.length && before.every((r, i) => r.id === list[i]?.id && r.text === list[i]?.text);
+      return same ? s : { ...s, [source]: list };
+    });
+  }, []);
+  const value = useMemo<Store>(() => ({ items, set }), [items, set]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
