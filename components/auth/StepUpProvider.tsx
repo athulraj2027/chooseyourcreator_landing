@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useToast } from "@/components/Toast";
 import { Button, Modal, Spinner, TextField } from "@/components/ui";
 import { api, errorMessage, setStepUp, setStepUpHandler } from "@/lib/api";
 
@@ -52,11 +53,12 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | undefined>();
   const [busy, setBusy] = useState(false);
+  const toast = useToast();
 
   useEffect(() => {
     api<{ hasPassword: boolean }>("/auth/me")
       .then((me) => setHasPassword(me.hasPassword))
-      .catch((e) => setError(errorMessage(e)));
+      .catch((e) => toast.error(errorMessage(e)));
   }, []);
 
   const needsCode = hasPassword === false;
@@ -69,7 +71,7 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
       await api("/auth/step-up/code", { method: "POST" });
       setCodeSent(true);
     } catch (e) {
-      setError(errorMessage(e));
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -92,7 +94,7 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
       setStepUp(proof);
       onDone();
     } catch (e) {
-      setError(errorMessage(e));
+      toast.error(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -121,7 +123,7 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
     <Modal open onClose={onCancel} tone="security" title="Confirm it's you" footer={footer}>
       <form id="step-up-form" noValidate onSubmit={submit} className="space-y-4">
         <p className="text-sm text-muted">
-          {hasPassword === null && !error
+          {hasPassword === null
             ? "One moment…"
             : needsCode
               ? codeSent
@@ -129,7 +131,7 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
                 : "This action needs a quick check. We'll email you a 6-digit code."
               : "This action needs a quick check. Enter your password to continue."}
         </p>
-        {hasPassword === null && !error && <Spinner />}
+        {hasPassword === null && <Spinner />}
         {showInput && (
           <TextField
             label={needsCode ? "Emailed code" : "Password"}
@@ -143,7 +145,6 @@ function StepUpPrompt({ onDone, onCancel }: { onDone: () => void; onCancel: () =
             error={error}
           />
         )}
-        {!showInput && error && <p className="text-sm text-accent">{error}</p>}
       </form>
     </Modal>
   );

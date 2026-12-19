@@ -7,7 +7,7 @@ import { Check, MapPin, Send, Star, TriangleAlert, Users } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { DataView, ViewBar, useViewMode, type Column } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
-import { Avatar, Badge, Button, Empty, ErrorBox, LinkButton, Modal, PageHeader, Pagination, QueryState, Switch, Tags, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, Button, Empty, LinkButton, Modal, PageHeader, Pagination, QueryState, Switch, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { compact, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -267,7 +267,7 @@ function InviteMany({ campaign: c, chosen, onClose, onSent }: { campaign: Campai
         body: { invitations: chosen.map((m) => ({ creatorId: m.creator.id, targetPlatform: m.match.platform, offeredRate: Number(rates[m.creator.id]), message: message.trim() || undefined })) },
         idempotencyKey: key.current,
       }),
-    { invalidate: [`/campaigns/${c.id}`], success: `${chosen.length} invitation${chosen.length === 1 ? "" : "s"} sent`, onSuccess: onSent, silent: true },
+    { invalidate: [`/campaigns/${c.id}`], success: `${chosen.length} invitation${chosen.length === 1 ? "" : "s"} sent`, onSuccess: onSent },
   );
   const key = { current: newIdempotencyKey() };
   const f = fieldErrors(send.error);
@@ -298,7 +298,6 @@ function InviteMany({ campaign: c, chosen, onClose, onSent }: { campaign: Campai
           ))}
         </div>
         <TextAreaField label="Message to all (optional)" rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} error={f.message} />
-        {send.error && <ErrorBox error={send.error} />}
       </div>
     </Modal>
   );

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Copy } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
-import { Badge, Button, Card, DefinitionList, ErrorBox, PageHeader, QueryState, SectionTitle, Stat, StatusBadge, TextField } from "@/components/ui";
+import { Badge, Button, Card, DefinitionList, PageHeader, QueryState, SectionTitle, Stat, StatusBadge, TextField } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatDate, formatPaise, humanize } from "@/lib/format";
 import { useToast } from "@/components/Toast";
@@ -62,7 +62,6 @@ export default function ReferralsPage() {
                   <Button loading={submit.isPending} disabled={!url.trim()} onClick={() => submit.mutate(undefined)}>Submit</Button>
                 </div>
               )}
-              {submit.error && <ErrorBox error={submit.error} />}
               <p className="text-xs text-muted">Status: {humanize(a.commissionWaiver)}</p>
             </Card>
           </div>

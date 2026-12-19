@@ -133,7 +133,7 @@ function Checkout({ plan, interval, onClose }: { plan: Plan; interval: string; o
             <p className="flex justify-between font-medium"><span>Total today</span>{formatPaise(p.totalAmountPaise)}</p>
           </div>
         )}
-        {(go.error || pv.error) && <ErrorBox error={go.error ?? pv.error} />}
+        {pv.error && <ErrorBox error={pv.error} />}
         <p className="text-xs text-muted">You'll be taken to our payment partner to pay. Your plan changes when the payment is confirmed.</p>
       </div>
     </Modal>
@@ -145,7 +145,7 @@ function CustomRequest({ onClose }: { onClose: () => void }) {
   const [email, setEmail] = useState("");
   const [notes, setNotes] = useState("");
   const [interval, setInterval] = useState("ANNUAL");
-  const send = useAction(() => api("/plans/custom-requests", { method: "POST", body: { contactName: name.trim(), contactEmail: email.trim(), billingInterval: interval, notes: notes.trim() || undefined } }), { invalidate: ["/plans"], success: "Request sent — we'll be in touch", onSuccess: onClose, silent: true });
+  const send = useAction(() => api("/plans/custom-requests", { method: "POST", body: { contactName: name.trim(), contactEmail: email.trim(), billingInterval: interval, notes: notes.trim() || undefined } }), { invalidate: ["/plans"], success: "Request sent — we'll be in touch", onSuccess: onClose });
   const f = fieldErrors(send.error);
   return (
     <Modal open onClose={onClose} tone="money" title="Request a custom plan" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} disabled={!name.trim() || !email.trim()} onClick={() => send.mutate(undefined)}>Send request</Button></>}>
@@ -154,7 +154,6 @@ function CustomRequest({ onClose }: { onClose: () => void }) {
         <TextField label="Email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} error={f.contactEmail} />
         <SelectField label="Billing" value={interval} onChange={(e) => setInterval(e.target.value)} options={[{ value: "MONTHLY", label: "Monthly" }, { value: "ANNUAL", label: "Annual" }]} />
         <TextAreaField label="What do you need?" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} error={f.notes} />
-        {send.error && !Object.keys(f).length && <ErrorBox error={send.error} />}
       </div>
     </Modal>
   );

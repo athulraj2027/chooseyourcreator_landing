@@ -134,7 +134,7 @@ function ApplyModal({ campaign: c, open, onClose }: { campaign: Campaign; open: 
   const [pitch, setPitch] = useState("");
   const apply = useAction(
     () => api(`/campaigns/${c.id}/applications`, { method: "POST", body: { targetPlatform: platform, proposedRate: Number(rate), pitch: pitch.trim() }, idempotencyKey: newIdempotencyKey() }),
-    { invalidate: ["/campaigns"], success: "Application sent", onSuccess: onClose, silent: true },
+    { invalidate: ["/campaigns"], success: "Application sent", onSuccess: onClose },
   );
   const fields = fieldErrors(apply.error);
   return (
@@ -171,7 +171,6 @@ function ApplyModal({ campaign: c, open, onClose }: { campaign: Campaign; open: 
         )}
         <TextField label={`Your rate (${c.currency})`} type="number" min={0} value={rate} onChange={(e) => setRate(e.target.value)} error={fields.proposedRate} hint={`Brand's range: ${formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)}`} />
         <TextAreaField label="Pitch" rows={5} value={pitch} onChange={(e) => setPitch(e.target.value)} error={fields.pitch} hint="Why you're a good fit. At least 10 characters." />
-        {apply.error && !Object.keys(fields).length && <ErrorBox error={apply.error} />}
       </div>
     </Modal>
   );
@@ -210,7 +209,7 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
       <Summary c={c} />
       <OwnerNumbers c={c} />
       {Boolean(upgrade) && (
-        <div className="mb-4 space-y-2"><ErrorBox error={upgrade} /><Link href="/billing" className="text-sm font-medium underline">See plans</Link></div>
+        <p className="mb-4 text-sm">Your plan doesn't allow this yet. <Link href="/billing" className="font-medium underline">See plans</Link></p>
       )}
       <Tabs<Tab>
         value={tab}

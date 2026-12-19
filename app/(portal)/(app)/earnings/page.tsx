@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Landmark, Plus, Wallet } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
-import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, Stat, StatusBadge, Switch, TextField } from "@/components/ui";
+import { Badge, Button, Card, ConfirmModal, Empty, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, Stat, StatusBadge, Switch, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { formatDate, formatPaise } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -128,7 +128,7 @@ function AddBank({ onClose }: { onClose: () => void }) {
   const [primary, setPrimary] = useState(true);
   const add = useAction(
     () => api("/finance/bank-accounts", { method: "POST", body: { accountHolderName: holder.trim(), accountNumber: number.trim(), ifscCode: ifsc.trim().toUpperCase(), upiId: upi.trim() || undefined, setAsPrimary: primary }, idempotencyKey: newIdempotencyKey() }),
-    { invalidate: ["/finance"], success: "Bank account verified and added", onSuccess: onClose, silent: true },
+    { invalidate: ["/finance"], success: "Bank account verified and added", onSuccess: onClose },
   );
   const f = fieldErrors(add.error);
   return (
@@ -140,7 +140,6 @@ function AddBank({ onClose }: { onClose: () => void }) {
         <TextField label="IFSC" value={ifsc} onChange={(e) => setIfsc(e.target.value)} error={f.ifscCode} placeholder="HDFC0001234" />
         <TextField label="UPI ID (optional)" value={upi} onChange={(e) => setUpi(e.target.value)} error={f.upiId} />
         <Switch label="Use as my primary account" checked={primary} onChange={setPrimary} />
-        {add.error && !Object.keys(f).length && <ErrorBox error={add.error} />}
         <p className="text-[11px] text-muted">Your account number is stored encrypted.</p>
       </div>
     </Modal>
