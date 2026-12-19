@@ -3,10 +3,11 @@
 import { NewCampaignButton } from "@/components/app/NewCampaignButton";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, Eye, FileSignature, Gauge, HandCoins, Heart, Megaphone, PackageCheck, Star, TriangleAlert, UserCheck, Users, Wallet } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, FileSignature, Gauge, HandCoins, Heart, Megaphone, PackageCheck, Star, UserCheck, Users, Wallet } from "lucide-react";
 import { BarChart, ChartCard, ChartEmpty, Donut, HBars, Kpi, LineChart, StackedBar, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { DashboardFilterBar } from "@/components/app/DashboardFilters";
 import { AgreementRow, CampaignCard, useTotal } from "@/components/app/common";
+import { type Reminder, useReminderSource } from "@/components/app/Reminders";
 import { Empty, ErrorBox, LinkButton, Loading, SectionTitle } from "@/components/ui";
 import {
   DEFAULT_FILTERS,
@@ -209,14 +210,17 @@ export function BrandDashboardView() {
   const unlimited = !plan || plan.maxActiveCampaigns < 0;
   const atLimit = !!plan && !unlimited && d.openCount >= plan.maxActiveCampaigns;
 
-  const attention = [
-    { show: d.attention.toPay > 0, text: `${d.attention.toPay} agreement${d.attention.toPay === 1 ? " is" : "s are"} signed and waiting for your payment`, href: "/agreements", cta: "Pay" },
-    { show: waitingTotal > 0, text: `${waitingTotal} applicant${waitingTotal === 1 ? " is" : "s are"} waiting for your decision`, href: waiting[0] ? `/campaigns/${waiting[0].campaign.id}` : "/campaigns", cta: "Review" },
-    { show: d.attention.disputed > 0, text: `${d.attention.disputed} agreement${d.attention.disputed === 1 ? " is" : "s are"} in dispute`, href: "/agreements", cta: "Open" },
-    { show: (pendingReviews.total ?? 0) > 0, text: `${pendingReviews.total} collaboration${pendingReviews.total === 1 ? "" : "s"} waiting for your review`, href: "/reviews", cta: "Write" },
-    { show: atLimit, text: `You are using all ${plan?.maxActiveCampaigns} open campaigns your plan allows`, href: "/billing", cta: "Upgrade" },
-    { show: d.attention.drafts > 0, text: `${d.attention.drafts} draft campaign${d.attention.drafts === 1 ? "" : "s"} not published yet`, href: "/campaigns", cta: "Finish" },
-  ].filter((a) => a.show);
+  // What needs the brand's attention is reported as reminders: one modal at a time (see Reminders.tsx).
+  const rawAttention = [
+    { show: d.attention.toPay > 0, key: "pay", title: "Payment waiting", text: `${d.attention.toPay} agreement${d.attention.toPay === 1 ? " is" : "s are"} signed and waiting for your payment`, href: "/agreements", cta: "Pay" },
+    { show: waitingTotal > 0, key: "applicants", title: "Applicants waiting", text: `${waitingTotal} applicant${waitingTotal === 1 ? " is" : "s are"} waiting for your decision`, href: waiting[0] ? `/campaigns/${waiting[0].campaign.id}` : "/campaigns", cta: "Review" },
+    { show: d.attention.disputed > 0, key: "disputed", title: "Agreement in dispute", text: `${d.attention.disputed} agreement${d.attention.disputed === 1 ? " is" : "s are"} in dispute`, href: "/agreements", cta: "Open" },
+    { show: (pendingReviews.total ?? 0) > 0, key: "reviews", title: "Reviews to write", text: `${pendingReviews.total} collaboration${pendingReviews.total === 1 ? "" : "s"} waiting for your review`, href: "/reviews", cta: "Write" },
+    { show: atLimit, key: "limit", title: "Campaign limit reached", text: `You are using all ${plan?.maxActiveCampaigns} open campaigns your plan allows`, href: "/billing", cta: "Upgrade" },
+    { show: d.attention.drafts > 0, key: "drafts", title: "Unpublished drafts", text: `${d.attention.drafts} draft campaign${d.attention.drafts === 1 ? "" : "s"} not published yet`, href: "/campaigns", cta: "Finish" },
+  ];
+  const attention: Reminder[] = rawAttention.filter((a) => a.show).map(({ key, title, text, href, cta }) => ({ id: `attention:${key}`, title, text, href, cta }));
+  useReminderSource("attention", attention);
 
   const money = (n: number) => formatPaise(Math.round(n));
   const campaignOptions = (campaignsQ.data?.items ?? []).map((c) => ({ value: c.id, label: c.title }));
@@ -231,20 +235,6 @@ export function BrandDashboardView() {
         <Loading />
       ) : (
         <>
-          {attention.length > 0 && (
-            <section className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 sm:p-4" aria-label="Needs your attention">
-              <p className="mb-2 flex items-center gap-2 text-sm font-semibold"><TriangleAlert className="size-4 text-amber-600 dark:text-amber-400" /> Needs your attention</p>
-              <ul className="divide-y divide-amber-500/20">
-                {attention.map((a) => (
-                  <li key={a.text} className="flex items-center gap-3 py-2 text-sm">
-                    <span className="min-w-0 flex-1">{a.text}</span>
-                    <Link href={a.href} className="inline-flex min-h-10 shrink-0 items-center gap-1 rounded-lg px-3 font-medium underline">{a.cta} <ArrowRight className="size-3.5" /></Link>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )}
-
           <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi label="Spent (funded)" value={money(d.spent)} change={d.spentChange} hint={d.awaitingCount ? `${money(d.awaiting)} waiting for payment` : "Nothing waiting for payment"} icon={<Wallet className="size-4" />} color="var(--chart-1)" />
             <Kpi label="Campaigns created" value={d.cur.campaigns.length} change={d.campaignsChange} hint={`${d.openCount} open · ${d.draftCount} draft`} icon={<Megaphone className="size-4" />} color="var(--chart-2)" />

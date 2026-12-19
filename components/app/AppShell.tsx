@@ -24,7 +24,6 @@ import {
   Search,
   Settings,
   Share2,
-  ShieldAlert,
   Star,
   Users,
   Wallet,
@@ -32,7 +31,8 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { NotificationBell } from "@/components/app/NotificationBell";
-import { SignReminderModal } from "@/components/app/SignReminderModal";
+import { RemindersHost, RemindersProvider, useReminderSource } from "@/components/app/Reminders";
+import { SignReminders } from "@/components/app/SignReminders";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, Button, ConfirmModal, PageSkeleton, Skeleton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -210,6 +210,21 @@ function NavLinks({ sections, counts, onNavigate }: { sections: NavSection[]; co
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <RemindersProvider>
+      <Shell>{children}</Shell>
+    </RemindersProvider>
+  );
+}
+
+/** Asks for phone verification, as a reminder, until the account has it. */
+function VerifyReminder() {
+  const { user } = useAuth();
+  useReminderSource("verify", user && !user.phoneVerifiedAt ? [{ id: "verify-phone", title: "Verify your phone", text: "Verify your email or phone to secure your account and unlock everything.", href: "/settings?tab=verify", cta: "Verify now" }] : []);
+  return null;
+}
+
+function Shell({ children }: { children: React.ReactNode }) {
   const { status, role, user, name, creator, brand, logout, retry } = useAuth();
   const router = useRouter();
   const [confirmOut, setConfirmOut] = useState(false);
@@ -264,7 +279,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const flush = pathname.startsWith("/messages");
   const sections = role === "BRAND" ? BRAND_NAV : CREATOR_NAV;
   const avatar = creator?.avatarUrl ?? brand?.logoUrl ?? null;
-  const unverified = user && !user.phoneVerifiedAt;
   const unreadCount = unread.data?.unreadCount ?? 0;
 
   const account = (
@@ -311,16 +325,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        {unverified && (
-          <div className="flex items-center gap-2 border-b border-amber-500/30 bg-amber-500/10 px-4 py-2 text-xs sm:px-6">
-            <ShieldAlert className="size-4 shrink-0 text-amber-600" />
-            <span>Verify your email or phone to secure your account and unlock everything.</span>
-            <Link href="/settings?tab=verify" className="ml-auto shrink-0 font-semibold underline">
-              Verify
-            </Link>
-          </div>
-        )}
-
         <main className={cn("w-full flex-1", flush ? "flex min-h-0 flex-col" : "px-4 py-6 sm:px-6 sm:py-8")}>
           {pathname !== "/dashboard" && !flush && (
             <button
@@ -351,7 +355,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </div>
 
-      <SignReminderModal />
+      <SignReminders />
+      <VerifyReminder />
+      <RemindersHost />
       <ConfirmModal
         open={confirmOut}
         onClose={() => setConfirmOut(false)}

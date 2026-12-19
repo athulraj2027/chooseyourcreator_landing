@@ -1,7 +1,7 @@
 "use client";
 
 import { NewCampaignButton } from "@/components/app/NewCampaignButton";
-import { TriangleAlert } from "lucide-react";
+import { useReminderSource } from "@/components/app/Reminders";
 import { BrandDashboardView } from "@/components/app/BrandDashboard";
 import { CreatorDashboardView } from "@/components/app/CreatorDashboard";
 import { LinkButton, PageHeader } from "@/components/ui";
@@ -25,21 +25,18 @@ export default function DashboardPage() {
 
 function CreatorDashboard() {
   const social = useApi<{ accounts: SocialAccount[] }>("/social/accounts");
+  const none = !!social.data && !social.data.accounts.some((a) => a.status === "CONNECTED");
+  const hadAny = !!social.data?.accounts.length;
+  useReminderSource("social", none ? [{
+    id: "social-connect",
+    title: hadAny ? "Your social connection needs attention" : "No social account connected",
+    text: "Brands check your reach before approving you, and campaigns that require a verified account will be closed to you. Connecting is optional, but it improves your chances.",
+    href: "/social",
+    cta: hadAny ? "Reconnect" : "Connect YouTube",
+  }] : []);
 
   return (
     <div className="space-y-6">
-      {social.data && !social.data.accounts.some((a) => a.status === "CONNECTED") && (
-        <div role="alert" className="flex flex-col gap-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:flex-row sm:items-center">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <TriangleAlert className="mt-0.5 size-5 shrink-0 text-amber-600 dark:text-amber-400" />
-            <div className="min-w-0 text-sm">
-              <p className="font-medium">{social.data.accounts.length ? "Your social connection needs attention" : "No social account connected"}</p>
-              <p className="text-muted">Brands check your reach before approving you, and campaigns that require a verified account will be closed to you. Connecting is optional, but it improves your chances.</p>
-            </div>
-          </div>
-          <LinkButton href="/social" variant="primary" className="w-full sm:w-auto">{social.data.accounts.length ? "Reconnect" : "Connect YouTube"}</LinkButton>
-        </div>
-      )}
       <CreatorDashboardView />
     </div>
   );
