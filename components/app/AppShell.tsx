@@ -7,7 +7,6 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import {
   BarChart3,
-  Bell,
   Building2,
   ArrowLeft,
   ChevronDown,
@@ -31,6 +30,7 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
+import { NotificationBell } from "@/components/app/NotificationBell";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, Button, ConfirmModal, PageSkeleton, Skeleton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
@@ -310,10 +310,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
           <div className="ml-auto flex items-center gap-1">
             <ThemeToggle className="hover:bg-wash" />
-            <Link href="/notifications" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`} className="relative grid size-10 place-items-center rounded-full hover:bg-wash">
-              <Bell className="size-[18px]" />
-              {unreadCount > 0 && <span className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-accent px-1 text-[10px] font-semibold leading-4 text-white">{unreadCount > 99 ? "99+" : unreadCount}</span>}
-            </Link>
+            <NotificationBell unreadCount={unreadCount} />
             <Link href="/settings" aria-label="Settings" className="ml-1">
               <Avatar name={name} src={avatar} size={32} />
             </Link>

@@ -6,20 +6,13 @@ import { Bell, Trash2 } from "lucide-react";
 import { Button, Empty, PageHeader, Pagination, QueryState } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn, timeAgo } from "@/lib/format";
+import { notificationTarget } from "@/lib/notifications";
 import { useAction, useApi } from "@/lib/query";
 import type { AppNotification, Paged } from "@/lib/types";
 
 type List = Paged<AppNotification> & { unreadCount: number };
 
-function target(n: AppNotification): string | null {
-  const d = n.data ?? {};
-  if (typeof d.conversationId === "string") return `/messages/${d.conversationId}`;
-  if (typeof d.agreementId === "string") return `/agreements/${d.agreementId}`;
-  if (typeof d.campaignId === "string") return `/campaigns/${d.campaignId}`;
-  if (typeof d.ticketId === "string") return `/support/${d.ticketId}`;
-  if (d.screen === "profile") return "/settings";
-  return null;
-}
+const target = notificationTarget;
 
 export default function NotificationsPage() {
   const router = useRouter();
