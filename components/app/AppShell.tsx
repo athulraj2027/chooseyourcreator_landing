@@ -300,7 +300,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {account}
       </aside>
 
-      <div className="min-w-0 bg-backdrop">
+      <div className="flex min-h-svh min-w-0 flex-col bg-backdrop">
         <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-backdrop/85 px-4 backdrop-blur-md sm:px-6">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-wash lg:hidden">
             <Menu className="size-5" />
@@ -327,7 +327,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
           {pathname !== "/dashboard" && (
             <button
               type="button"
