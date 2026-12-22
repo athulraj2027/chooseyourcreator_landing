@@ -59,8 +59,7 @@ const CREATOR_NAV: NavSection[] = [
     title: "Work",
     items: [
       { href: "/campaigns", label: "Find campaigns", icon: Search },
-      { href: "/applications", label: "Applications", icon: Megaphone, badge: "invitations", children: [{ tab: "applications", label: "My applications" }, { tab: "invitations", label: "Invitations", badge: "invitations" }] },
-      { href: "/works", label: "Active works", icon: Briefcase },
+      { href: "/my-work", label: "My work", icon: Briefcase, badge: "invitations" },
       { href: "/agreements", label: "Agreements", icon: FileSignature },
       { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
     ],
@@ -69,7 +68,7 @@ const CREATOR_NAV: NavSection[] = [
     title: "Community",
     items: [
       { href: "/brands", label: "Brands", icon: Building2 },
-      { href: "/following", label: "Following", icon: Heart, children: [{ tab: "feed", label: "Feed" }, { tab: "following", label: "Brands I follow" }, { tab: "suggestions", label: "Suggestions" }] },
+      { href: "/following", label: "Feed", icon: Heart },
       { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews" },
     ],
   },

@@ -173,7 +173,7 @@ export function CreatorDashboardView() {
   // What needs the creator's attention is reported as reminders: one modal at a time (see Reminders.tsx).
   const rawAttention = [
     { show: d.attention.payouts > 0, key: "payouts", title: "Payout needs you", text: `${d.attention.payouts} payout${d.attention.payouts === 1 ? " needs" : "s need"} your bank details or a retry`, href: "/earnings", cta: "Fix" },
-    { show: d.attention.invites > 0, key: "invites", title: "Invitations waiting", text: `${d.attention.invites} pending invitation${d.attention.invites === 1 ? "" : "s"} from brands`, href: "/applications?tab=invitations", cta: "Respond" },
+    { show: d.attention.invites > 0, key: "invites", title: "Invitations waiting", text: `${d.attention.invites} pending invitation${d.attention.invites === 1 ? "" : "s"} from brands`, href: "/my-work?tab=invitations", cta: "Respond" },
     { show: (pendingReviews.total ?? 0) > 0, key: "reviews", title: "Reviews to write", text: `${pendingReviews.total} collaboration${pendingReviews.total === 1 ? "" : "s"} waiting for your review`, href: "/reviews", cta: "Write" },
     { show: d.attention.reconnect > 0, key: "reconnect", title: "Reconnect an account", text: "A social account or tracked post needs you to reconnect", href: "/social", cta: "Reconnect" },
   ];
@@ -320,7 +320,7 @@ export function CreatorDashboardView() {
           <section aria-label="More numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi label="Invites accepted" value={d.acceptRate === null ? "—" : `${d.acceptRate}%`} hint={`${d.cur.invitations.length} received`} icon={<CheckCircle2 className="size-4" />} color="var(--chart-6)" />
             <Kpi label="Application win rate" value={d.winRate === null ? "—" : `${d.winRate}%`} hint="Approved of decided" icon={<BadgeCheck className="size-4" />} color="var(--chart-5)" />
-            <Kpi label="Brands you follow" value={following.total ?? "–"} hint={<Link href="/following?tab=following" className="underline">See brands</Link>} icon={<Heart className="size-4" />} color="var(--chart-4)" />
+            <Kpi label="Brands you follow" value={following.total ?? "–"} hint={<Link href="/following" className="underline">See feed</Link>} icon={<Heart className="size-4" />} color="var(--chart-4)" />
             <Kpi label="Referral rewards" value={affiliateQ.data ? formatPaise(affiliateQ.data.referrals.earnedPaise) : "–"} hint={affiliateQ.data ? `${affiliateQ.data.referrals.total} referred · ${affiliateQ.data.referrals.rewarded} rewarded` : undefined} icon={<Gift className="size-4" />} color="var(--chart-2)" />
           </section>
         </>
