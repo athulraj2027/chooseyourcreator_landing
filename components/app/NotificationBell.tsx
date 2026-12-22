@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, Bell, Check, CheckCheck } from "lucide-react";
+import { ArrowUpRight, Bell, CheckCheck } from "lucide-react";
 import { Modal } from "@/components/ui";
 import { api } from "@/lib/api";
 import { cn, timeAgo } from "@/lib/format";
@@ -43,30 +43,26 @@ export function NotificationBell({ unreadCount }: { unreadCount: number }) {
       {items.map((n) => {
         const href = notificationTarget(n);
         return (
-          <div key={n.id} className={cn("px-5 py-3", !n.isRead && "bg-pop-soft/50")}>
-            <div className="flex items-start gap-2">
-              <span className={cn("mt-1.5 size-2 shrink-0 rounded-full", n.isRead ? "bg-transparent" : "bg-accent")} />
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium">{n.title}</p>
-                <p className="line-clamp-3 text-sm text-muted">{n.body}</p>
-                <p className="mt-0.5 text-xs text-muted">{timeAgo(n.createdAt)}</p>
-              </div>
-            </div>
-            {(!n.isRead || href) && (
-              <div className="mt-2 flex flex-wrap justify-end gap-2">
-                {!n.isRead && (
-                  <button type="button" disabled={read.isPending} onClick={() => read.mutate(n.id)} className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-line px-3 text-xs font-medium hover:bg-wash disabled:opacity-50">
-                    <Check className="size-4" /> Mark read
-                  </button>
-                )}
-                {href && (
-                  <button type="button" onClick={() => { if (!n.isRead) read.mutate(n.id); setOpen(false); router.push(href); }} className="inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-3 text-xs font-medium text-paper hover:opacity-90">
-                    Open <ArrowUpRight className="size-4" />
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+          // One compact row (about two lines): tapping it marks it read and opens its page, when it has one.
+          <button
+            key={n.id}
+            type="button"
+            onClick={() => {
+              if (!n.isRead) read.mutate(n.id);
+              if (href) { setOpen(false); router.push(href); }
+            }}
+            className={cn("flex min-h-14 w-full cursor-pointer items-center gap-2 px-5 py-2 text-left hover:bg-wash", !n.isRead && "bg-pop-soft/50")}
+          >
+            <span className={cn("size-2 shrink-0 rounded-full", n.isRead ? "bg-transparent" : "bg-accent")} />
+            <span className="min-w-0 flex-1">
+              <span className="flex items-baseline gap-2">
+                <span className="truncate text-sm font-medium">{n.title}</span>
+                <span className="ml-auto shrink-0 text-xs text-muted">{timeAgo(n.createdAt)}</span>
+              </span>
+              <span className="block truncate text-sm text-muted">{n.body}</span>
+            </span>
+            {href && <ArrowUpRight className="size-4 shrink-0 text-muted" />}
+          </button>
         );
       })}
     </div>
