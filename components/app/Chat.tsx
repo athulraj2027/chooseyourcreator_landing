@@ -176,8 +176,8 @@ function Thread({ id }: { id: string }) {
         <p className="border-t border-line bg-wash px-4 py-3 text-center text-xs text-muted">{c.sendBlockedReason ?? "You can read this conversation but can't send new messages."}</p>
       ) : (
         <>
-        {messages.some((m) => m.isMine && !m.isDeleted) && (
-          <p className="flex items-center gap-1.5 border-t border-line bg-surface px-3 pt-2 text-xs text-muted sm:px-4"><Info className="size-3.5 shrink-0" />Tip: tap one of your messages to edit it (pencil) or delete it (bin).</p>
+        {messages.some((m) => m.isMine && !m.isDeleted && Date.now() - new Date(m.createdAt).getTime() < EDIT_WINDOW_MS) && (
+          <p className="flex items-center gap-1.5 border-t border-line bg-surface px-3 pt-2 text-xs text-muted sm:px-4"><Info className="size-3.5 shrink-0" />Tip: tap a message you sent in the last 15 minutes to edit it (pencil) or delete it (bin).</p>
         )}
         <form className="border-t border-line bg-surface p-2.5 pb-[max(0.625rem,env(safe-area-inset-bottom))]" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           {sendErrorText && <p role="alert" className="mb-2 flex items-center gap-1.5 text-xs text-accent"><TriangleAlert className="size-3.5 shrink-0" />{sendErrorText}</p>}
@@ -205,48 +205,83 @@ function Thread({ id }: { id: string }) {
   );
 }
 
+/** The backend only lets people change a message for this long after sending it (CHAT_EDIT_WINDOW_MINUTES, 15 by default). */
+const EDIT_WINDOW_MS = 15 * 60_000;
+
+/** True while a message can still be edited or deleted; flips to false by itself when the window closes. */
+function useWithinEditWindow(createdAt: string) {
+  const left = () => new Date(createdAt).getTime() + EDIT_WINDOW_MS - Date.now();
+  const [open, setOpen] = useState(() => left() > 0);
+  useEffect(() => {
+    const ms = left();
+    if (ms <= 0) { setOpen(false); return; }
+    setOpen(true);
+    const t = setTimeout(() => setOpen(false), ms);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [createdAt]);
+  return open;
+}
+
 function Bubble({ m, peerReadAt, onEdit, onDelete }: { m: ChatMessage; peerReadAt: string | null; onEdit: () => void; onDelete: () => void }) {
   const [open, setOpen] = useState(false);
   const read = m.isMine && peerReadAt && m.createdAt <= peerReadAt;
   const a = m.attachment;
-  const canAct = m.isMine && !m.isDeleted;
+  const sent = m.isMine && !m.isDeleted;
+  const withinWindow = useWithinEditWindow(m.createdAt);
+  // Edit and delete only exist for the first minutes after sending, like the server allows.
+  const canAct = sent && withinWindow;
+  const showActions = canAct && open;
   // Time and ticks sit at the end of the last line, like WhatsApp, so a short message stays a short bubble.
   const meta = (
     <span className={cn("float-right ml-3 mt-1.5 inline-flex items-center gap-1 text-[10.5px] leading-none", m.isMine ? "text-white/75" : "text-muted")}>
       {m.isEdited && !m.isDeleted && <span>edited</span>}
       <span title={formatDateTime(m.createdAt)}>{new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
-      {canAct && (read ? <CheckCheck className="size-3.5 text-sky-300" /> : m.deliveredAt ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />)}
+      {sent && (read ? <CheckCheck className="size-3.5 text-sky-300" /> : m.deliveredAt ? <CheckCheck className="size-3.5" /> : <Check className="size-3.5" />)}
     </span>
   );
   return (
-    <div className={cn("flex", m.isMine ? "justify-end" : "justify-start")}>
-      <div
-        onClick={() => canAct && setOpen((o) => !o)}
-        className={cn(
-          "w-fit max-w-[85%] rounded-2xl px-2.5 py-1.5 text-[15px] leading-snug shadow-sm sm:max-w-[70%] sm:text-sm",
-          canAct && "cursor-pointer",
-          m.isMine ? "rounded-br-sm bg-pop text-white" : "rounded-bl-sm bg-surface ring-1 ring-line",
-        )}
-      >
-        {m.isDeleted ? <p className="italic opacity-60">Message deleted{meta}</p> : (
-          <>
-            {a && (a.contentType.startsWith("image/") ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={a.downloadUrl} alt={a.filename} className="mb-1 max-h-64 rounded-lg" />
-            ) : a.contentType.startsWith("audio/") ? (
-              <audio controls src={a.downloadUrl} className="mb-1 max-w-full" />
-            ) : (
-              <a href={a.downloadUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mb-1 flex items-center gap-2 underline"><Download className="size-4" />{a.filename}</a>
-            ))}
-            {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}{meta}</p> : <div className="flow-root">{meta}</div>}
-          </>
-        )}
-        {canAct && open && (
-          <div className="mt-1 flex justify-end gap-1 border-t border-white/20 pt-1" onClick={(e) => e.stopPropagation()}>
-            {m.type === "TEXT" && <button type="button" aria-label="Edit message" title="Edit" className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-white/15" onClick={() => { setOpen(false); onEdit(); }}><Pencil className="size-4" /></button>}
-            <button type="button" aria-label="Delete message" title="Delete" className="grid size-10 cursor-pointer place-items-center rounded-full hover:bg-white/15" onClick={onDelete}><Trash2 className="size-4" /></button>
+    <div className={cn("group flex", m.isMine ? "justify-end" : "justify-start")}>
+      <div className="flex min-w-0 max-w-[88%] items-center gap-1.5 sm:max-w-[72%]">
+        {canAct && (
+          // Beside the message, never under it. A tap on the bubble opens them on phones; wide screens also show them on hover.
+          <div
+            role="toolbar"
+            aria-label="Message actions"
+            className={cn("shrink-0 items-center rounded-full border border-line bg-surface p-0.5 shadow-md", showActions ? "flex" : "hidden sm:group-hover:flex sm:group-focus-within:flex")}
+          >
+            {m.type === "TEXT" && (
+              <button type="button" aria-label="Edit message" title="Edit" className="grid size-10 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-pop-soft hover:text-pop-dark sm:size-9" onClick={() => { setOpen(false); onEdit(); }}>
+                <Pencil className="size-4" />
+              </button>
+            )}
+            <button type="button" aria-label="Delete message" title="Delete" className="grid size-10 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-accent/10 hover:text-accent sm:size-9" onClick={() => { setOpen(false); onDelete(); }}>
+              <Trash2 className="size-4" />
+            </button>
           </div>
         )}
+        <div
+          onClick={() => canAct && setOpen((o) => !o)}
+          className={cn(
+            "w-fit min-w-0 rounded-2xl px-2.5 py-1.5 text-[15px] leading-snug shadow-sm sm:text-sm",
+            canAct && "cursor-pointer",
+            m.isMine ? "rounded-br-sm bg-pop text-white" : "rounded-bl-sm bg-surface ring-1 ring-line",
+          )}
+        >
+          {m.isDeleted ? <p className="italic opacity-60">Message deleted{meta}</p> : (
+            <>
+              {a && (a.contentType.startsWith("image/") ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={a.downloadUrl} alt={a.filename} className="mb-1 max-h-64 rounded-lg" />
+              ) : a.contentType.startsWith("audio/") ? (
+                <audio controls src={a.downloadUrl} className="mb-1 max-w-full" />
+              ) : (
+                <a href={a.downloadUrl} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className="mb-1 flex items-center gap-2 underline"><Download className="size-4" />{a.filename}</a>
+              ))}
+              {m.body ? <p className="whitespace-pre-wrap break-words">{m.body}{meta}</p> : <div className="flow-root">{meta}</div>}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );
