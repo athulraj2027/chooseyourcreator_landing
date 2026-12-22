@@ -272,6 +272,8 @@ export type BankAccount = {
   upiId: string | null;
   verificationStatus: string;
   isPrimary: boolean;
+  /** Payouts to this account start after this moment; null once the safety hold is over. */
+  payoutHoldUntil: string | null;
 };
 
 export type Payout = {
