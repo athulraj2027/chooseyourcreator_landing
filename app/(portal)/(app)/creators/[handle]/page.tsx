@@ -24,11 +24,11 @@ export default function CreatorProfilePage() {
     <QueryState query={query}>
       {({ profile: p }) => (
         <div className="space-y-6">
-          <Card className="flex flex-wrap items-start gap-5">
-            <Avatar name={p.displayName} src={p.avatarUrl} size={80} />
+          <Card className="flex flex-wrap items-start gap-3 !p-4 sm:gap-5 sm:!p-5">
+            <Avatar name={p.displayName} src={p.avatarUrl} size={64} className="sm:!size-20" />
             <div className="min-w-0 flex-1 space-y-2">
-              <h1 className="h-display text-3xl">{p.displayName}</h1>
-              <p className="text-sm text-muted">@{p.handle}</p>
+              <h1 className="h-display break-words text-2xl sm:text-3xl">{p.displayName}</h1>
+              <p className="truncate text-sm text-muted">@{p.handle}</p>
               {(p.city || p.country) && <p className="flex items-center gap-1 text-sm text-muted"><MapPin className="size-4" />{[p.city, p.country].filter(Boolean).join(", ")}</p>}
               <div className="flex flex-wrap items-center gap-2">
                 <PlatformBadges platforms={p.platforms} />
@@ -36,11 +36,11 @@ export default function CreatorProfilePage() {
                 {!p.openToOffers && <Badge>Not taking offers</Badge>}
               </div>
             </div>
-            {role === "BRAND" && <Button onClick={() => setInviting(true)}>Invite to a campaign</Button>}
+            {role === "BRAND" && <div className="w-full sm:ml-auto sm:w-auto"><Button className="min-h-11 w-full sm:w-auto" onClick={() => setInviting(true)}>Invite to a campaign</Button></div>}
           </Card>
           {role === "BRAND" && insights.data && <Insights data={insights.data.insights} />}
-          {p.bio && <Card><p className="whitespace-pre-wrap text-sm leading-6">{p.bio}</p></Card>}
-          <Card className="space-y-3">
+          {p.bio && <Card className="!p-4 sm:!p-5"><p className="whitespace-pre-wrap text-sm leading-6">{p.bio}</p></Card>}
+          <Card className="space-y-3 !p-4 sm:!p-5">
             <DefinitionList items={[
               ["Starting rate", p.startingRate ? formatMoney(p.startingRate, p.currency) : "On request"],
               ["Languages", p.languages.join(", ")],
@@ -82,8 +82,8 @@ function Insights({ data: d }: { data: CreatorInsights }) {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2">
             {d.accounts.map((a) => (
-              <div key={`${a.platform}-${a.handle}`} className="card flex items-center gap-3 p-4">
-                <div className="min-w-0 flex-1">
+              <div key={`${a.platform}-${a.handle}`} className="card flex flex-wrap items-center gap-x-3 gap-y-2 p-4">
+                <div className="min-w-32 flex-1">
                   <p className="flex items-center gap-2 text-sm font-medium">{humanize(a.platform)}{a.isPrimary && <Badge tone="blue">Main</Badge>}</p>
                   <p className="truncate text-xs text-muted">{a.handle ? `@${a.handle.replace(/^@/, "")}` : a.displayName ?? ""}</p>
                 </div>
