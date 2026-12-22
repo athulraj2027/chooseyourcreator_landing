@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Landmark, Plus, Wallet } from "lucide-react";
+import { Landmark, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
-import { Badge, Button, Card, ConfirmModal, Empty, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, Stat, StatusBadge, Switch, TextField } from "@/components/ui";
+import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, Stat, StatusBadge, Switch, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
-import { formatDate, formatPaise } from "@/lib/format";
+import { formatDate, formatDateTime, formatPaise } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
 import type { BankAccount, Paged, Payout } from "@/lib/types";
 
@@ -105,6 +105,12 @@ function Banks() {
                   </div>
                   <div className="flex flex-col items-end gap-1"><StatusBadge status={a.verificationStatus} />{a.isPrimary && <Badge tone="blue">Primary</Badge>}</div>
                 </div>
+                {a.payoutHoldUntil && (
+                  <p className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0" />
+                    <span>New accounts wait a short while before we send money to them, to keep your earnings safe. Payouts to this one start after {formatDateTime(a.payoutHoldUntil)}. You don't need to do anything.</span>
+                  </p>
+                )}
                 <div className="flex gap-2">
                   {!a.isPrimary && a.verificationStatus === "VERIFIED" && <Button size="sm" variant="ghost" loading={primary.isPending} onClick={() => primary.mutate(a.id)}>Make primary</Button>}
                   <Button size="sm" variant="subtle" onClick={() => setRemoving(a)}>Remove</Button>
@@ -134,13 +140,19 @@ function AddBank({ onClose }: { onClose: () => void }) {
   return (
     <Modal open onClose={onClose} title="Add bank account" tone="money" footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={add.isPending} disabled={!holder.trim() || !number.trim() || !ifsc.trim()} onClick={() => add.mutate(undefined)}>Verify and add</Button></>}>
       <div className="space-y-4">
-        <p className="text-xs text-muted">The name must match what the bank has on file. We verify it before saving.</p>
+        <p className="text-xs text-muted">The account must be in your own name: the name the bank has on file has to match the name on your DigiLocker. For your safety, payouts to a new account start 24 hours after you add it.</p>
         <TextField label="Account holder name" value={holder} onChange={(e) => setHolder(e.target.value)} error={f.accountHolderName} />
         <TextField label="Account number" inputMode="numeric" value={number} onChange={(e) => setNumber(e.target.value)} error={f.accountNumber} />
         <TextField label="IFSC" value={ifsc} onChange={(e) => setIfsc(e.target.value)} error={f.ifscCode} placeholder="HDFC0001234" />
         <TextField label="UPI ID (optional)" value={upi} onChange={(e) => setUpi(e.target.value)} error={f.upiId} />
         <Switch label="Use as my primary account" checked={primary} onChange={setPrimary} />
         <p className="text-[11px] text-muted">Your account number is stored encrypted.</p>
+        {add.error && Object.keys(f).length === 0 && (
+          <div className="space-y-2">
+            <ErrorBox error={add.error} />
+            {/DigiLocker first/i.test(add.error instanceof Error ? add.error.message : "") && <Link href="/settings?tab=digilocker" className="btn-ghost min-h-10">Connect DigiLocker</Link>}
+          </div>
+        )}
       </div>
     </Modal>
   );
