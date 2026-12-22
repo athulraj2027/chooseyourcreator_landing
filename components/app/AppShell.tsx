@@ -14,7 +14,7 @@ import {
   CreditCard,
   FileSignature,
   Gift,
-  Heart,
+  Newspaper,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
@@ -32,10 +32,13 @@ import {
 } from "lucide-react";
 import { NotificationBell } from "@/components/app/NotificationBell";
 import { RemindersHost, RemindersProvider, RemindersTicker, useReminderSource } from "@/components/app/Reminders";
+import { BrandReminders } from "@/components/app/BrandReminders";
+import { CreatorReminders } from "@/components/app/CreatorReminders";
 import { SignReminders } from "@/components/app/SignReminders";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, Button, ConfirmModal, PageSkeleton, Skeleton } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
+import { homePath } from "@/lib/side";
 import { useApi } from "@/lib/query";
 import { cn } from "@/lib/format";
 import type { Role } from "@/lib/types";
@@ -53,31 +56,35 @@ const SETTINGS_CREATOR: NavChild[] = [
   { tab: "security", label: "Security" },
 ];
 
+/**
+ * Creator order follows the day: the feed is home, then the loop of finding, doing and talking about work, then the people
+ * around it, then the numbers, then the account.
+ */
 const CREATOR_NAV: NavSection[] = [
-  { items: [{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  { items: [{ href: "/feed", label: "Feed", icon: Newspaper }] },
   {
     title: "Work",
     items: [
       { href: "/campaigns", label: "Find campaigns", icon: Search },
       { href: "/my-work", label: "My work", icon: Briefcase, badge: "invitations" },
-      { href: "/agreements", label: "Agreements", icon: FileSignature },
       { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
+      { href: "/agreements", label: "Agreements", icon: FileSignature },
     ],
   },
   {
     title: "Community",
     items: [
       { href: "/brands", label: "Brands", icon: Building2 },
-      { href: "/following", label: "Feed", icon: Heart },
       { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews" },
     ],
   },
   {
     title: "Growth",
     items: [
-      { href: "/social", label: "Social accounts", icon: Share2 },
-      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/earnings", label: "Earnings", icon: Wallet },
+      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/social", label: "Social accounts", icon: Share2 },
       { href: "/referrals", label: "Refer & earn", icon: Gift },
     ],
   },
@@ -97,9 +104,9 @@ const BRAND_NAV: NavSection[] = [
     items: [
       { href: "/campaigns", label: "Campaigns", icon: Megaphone },
       { href: "/creators", label: "Find creators", icon: Search },
+      { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
       { href: "/works", label: "Active works", icon: Briefcase },
       { href: "/agreements", label: "Agreements", icon: FileSignature },
-      { href: "/messages", label: "Messages", icon: MessageSquare, badge: "messages" },
     ],
   },
   {
@@ -121,8 +128,9 @@ const BRAND_NAV: NavSection[] = [
 ];
 
 function Logo() {
+  const { role } = useAuth();
   return (
-    <Link href="/dashboard" className="flex items-center gap-2 font-display text-[17px] font-semibold tracking-tight">
+    <Link href={homePath(role)} className="flex items-center gap-2 font-display text-[17px] font-semibold tracking-tight">
       <Image src="/logo.png" alt="" width={34} height={33} className="dark:rounded-full dark:bg-white dark:p-1" />
       ChooseYourCreator
     </Link>
@@ -328,10 +336,10 @@ function Shell({ children }: { children: React.ReactNode }) {
         </div>
 
         <main className={cn("w-full flex-1", flush ? "flex min-h-0 flex-col" : "px-4 py-6 sm:px-6 sm:py-8")}>
-          {pathname !== "/dashboard" && !flush && (
+          {pathname !== homePath(role) && !flush && (
             <button
               type="button"
-              onClick={() => (window.history.length > 1 ? router.back() : router.push("/dashboard"))}
+              onClick={() => (window.history.length > 1 ? router.back() : router.push(homePath(role)))}
               className="-ml-2 mb-3 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:bg-wash hover:text-ink"
             >
               <ArrowLeft className="size-4" /> Back
@@ -358,6 +366,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       </div>
 
       <SignReminders />
+      {role === "CREATOR" && <CreatorReminders />}
+      {role === "BRAND" && <BrandReminders />}
       <VerifyReminder />
       <RemindersHost />
       <ConfirmModal
@@ -394,8 +404,8 @@ export function RoleGate({ role, children }: { role: Role; children: React.React
     return (
       <div className="rounded-2xl border border-dashed border-line px-6 py-14 text-center">
         <p className="font-medium">This page is for {role === "BRAND" ? "brands" : "creators"}</p>
-        <Link href="/dashboard" className="btn-ghost mt-4">
-          Back to dashboard
+        <Link href={homePath(current)} className="btn-ghost mt-4">
+          Back to home
         </Link>
       </div>
     );

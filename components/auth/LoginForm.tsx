@@ -10,12 +10,12 @@ import { BRANDS_PATH, CREATORS_PATH } from "@/components/landing/parts";
 import { Button, ErrorToast, TextField } from "@/components/ui";
 import { ApiError, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
-import { sidePath, type Side } from "@/lib/side";
+import { homePath, sidePath, type Side } from "@/lib/side";
 
 /** Only same-site paths: never bounce someone to an address a link made up. */
-function safeNext() {
+function safeNext(role: Side) {
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : "/dashboard";
+  return next && next.startsWith("/") && !next.startsWith("//") ? next : homePath(role);
 }
 
 /** Each role signs in on its own page; an account of the other kind is pointed to the right one. */
@@ -35,7 +35,7 @@ export function LoginForm({ role }: { role: Side }) {
     setError(null);
     try {
       await action();
-      router.replace(safeNext());
+      router.replace(safeNext(role));
     } catch (e) {
       setError(e);
       setBusy(false);
