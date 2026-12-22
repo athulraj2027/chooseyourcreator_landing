@@ -25,6 +25,8 @@ const PRIVATE_PREFIXES = [
   "/creators",
   "/brands",
   "/applications",
+  "/my-work",
+  "/works",
   "/agreements",
   "/messages",
   "/notifications",
