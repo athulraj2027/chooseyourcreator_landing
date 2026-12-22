@@ -31,7 +31,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { NotificationBell } from "@/components/app/NotificationBell";
-import { RemindersHost, RemindersProvider, useReminderSource } from "@/components/app/Reminders";
+import { RemindersHost, RemindersProvider, RemindersTicker, useReminderSource } from "@/components/app/Reminders";
 import { SignReminders } from "@/components/app/SignReminders";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Avatar, Button, ConfirmModal, PageSkeleton, Skeleton } from "@/components/ui";
@@ -309,7 +309,8 @@ function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className={cn("flex min-w-0 flex-col bg-backdrop", flush ? "h-svh" : "min-h-svh")}>
-        <header className="sticky top-0 z-30 flex h-14 items-center gap-2 border-b border-line bg-backdrop/85 px-4 backdrop-blur-md sm:px-6">
+        <div className="sticky top-0 z-30 shrink-0">
+        <header className="flex h-14 items-center gap-2 border-b border-line bg-backdrop/85 px-4 backdrop-blur-md sm:px-6">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-wash lg:hidden">
             <Menu className="size-5" />
           </button>
@@ -324,6 +325,8 @@ function Shell({ children }: { children: React.ReactNode }) {
             </Link>
           </div>
         </header>
+        <RemindersTicker />
+        </div>
 
         <main className={cn("w-full flex-1", flush ? "flex min-h-0 flex-col" : "px-4 py-6 sm:px-6 sm:py-8")}>
           {pathname !== "/dashboard" && !flush && (

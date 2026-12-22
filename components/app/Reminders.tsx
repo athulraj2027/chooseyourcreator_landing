@@ -1,8 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowRight } from "lucide-react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { ArrowRight, Bell } from "lucide-react";
 import { Button, Modal } from "@/components/ui";
 
 /**
@@ -65,6 +66,41 @@ function read(): Memory {
   } catch {
     return {};
   }
+}
+
+/**
+ * A news-style bar under the top bar that keeps scrolling every open reminder, so people are reminded after the
+ * entrance modal too. It ignores Dismiss / Remind me later (those only silence the modal) and goes away on its own
+ * once the thing is done, because the sources stop reporting it.
+ */
+export function RemindersTicker() {
+  const ctx = useContext(Ctx);
+  const pathname = usePathname();
+  if (!ctx) return null;
+  const list = SOURCES.flatMap((s) => ctx.items[s] ?? []).filter((r) => r.href.split(/[?#]/)[0] !== pathname);
+  if (list.length === 0) return null;
+
+  const row = (copy: number) =>
+    list.map((r) => (
+      <Link key={`${copy}-${r.id}`} href={r.href} tabIndex={copy ? -1 : 0} aria-hidden={copy ? true : undefined} className="inline-flex min-h-10 items-center gap-2 px-5 text-sm hover:underline">
+        <Bell className="size-4 shrink-0 text-pop-dark" />
+        <span className="font-medium">{r.title}:</span>
+        <span className="text-muted">{r.text}</span>
+        <span className="font-medium text-pop-dark">{r.cta} →</span>
+      </Link>
+    ));
+  // Roughly constant reading speed whatever the number of reminders.
+  const chars = list.reduce((n, r) => n + r.title.length + r.text.length + r.cta.length, 0);
+  const duration = Math.max(20, Math.round(chars / 8));
+
+  return (
+    <div role="region" aria-label="Reminders" className="ticker overflow-hidden border-b border-line bg-pop-soft">
+      <div className="ticker-track flex w-max whitespace-nowrap" style={{ "--ticker-duration": `${duration}s` } as CSSProperties}>
+        <div className="flex">{row(0)}</div>
+        <div className="flex" aria-hidden>{row(1)}</div>
+      </div>
+    </div>
+  );
 }
 
 export function RemindersHost() {

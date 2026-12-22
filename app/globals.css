@@ -165,6 +165,11 @@ details[open]::details-content { height: auto; }
 @media (max-width: 639px) { .dd-pop { animation: dd-sheet 0.22s cubic-bezier(0.32, 0.72, 0, 1); } }
 @media (prefers-reduced-motion: reduce) { .dd-pop, .dd-scrim { animation: none; } }
 @keyframes pop { from { opacity: 0; scale: 0.8; } }
+/* News-style reminder ticker: the track holds the items twice, so sliding it by half loops seamlessly. */
+@keyframes ticker { to { translate: -50% 0; } }
+.ticker-track { animation: ticker var(--ticker-duration, 30s) linear infinite; }
+.ticker:hover .ticker-track, .ticker:focus-within .ticker-track, .ticker:active .ticker-track { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .ticker { overflow-x: auto; } .ticker-track { animation: none; } }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
