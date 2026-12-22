@@ -9,6 +9,7 @@ import { ApiError, api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { checkOtp, checkPhoneRequired, focusFirstInvalid } from "@/lib/validate";
 import { useCooldown } from "@/lib/useCooldown";
+import { homePath } from "@/lib/side";
 import { needsVerification } from "@/lib/verification";
 
 const OTP_CLASS = "[&_input]:text-center [&_input]:text-lg [&_input]:tracking-[0.4em]";
@@ -28,11 +29,11 @@ export default function VerifyPage() {
   const [confirmOut, setConfirmOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
-  // Guards: signed out -> login; nothing left to verify -> dashboard.
+  // Guards: signed out -> login; nothing left to verify -> home.
   useEffect(() => {
     if (status === "anon") router.replace("/login?next=/verify");
-    if (status === "authed" && !needsVerification(user)) router.replace("/dashboard");
-  }, [status, user, router]);
+    if (status === "authed" && !needsVerification(user)) router.replace(homePath(role));
+  }, [status, user, role, router]);
 
   if (status !== "authed" || !needsVerification(user)) {
     return <div className="grid min-h-svh place-items-center text-sm text-muted">Loading…</div>;

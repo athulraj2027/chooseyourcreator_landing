@@ -35,7 +35,7 @@ const PRIVATE_PREFIXES = [
   "/reviews",
   "/analytics",
   "/support",
-  "/following",
+  "/feed",
   "/followers",
   "/referrals",
   "/settings",
@@ -54,7 +54,7 @@ export function proxy(request: NextRequest) {
   const side = saved === "creator" || saved === "brand" ? saved : null;
 
   if (signedIn && isGuestOnly(pathname)) {
-    return NextResponse.redirect(new URL("/dashboard", request.url));
+    return NextResponse.redirect(new URL(side === "creator" ? "/feed" : "/dashboard", request.url));
   }
 
   // Creators and brands sign up and sign in on separate pages, reached from their own landing page. There is no page

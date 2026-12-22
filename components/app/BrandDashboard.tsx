@@ -7,7 +7,6 @@ import { ArrowRight, CheckCircle2, Eye, FileSignature, Gauge, HandCoins, Heart, 
 import { BarChart, ChartCard, ChartEmpty, Donut, HBars, Kpi, LineChart, StackedBar, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { DashboardFilterBar } from "@/components/app/DashboardFilters";
 import { AgreementRow, CampaignCard, useTotal } from "@/components/app/common";
-import { type Reminder, useReminderSource } from "@/components/app/Reminders";
 import { Empty, ErrorBox, LinkButton, Loading, SectionTitle } from "@/components/ui";
 import {
   DEFAULT_FILTERS,
@@ -210,17 +209,8 @@ export function BrandDashboardView() {
   const unlimited = !plan || plan.maxActiveCampaigns < 0;
   const atLimit = !!plan && !unlimited && d.openCount >= plan.maxActiveCampaigns;
 
-  // What needs the brand's attention is reported as reminders: one modal at a time (see Reminders.tsx).
-  const rawAttention = [
-    { show: d.attention.toPay > 0, key: "pay", title: "Payment waiting", text: `${d.attention.toPay} agreement${d.attention.toPay === 1 ? " is" : "s are"} signed and waiting for your payment`, href: "/agreements", cta: "Pay" },
-    { show: waitingTotal > 0, key: "applicants", title: "Applicants waiting", text: `${waitingTotal} applicant${waitingTotal === 1 ? " is" : "s are"} waiting for your decision`, href: waiting[0] ? `/campaigns/${waiting[0].campaign.id}` : "/campaigns", cta: "Review" },
-    { show: d.attention.disputed > 0, key: "disputed", title: "Agreement in dispute", text: `${d.attention.disputed} agreement${d.attention.disputed === 1 ? " is" : "s are"} in dispute`, href: "/agreements", cta: "Open" },
-    { show: (pendingReviews.total ?? 0) > 0, key: "reviews", title: "Reviews to write", text: `${pendingReviews.total} collaboration${pendingReviews.total === 1 ? "" : "s"} waiting for your review`, href: "/reviews", cta: "Write" },
-    { show: atLimit, key: "limit", title: "Campaign limit reached", text: `You are using all ${plan?.maxActiveCampaigns} open campaigns your plan allows`, href: "/billing", cta: "Upgrade" },
-    { show: d.attention.drafts > 0, key: "drafts", title: "Unpublished drafts", text: `${d.attention.drafts} draft campaign${d.attention.drafts === 1 ? "" : "s"} not published yet`, href: "/campaigns", cta: "Finish" },
-  ];
-  const attention: Reminder[] = rawAttention.filter((a) => a.show).map(({ key, title, text, href, cta }) => ({ id: `attention:${key}`, title, text, href, cta }));
-  useReminderSource("attention", attention);
+  // Reminders (payment, applicants, disputes, ...) are reported by BrandReminders in the app shell.
+
 
   const money = (n: number) => formatPaise(Math.round(n));
   const campaignOptions = (campaignsQ.data?.items ?? []).map((c) => ({ value: c.id, label: c.title }));
