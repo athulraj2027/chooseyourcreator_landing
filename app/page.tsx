@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/landing/SiteHeader";
 import { BAND, Closing, CREATORS_PATH, Cta, Figure, Footer, H1, H2, H3, Questions, Words, WRAP } from "@/components/landing/parts";
 import { Motion } from "@/components/motion/Motion";
 import { cn } from "@/lib/format";
-import { FREE_CAMPAIGNS, getPublicPlans, planColumn } from "@/lib/public-plans";
+import { freeCampaigns, getPublicPlans, planColumn } from "@/lib/public-plans";
 
 const TITLE = "Hire creators for your brand — ChooseYourCreator";
 const DESCRIPTION = "Post a campaign for Instagram, YouTube or Facebook, compare creators by reach and rate, and pay for work you approve.";
@@ -41,7 +41,9 @@ const PLACES = [
 ];
 
 export default async function BrandsPage() {
-  const plans = (await getPublicPlans()).map(planColumn);
+  const catalog = await getPublicPlans();
+  const plans = catalog.map(planColumn);
+  const free = freeCampaigns(catalog);
 
   return (
     <ViewTransition enter="vt-in" exit="vt-out" default="none">
@@ -59,7 +61,7 @@ export default async function BrandsPage() {
               Post a campaign for Instagram, YouTube or Facebook and compare creators by reach and rate. Your payment is held until you approve their work.
             </p>
             <div data-hero className="flex flex-wrap items-center gap-x-5 gap-y-3 max-sm:w-full">
-              <p className="text-[15px] text-muted">First {FREE_CAMPAIGNS} campaigns free</p>
+              <p className="text-[15px] text-muted">First {free} campaigns free</p>
               <Cta href={SIGNUP} tone="ink" className="max-sm:w-full">Post a campaign</Cta>
             </div>
           </div>
@@ -135,7 +137,7 @@ export default async function BrandsPage() {
 
       <Pricing plans={plans} />
       <Questions title="Questions from brands" items={FAQS} />
-      <Closing side="brand" title={`Your first ${FREE_CAMPAIGNS} campaigns are free to post`} cta="Post a campaign" href={SIGNUP} other={{ label: "Are you a creator? See the creators page", href: CREATORS_PATH }} />
+      <Closing side="brand" title={`Your first ${free} campaigns are free to post`} cta="Post a campaign" href={SIGNUP} other={{ label: "Are you a creator? See the creators page", href: CREATORS_PATH }} />
       <Footer links={[{ href: "#steps", label: "How it works" }, { href: "#pricing", label: "Pricing" }, { href: CREATORS_PATH, label: "For creators" }]} />
     </div>
     </Motion>

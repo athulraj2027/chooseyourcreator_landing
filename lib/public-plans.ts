@@ -17,13 +17,15 @@ export interface PublicPlan {
   allowedUsageRights: string[];
   analyticsLevel: string;
   commissionBps: number;
+  /** Campaigns the free plan may publish in total (set by the admin); null on paid plans. */
+  freeCampaigns?: number | null;
 }
 
-/**
- * How many campaigns a brand may publish on the free plan, in total. Keep it equal to `freeTrialCampaigns`
- * in the admin plan settings: the API does not expose that number publicly.
- */
-export const FREE_CAMPAIGNS = 2;
+/** The API's default free-campaign allowance, used only when the API cannot be reached. */
+const DEFAULT_FREE_CAMPAIGNS = 2;
+
+/** How many campaigns a brand may publish on the free plan, in total. */
+export const freeCampaigns = (plans: PublicPlan[]) => plans.find((p) => p.isDefaultFree)?.freeCampaigns ?? DEFAULT_FREE_CAMPAIGNS;
 
 const ADS = ["ORGANIC_ONLY", "PAID_ADS_30D", "PAID_ADS_90D"];
 const ALL_RIGHTS = [...ADS, "PERPETUAL_WORLDWIDE", "CUSTOM"];
@@ -55,6 +57,8 @@ export interface PlanColumn {
   yearly: string;
   trialDays: number;
   free: boolean;
+  /** Free-campaign allowance; only meaningful when `free`. */
+  freeCampaigns: number;
   /** One entry per PLAN_ROWS label. */
   cells: string[];
 }
@@ -66,10 +70,10 @@ const rights = (list: string[]) => (list.includes("PERPETUAL_WORLDWIDE") ? "Perp
 const results = (level: string) => (level === "BASIC" ? "Totals" : level === "STANDARD" ? "Totals and trends" : "Totals, trends, audience");
 
 export function planColumn(p: PublicPlan): PlanColumn {
-  const base = { code: p.code, name: p.name, monthly: formatPaise(p.monthlyPricePaise), yearly: formatPaise(p.annualPricePaise), trialDays: p.trialDays, free: p.isDefaultFree };
+  const base = { code: p.code, name: p.name, monthly: formatPaise(p.monthlyPricePaise), yearly: formatPaise(p.annualPricePaise), trialDays: p.trialDays, free: p.isDefaultFree, freeCampaigns: p.freeCampaigns ?? DEFAULT_FREE_CAMPAIGNS };
   const commission = bpsToPercent(p.commissionBps);
   // A free brand gets every feature; only the number of campaigns is limited (buildFreeTrialEntitlements in the API).
-  if (p.isDefaultFree) return { ...base, cells: [`${FREE_CAMPAIGNS} in total`, "No limit", "No limit", "No limit", "Yes", "Perpetual, worldwide", "Totals, trends, audience", commission] };
+  if (p.isDefaultFree) return { ...base, cells: [`${base.freeCampaigns} in total`, "No limit", "No limit", "No limit", "Yes", "Perpetual, worldwide", "Totals, trends, audience", commission] };
   return {
     ...base,
     cells: [
