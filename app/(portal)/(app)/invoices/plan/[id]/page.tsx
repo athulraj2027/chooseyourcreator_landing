@@ -57,10 +57,10 @@ function Detail({ i }: { i: Invoice }) {
           ]}
         />
       </Card>
-      {i.status === "OPEN" && (
+      {i.status === "OPEN" && (i.isCustomBill || i.provider) && (
         <div className="mt-4 flex flex-col gap-2 sm:flex-row print:hidden">
           {i.isCustomBill && <ConfirmButton loading={pay.isPending} onConfirm={() => pay.mutate(undefined)} confirm={{ title: "Pay this invoice?", text: `${money(i.totalAmountPaise)} will be charged to you.`, confirmLabel: "Pay", tone: "money" }}>Pay {money(i.totalAmountPaise)}</ConfirmButton>}
-          <Button variant="ghost" loading={verify.isPending} onClick={() => verify.mutate(undefined)}>Check payment</Button>
+          {i.provider && <Button variant="ghost" loading={verify.isPending} onClick={() => verify.mutate(undefined)}>Check payment</Button>}
         </div>
       )}
     </div>
