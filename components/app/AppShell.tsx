@@ -29,6 +29,7 @@ import {
   Wallet,
   X,
   type LucideIcon,
+  ReceiptText,
 } from "lucide-react";
 import { NotificationBell } from "@/components/app/NotificationBell";
 import { RemindersHost, RemindersProvider, RemindersTicker, useReminderSource } from "@/components/app/Reminders";
@@ -121,6 +122,7 @@ const BRAND_NAV: NavSection[] = [
     title: "Account",
     items: [
       { href: "/billing", label: "Plan & billing", icon: CreditCard },
+      { href: "/invoices", label: "Invoices", icon: ReceiptText },
       { href: "/support", label: "Support", icon: LifeBuoy },
       { href: "/settings", label: "Settings", icon: Settings },
     ],
@@ -306,8 +308,8 @@ function Shell({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr]">
-      <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-canvas p-4 lg:flex">
+    <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr] print:!block">
+      <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-canvas p-4 lg:flex print:!hidden">
         <Logo />
         <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">
           <Suspense><NavLinks sections={sections} counts={counts} /></Suspense>
@@ -316,7 +318,7 @@ function Shell({ children }: { children: React.ReactNode }) {
       </aside>
 
       <div className={cn("flex min-w-0 flex-col bg-backdrop", flush ? "h-svh" : "min-h-svh")}>
-        <div className="sticky top-0 z-30 shrink-0">
+        <div className="sticky top-0 z-30 shrink-0 print:hidden">
         <header className="flex h-14 items-center gap-2 border-b border-line bg-backdrop/85 px-4 backdrop-blur-md sm:px-6">
           <button type="button" onClick={() => setDrawer(true)} aria-label="Open menu" className="grid size-9 cursor-pointer place-items-center rounded-lg hover:bg-wash lg:hidden">
             <Menu className="size-5" />
@@ -340,7 +342,7 @@ function Shell({ children }: { children: React.ReactNode }) {
             <button
               type="button"
               onClick={() => (window.history.length > 1 ? router.back() : router.push(homePath(role)))}
-              className="-ml-2 mb-3 inline-flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:bg-wash hover:text-ink"
+              className="-ml-2 mb-3 inline-flex print:hidden min-h-10 cursor-pointer items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-muted hover:bg-wash hover:text-ink"
             >
               <ArrowLeft className="size-4" /> Back
             </button>

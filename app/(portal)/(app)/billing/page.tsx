@@ -2,13 +2,13 @@
 
 import { useState } from "react";
 import { Check } from "lucide-react";
-import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { RoleGate } from "@/components/app/AppShell";
-import { Badge, Button, ConfirmButton, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
+import { Badge, Button, Card, ConfirmModal, ErrorBox, LinkButton, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
+import { openCheckout, paymentReturnUrl, type GatewayCheckout } from "@/lib/checkout";
 import { formatDate, formatPaise, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
-import type { Invoice, Paged, Plan } from "@/lib/types";
+import type { Plan } from "@/lib/types";
 
 type Sub = { subscription: { id: string; status: string; billingInterval: string; currentPeriodEnd: string | null; cancelAtPeriodEnd: boolean; trialEndsAt: string | null } | null; plan?: Plan | null; effectivePlan?: Plan | null };
 
@@ -20,7 +20,7 @@ export default function BillingPage() {
       <PageHeader title="Plan & billing" subtitle="Your plan decides how many campaigns you can run." />
       <Current />
       <Plans />
-      <Invoices />
+      <LinkButton href="/invoices" className="min-h-11 w-full justify-center sm:w-auto">See your invoices</LinkButton>
     </RoleGate>
   );
 }
@@ -111,12 +111,15 @@ function Checkout({ plan, interval, onClose }: { plan: Plan; interval: string; o
   const pv = useAction(() => api<Preview>("/subscriptions/upgrade-preview", { method: "POST", body: { planCode: plan.code, billingInterval: interval } }), { silent: true });
   const [trial, setTrial] = useState(false);
   const go = useAction(
-    () => api<{ mode: string; checkout?: { checkoutUrl?: string | null } }>("/subscriptions/checkout", { method: "POST", body: { planCode: plan.code, billingInterval: interval, billingMode: "INVOICE_ORDER", useTrial: trial, returnUrl: `${window.location.origin}/billing` }, idempotencyKey: newIdempotencyKey() }),
+    async () => {
+      const r = await api<{ mode: string; checkout?: GatewayCheckout }>("/subscriptions/checkout", { method: "POST", body: { planCode: plan.code, billingInterval: interval, billingMode: "INVOICE_ORDER", useTrial: trial, returnUrl: paymentReturnUrl("plan") }, idempotencyKey: newIdempotencyKey() });
+      if (r.checkout) await openCheckout(r.checkout);
+      return r;
+    },
     {
       invalidate: ["/subscriptions", "/plans"],
       onSuccess: (r) => {
-        if (r.checkout?.checkoutUrl) window.location.href = r.checkout.checkoutUrl;
-        else onClose();
+        if (!r.checkout) onClose();
       },
     },
   );
@@ -156,44 +159,5 @@ function CustomRequest({ onClose }: { onClose: () => void }) {
         <TextAreaField label="What do you need?" rows={4} value={notes} onChange={(e) => setNotes(e.target.value)} error={f.notes} />
       </div>
     </Modal>
-  );
-}
-
-function Invoices() {
-  const [status, setStatus] = useState("");
-  const [sort, setSort] = useState("newest");
-  const [page, setPage] = useState(1);
-  const query = useApi<Paged<Invoice>>("/subscriptions/me/invoices", { status, sort, page, limit: 10 }, { keep: true });
-  const verify = useAction((orderId: string) => api(`/subscriptions/orders/${orderId}/verify`, { method: "POST" }), { invalidate: ["/subscriptions", "/plans"], success: "Payment status updated" });
-  const pay = useAction((id: string) => api<{ invoice?: { checkoutUrl?: string }; checkout?: { checkoutUrl?: string } }>(`/subscriptions/bills/${id}/pay`, { method: "POST", body: {} }), {
-    onSuccess: (r) => { const u = r.checkout?.checkoutUrl ?? r.invoice?.checkoutUrl; if (u) window.location.href = u; },
-  });
-  return (
-    <section>
-      <SectionTitle>Invoices</SectionTitle>
-      <FilterPanel active={(status ? 1 : 0) + (sort !== "newest" ? 1 : 0)} onClear={() => { setStatus(""); setSort("newest"); setPage(1); }}>
-        <div className="grid gap-3 sm:max-w-xl sm:grid-cols-2">
-          <FilterSelect label="Status" value={status} allLabel="All statuses" options={["OPEN", "AWAITING_PAYMENT", "PAID", "FAILED", "VOID", "EXPIRED", "CANCELLED", "REFUNDED"].map((s) => ({ value: s, label: humanize(s) }))} onChange={(v) => { setStatus(v); setPage(1); }} />
-          <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={[{ value: "newest", label: "Newest" }, { value: "oldest", label: "Oldest" }, { value: "amount_desc", label: "Highest amount" }]} onChange={(v) => { setSort(v); setPage(1); }} />
-        </div>
-      </FilterPanel>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={status ? "No invoices with this status" : "No invoices yet"} />}>
-        {(d) => (
-          <>
-          <div className="card divide-y divide-line overflow-hidden !p-0">
-            {d.items.map((i) => (
-              <div key={i.id} className="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                <div className="min-w-0 flex-1"><p className="font-medium">{i.billTitle ?? i.invoiceNumber}</p><p className="text-xs text-muted">{formatDate(i.createdAt)} · {humanize(i.billingInterval)}</p></div>
-                <span>{formatPaise(i.totalAmountPaise, i.currency)}</span>
-                <StatusBadge status={i.status} />
-                {i.status === "OPEN" && (i.isCustomBill ? <ConfirmButton size="sm" loading={pay.isPending} onConfirm={() => pay.mutate(i.id)} confirm={{ title: "Pay this invoice?", text: `${formatPaise(i.totalAmountPaise, i.currency)} will be charged to you.`, confirmLabel: "Pay", tone: "money" }}>Pay</ConfirmButton> : <Button size="sm" variant="ghost" loading={verify.isPending} onClick={() => verify.mutate(i.orderId)}>Check payment</Button>)}
-              </div>
-            ))}
-          </div>
-          <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
-          </>
-        )}
-      </QueryState>
-    </section>
   );
 }

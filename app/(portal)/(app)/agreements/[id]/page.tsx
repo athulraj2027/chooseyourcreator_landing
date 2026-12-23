@@ -8,6 +8,7 @@ import { ExternalLink, ShieldCheck } from "lucide-react";
 import { MessageButton } from "@/components/app/common";
 import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, DefinitionList, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
+import { openCheckout, paymentReturnUrl, type GatewayCheckout } from "@/lib/checkout";
 import { useAuth } from "@/lib/auth";
 import { bpsToPercent, formatDate, formatMoney, formatPaise, humanize } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
@@ -51,10 +52,10 @@ function Detail({ a }: { a: AgreementDetail }) {
     }
   }, [pendingOrder, isBrand, verify]);
 
-  const pay = useAction(
-    () => api<{ checkout: { checkoutUrl?: string } }>(`/finance/agreements/${a.id}/checkout`, { method: "POST", body: { returnUrl: `${window.location.origin}/agreements/${a.id}?paid=1` }, idempotencyKey: newIdempotencyKey() }),
-    { onSuccess: ({ checkout }) => checkout.checkoutUrl && (window.location.href = checkout.checkoutUrl) },
-  );
+  const pay = useAction(async () => {
+    const { checkout } = await api<{ checkout: GatewayCheckout }>(`/finance/agreements/${a.id}/checkout`, { method: "POST", body: { returnUrl: paymentReturnUrl("agreement") }, idempotencyKey: newIdempotencyKey() });
+    await openCheckout(checkout);
+  });
 
   const chatRef = a.origin === "APPLICATION" ? { applicationId: (a as unknown as { sourceId: string }).sourceId } : { invitationId: (a as unknown as { sourceId: string }).sourceId };
   const other = isBrand ? a.creator : a.brand;
