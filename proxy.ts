@@ -32,6 +32,8 @@ const PRIVATE_PREFIXES = [
   "/notifications",
   "/earnings",
   "/billing",
+  "/invoices",
+  "/payments",
   "/reviews",
   "/analytics",
   "/support",

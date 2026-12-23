@@ -433,6 +433,38 @@ export type Invoice = {
   isCustomBill: boolean;
   billTitle: string | null;
   createdAt: string;
+  baseAmountPaise: number;
+  prorationCreditPaise: number;
+  periodStart: string | null;
+  periodEnd: string | null;
+  paidAt: string | null;
+  paymentMethod: string | null;
+  providerPaymentId: string | null;
+  targetPlan?: { name: string };
+};
+
+export type PaymentOrder = {
+  id: string;
+  orderId: string;
+  agreementId: string;
+  amountPaise: number;
+  currency: string;
+  status: string;
+  paymentMethod: string | null;
+  providerPaymentId: string | null;
+  paidAt: string | null;
+  createdAt: string;
+};
+
+export type PaymentOrderRow = PaymentOrder & { agreement: { agreementNumber: string; campaignTitle: string } };
+
+export type PaymentReceipt = {
+  order: PaymentOrder;
+  agreementNumber: string;
+  campaignTitle: string;
+  brandName: string;
+  creatorName: string | null;
+  refundedAmountPaise: number;
 };
 
 export type Address = {
