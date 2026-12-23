@@ -441,6 +441,8 @@ export type Invoice = {
   paidAt: string | null;
   paymentMethod: string | null;
   providerPaymentId: string | null;
+  /** The gateway a payment was started with; null until the payer first tries to pay. */
+  provider: string | null;
   targetPlan?: { name: string };
 };
 
