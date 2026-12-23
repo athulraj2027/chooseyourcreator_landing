@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { cn } from "@/lib/format";
-import { FREE_CAMPAIGNS, PLAN_ROWS, type PlanColumn } from "@/lib/public-plans";
+import { PLAN_ROWS, type PlanColumn } from "@/lib/public-plans";
 import { BAND, H2, WRAP } from "./parts";
 
 const CELL = "border-b border-line px-4 py-4 text-left group-last:border-b-0 sm:px-5";
@@ -39,7 +39,7 @@ export function Pricing({ plans }: { plans: PlanColumn[] }) {
                   <th key={plan.code} scope="col" className={cn("border-b border-ink px-4 py-6 text-left font-normal sm:px-5", tint(plan))}>
                     <span className="block font-semibold">{plan.name}</span>
                     <span className="mt-1.5 block font-display text-[1.7rem] font-semibold leading-tight tracking-[-0.035em] sm:text-[2rem]">{yearly ? plan.yearly : plan.monthly}</span>
-                    <span className="mt-1 block text-sm leading-snug text-muted">{plan.free ? `for your first ${FREE_CAMPAIGNS} campaigns` : plan.trialDays ? `${period}, ${plan.trialDays}-day trial` : period}</span>
+                    <span className="mt-1 block text-sm leading-snug text-muted">{plan.free ? `for your first ${plan.freeCampaigns} campaigns` : plan.trialDays ? `${period}, ${plan.trialDays}-day trial` : period}</span>
                   </th>
                 ))}
               </tr>

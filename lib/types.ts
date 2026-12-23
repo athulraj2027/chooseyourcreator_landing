@@ -419,6 +419,7 @@ export type Plan = {
   monthlyInviteLimit: number;
   commissionBps?: number;
   analyticsLevel?: string;
+  freeCampaigns?: number | null;
 };
 
 export type Invoice = {

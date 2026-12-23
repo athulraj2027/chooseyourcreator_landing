@@ -28,7 +28,7 @@ export default function BillingPage() {
 
 function Current() {
   const sub = useApi<Sub>("/subscriptions/me");
-  const ent = useApi<{ entitlements: Plan & { planName: string } }>("/plans/me/entitlements");
+  const ent = useApi<{ entitlements: Plan & { planName: string; freeTrial: { allowance: number; remaining: number } | null } }>("/plans/me/entitlements");
   const [action, setAction] = useState<null | "cancel" | "pause">(null);
   const opts = { invalidate: ["/subscriptions", "/plans"] };
   const pause = useAction(() => api("/subscriptions/me/pause", { method: "POST", body: {} }), { ...opts, success: "Subscription paused", onSuccess: () => setAction(null) });
@@ -58,7 +58,7 @@ function Current() {
       </div>
       {e && (
         <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
-          {([["Active campaigns", limit(e.maxActiveCampaigns)], ["Creators per campaign", limit(e.maxCreatorsPerCampaign)], ["Monthly invites", limit(e.monthlyInviteLimit)], ["Private campaigns", e.allowPrivateCampaigns ? "Yes" : "No"]] as const).map(([k, v]) => (
+          {([e.freeTrial ? ["Free campaigns left", `${e.freeTrial.remaining} of ${e.freeTrial.allowance}`] : ["Active campaigns", limit(e.maxActiveCampaigns)], ["Creators per campaign", limit(e.maxCreatorsPerCampaign)], ["Monthly invites", limit(e.monthlyInviteLimit)], ["Private campaigns", e.allowPrivateCampaigns ? "Yes" : "No"]] as const).map(([k, v]) => (
             <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>
           ))}
         </dl>
@@ -92,7 +92,7 @@ function Plans() {
                   <div><p className="font-medium">{p.name}</p><p className="h-display text-2xl">{price === 0 ? "Free" : formatPaise(price, p.currency)}<span className="text-xs font-normal text-muted">{price ? `/${interval === "MONTHLY" ? "mo" : "yr"}` : ""}</span></p></div>
                   {p.description && <p className="text-xs text-muted">{p.description}</p>}
                   <ul className="space-y-1 text-xs">
-                    {[`${limit(p.maxActiveCampaigns)} active campaigns`, `${limit(p.maxCreatorsPerCampaign)} creators per campaign`, `${limit(p.monthlyInviteLimit)} invites / month`, p.allowPrivateCampaigns ? "Private campaigns" : null].filter(Boolean).map((t) => <li key={t} className="flex gap-1.5"><Check className="mt-0.5 size-3 shrink-0 text-green-600" />{t}</li>)}
+                    {[p.freeCampaigns != null ? `${p.freeCampaigns} free campaigns in total` : `${limit(p.maxActiveCampaigns)} active campaigns`, `${limit(p.maxCreatorsPerCampaign)} creators per campaign`, `${limit(p.monthlyInviteLimit)} invites / month`, p.allowPrivateCampaigns ? "Private campaigns" : null].filter(Boolean).map((t) => <li key={t} className="flex gap-1.5"><Check className="mt-0.5 size-3 shrink-0 text-green-600" />{t}</li>)}
                   </ul>
                   <div className="mt-auto pt-2">{current ? <Badge tone="blue">Current plan</Badge> : p.isDefaultFree ? null : <Button className="min-h-11 w-full" size="sm" onClick={() => setChoice(p)}>{p.trialDays ? `Try ${p.trialDays} days free` : "Choose plan"}</Button>}</div>
                 </Card>

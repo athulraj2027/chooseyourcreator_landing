@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { ArrowUpRight, Bell, CheckCheck } from "lucide-react";
 import { Modal } from "@/components/ui";
 import { api } from "@/lib/api";
-import { cn, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { notificationTarget } from "@/lib/notifications";
 import { useAction, useApi } from "@/lib/query";
 import type { AppNotification, Paged } from "@/lib/types";
@@ -19,7 +19,8 @@ export function NotificationBell({ unreadCount }: { unreadCount: number }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
-  const query = useApi<List>("/notifications", { page: 1, limit: 8 }, { enabled: open });
+  // Unread only: the panel is a to-do list. "View all" keeps the history.
+  const query = useApi<List>("/notifications", { unread: true, page: 1, limit: 8 }, { enabled: open });
   const opts = { invalidate: ["/notifications"], silent: true };
   const read = useAction((id: string) => api(`/notifications/${id}/read`, { method: "PATCH" }), opts);
   const readAll = useAction(() => api("/notifications/read-all", { method: "POST" }), opts);
@@ -48,12 +49,12 @@ export function NotificationBell({ unreadCount }: { unreadCount: number }) {
             key={n.id}
             type="button"
             onClick={() => {
-              if (!n.isRead) read.mutate(n.id);
+              read.mutate(n.id);
               if (href) { setOpen(false); router.push(href); }
             }}
-            className={cn("flex min-h-14 w-full cursor-pointer items-center gap-2 px-5 py-2 text-left hover:bg-wash", !n.isRead && "bg-pop-soft/50")}
+            className="flex min-h-14 w-full cursor-pointer items-center gap-2 bg-pop-soft/50 px-5 py-2 text-left hover:bg-wash"
           >
-            <span className={cn("size-2 shrink-0 rounded-full", n.isRead ? "bg-transparent" : "bg-accent")} />
+            <span className="size-2 shrink-0 rounded-full bg-accent" />
             <span className="min-w-0 flex-1">
               <span className="flex items-baseline gap-2">
                 <span className="truncate text-sm font-medium">{n.title}</span>
