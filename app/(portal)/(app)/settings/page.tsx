@@ -1,12 +1,14 @@
 "use client";
 
 import { useDirty } from "@/lib/useDirty";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, CheckCircle2, Clapperboard, Globe, KeyRound, Languages, Mail, MapPin, MonitorSmartphone, Pencil, Plus, ShieldCheck, Trash2, UserRound, Wallet } from "lucide-react";
 import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useToast } from "@/components/Toast";
 import { compact, formatDate, formatDateTime, humanize } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
 import { startOAuth } from "@/lib/oauth";
@@ -405,43 +407,108 @@ function Verify() {
 }
 
 function Security() {
-  const { logout, user } = useAuth();
+  const { logout } = useAuth();
   const router = useRouter();
-  const [cur, setCur] = useState("");
-  const [next, setNext] = useState("");
   const [del, setDel] = useState(false);
   const [confirmAll, setConfirmAll] = useState(false);
-  const [confirmText, setConfirmText] = useState("");
-  const [delPassword, setDelPassword] = useState("");
-  const change = useAction(() => api("/auth/password/change", { method: "POST", body: { currentPassword: cur, newPassword: next } }), { success: "Password changed. Other devices were signed out.", onSuccess: () => { setCur(""); setNext(""); } });
-  const f = fieldErrors(change.error);
+  // Google-only accounts have no password, so there is nothing to change and none to ask for.
+  const me = useApi<{ hasPassword: boolean }>("/auth/me");
+  const hasPassword = me.data?.hasPassword;
   const everywhere = useAction(() => api("/auth/logout", { method: "POST", body: { allDevices: true } }), { onSuccess: () => void logout().then(() => router.replace("/login")) });
-  const remove = useAction(() => api("/auth/me", { method: "DELETE", body: { confirm: "DELETE", password: delPassword || undefined } }), { onSuccess: () => void logout().then(() => router.replace("/")) });
   const activity = useApi<{ items?: { id: string; action: string; createdAt: string }[]; activity?: { id: string; action: string; createdAt: string }[] }>("/auth/me/activity", { limit: 10 });
   const rows = activity.data?.items ?? activity.data?.activity ?? [];
 
   return (
     <div className="space-y-4 sm:space-y-6">
       <div className="grid items-start gap-4 sm:gap-6 lg:grid-cols-2">
-        <Panel icon={<KeyRound />} title="Change password" text="You'll be signed out of your other devices.">
-          <div className="space-y-4">
-            <TextField label="Current password" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} error={f.currentPassword} />
-            <TextField label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={f.newPassword} hint="At least 8 characters" />
-            <Button className="w-full sm:w-auto" loading={change.isPending} disabled={!cur || !next} onClick={() => change.mutate(undefined)}>Update password</Button>
-          </div>
-        </Panel>
+        {hasPassword === true && <ChangePassword />}
+        {hasPassword === false && <Panel icon={<KeyRound />} title="Sign-in" text="You sign in with Google, so this account has no password. To add one, sign out and use “Forgot password” on the sign-in page." />}
         <Panel icon={<MonitorSmartphone />} title="Sessions" text="Recent activity on your account." action={<Button variant="ghost" size="sm" className="w-full sm:w-auto" onClick={() => setConfirmAll(true)}>Sign out of all devices</Button>}>
           {rows.length > 0 ? <ul className="divide-y divide-line text-sm">{rows.map((r) => <li key={r.id} className="flex flex-wrap justify-between gap-x-3 py-2"><span>{humanize(r.action)}</span><span className="text-xs text-muted">{formatDateTime(r.createdAt)}</span></li>)}</ul> : <p className="text-sm text-muted">No recent activity.</p>}
         </Panel>
       </div>
       <ConfirmModal open={confirmAll} onClose={() => setConfirmAll(false)} title="Sign out of all devices?" text="Every device where you are signed in, including this one, will need to sign in again." confirmLabel="Sign out everywhere" loading={everywhere.isPending} onConfirm={() => everywhere.mutate(undefined)} />
-      <Panel tone="danger" icon={<Trash2 />} title="Delete account" text="Your profile is anonymised and you're signed out everywhere. This can't be undone." action={<Button variant="danger" size="sm" className="w-full sm:w-auto" onClick={() => setDel(true)}>Delete my account</Button>} />
-      <Modal open={del} onClose={() => setDel(false)} title="Delete account" footer={<><Button variant="ghost" onClick={() => setDel(false)}>Cancel</Button><Button variant="danger" loading={remove.isPending} disabled={confirmText !== "DELETE"} onClick={() => remove.mutate(undefined)}>Delete forever</Button></>}>
-        <div className="space-y-4">
-          <TextField label='Type "DELETE" to confirm' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
-          {user?.email && <TextField label="Password" type="password" value={delPassword} onChange={(e) => setDelPassword(e.target.value)} hint="Required if your account has one." />}
-        </div>
-      </Modal>
+      <Panel tone="danger" icon={<Trash2 />} title="Delete account" text="Your account is hidden at once and deleted for good after a waiting period." action={<Button variant="danger" size="sm" className="w-full sm:w-auto" disabled={hasPassword === undefined} onClick={() => setDel(true)}>Delete my account</Button>} />
+      {del && hasPassword !== undefined && <DeleteAccountModal hasPassword={hasPassword} onClose={() => setDel(false)} />}
     </div>
+  );
+}
+
+function ChangePassword() {
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const change = useAction(() => api("/auth/password/change", { method: "POST", body: { currentPassword: cur, newPassword: next } }), { success: "Password changed. Other devices were signed out.", onSuccess: () => { setCur(""); setNext(""); } });
+  const f = fieldErrors(change.error);
+  return (
+    <Panel icon={<KeyRound />} title="Change password" text="You'll be signed out of your other devices.">
+      <div className="space-y-4">
+        <TextField label="Current password" type="password" autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} error={f.currentPassword} />
+        <TextField label="New password" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} error={f.newPassword} hint="At least 8 characters" />
+        <Button className="w-full sm:w-auto" loading={change.isPending} disabled={!cur || !next} onClick={() => change.mutate(undefined)}>Update password</Button>
+      </div>
+    </Panel>
+  );
+}
+
+type Blocker = { type: "AGREEMENTS" | "PAYOUTS" | "PAYMENTS" | "SUBSCRIPTION"; message: string };
+
+const BLOCKER_LINKS: Record<Blocker["type"], { href: string; label: string }> = {
+  AGREEMENTS: { href: "/agreements", label: "View agreements" },
+  PAYOUTS: { href: "/earnings", label: "View earnings" },
+  PAYMENTS: { href: "/agreements", label: "View agreements" },
+  SUBSCRIPTION: { href: "/billing", label: "Manage plan" },
+};
+
+/** Shows what is in the way before anything is typed; otherwise asks for confirmation. */
+function DeleteAccountModal({ hasPassword, onClose }: { hasPassword: boolean; onClose: () => void }) {
+  const { logout } = useAuth();
+  const router = useRouter();
+  const toast = useToast();
+  const [confirmText, setConfirmText] = useState("");
+  const [password, setPassword] = useState("");
+  const preview = useApi<{ graceDays: number; blockers: Blocker[] }>("/auth/me/deletion", undefined, { staleTime: 0 });
+  // A Google-only account is asked for an emailed code by the step-up prompt when this is refused.
+  const remove = useAction(() => api<{ deletionScheduledAt: string }>("/auth/me", { method: "DELETE", body: { confirm: "DELETE", password: hasPassword ? password : undefined } }), {
+    onSuccess: ({ deletionScheduledAt }) => {
+      toast.success(`Your account will be deleted on ${formatDate(deletionScheduledAt)}. Sign in before then to keep it.`);
+      void logout().then(() => router.replace("/"));
+    },
+  });
+  const blocked = (preview.data?.blockers.length ?? 0) > 0;
+  const incomplete = confirmText !== "DELETE" || (hasPassword && !password);
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title="Delete account"
+      footer={blocked || !preview.data ? <Button variant="ghost" onClick={onClose}>Close</Button> : <><Button variant="ghost" onClick={onClose}>Cancel</Button><Button variant="danger" loading={remove.isPending} disabled={incomplete} onClick={() => remove.mutate(undefined)}>Delete account</Button></>}
+    >
+      <QueryState query={preview}>
+        {({ graceDays, blockers }) => blockers.length > 0 ? (
+          <div className="space-y-3 text-sm">
+            <p>You can&apos;t delete your account yet. Finish these first:</p>
+            <ul className="space-y-2">
+              {blockers.map((b) => (
+                <li key={b.type} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-line p-3">
+                  <span className="first-letter:uppercase">{b.message}</span>
+                  <Link href={BLOCKER_LINKS[b.type].href} onClick={onClose} className="btn-ghost">{BLOCKER_LINKS[b.type].label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <div className="space-y-4 text-sm">
+            <p>Your account is hidden and signed out now, and deleted after <strong>{graceDays} days</strong>. Sign in before then to keep it.</p>
+            <dl className="space-y-3 rounded-xl bg-wash p-4">
+              <div><dt className="font-medium">Right away</dt><dd className="text-muted">Open applications and invitations are closed and live campaigns are paused. Signing back in does not reopen them.</dd></div>
+              <div><dt className="font-medium">Deleted after {graceDays} days</dt><dd className="text-muted">Your name, contact details, profile, pictures, bank details, addresses, connected accounts, follows and chat messages.</dd></div>
+              <div><dt className="font-medium">Kept for records</dt><dd className="text-muted">Agreements, payments, reviews and support tickets, without your personal details on your profile.</dd></div>
+            </dl>
+            {hasPassword ? <TextField label="Password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} /> : <p className="text-muted">We&apos;ll email you a code to confirm it&apos;s you.</p>}
+            <TextField label='Type "DELETE" to confirm' value={confirmText} onChange={(e) => setConfirmText(e.target.value)} />
+          </div>
+        )}
+      </QueryState>
+    </Modal>
   );
 }
