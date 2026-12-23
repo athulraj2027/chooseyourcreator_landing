@@ -22,7 +22,7 @@ function Receipt({ r }: { r: PaymentReceipt }) {
   const o = r.order;
   const paid = !!o.paidAt;
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <PageHeader title={paid ? "Payment receipt" : "Payment request"} subtitle={r.campaignTitle} actions={<Button variant="ghost" className="print:hidden" onClick={() => window.print()}><Printer className="size-4" /> Print or save</Button>} />
       <Card className="space-y-5">
         <div className="flex items-start justify-between gap-3">
