@@ -5,6 +5,7 @@ import { Check } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { Badge, Button, Card, ConfirmModal, ErrorBox, LinkButton, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 import { openCheckout, paymentReturnUrl, type GatewayCheckout } from "@/lib/checkout";
 import { formatDate, formatPaise, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -46,30 +47,32 @@ function Current() {
         </div>
         {s && (
           <div className="flex gap-2">
-            {s.status === "PAUSED" || s.cancelAtPeriodEnd ? <Button variant="ghost" size="sm" loading={resume.isPending} onClick={() => resume.mutate(undefined)}>Resume</Button> : (
+            {s.status === "PAUSED" || s.cancelAtPeriodEnd ? <Button variant="ghost" size="sm" className="min-h-10" loading={resume.isPending} onClick={() => resume.mutate(undefined)}>Resume</Button> : (
               <>
-                <Button variant="ghost" size="sm" onClick={() => setAction("pause")}>Pause</Button>
-                <Button variant="danger" size="sm" onClick={() => setAction("cancel")}>Cancel</Button>
+                <Button variant="ghost" size="sm" className="min-h-10" onClick={() => setAction("pause")}>Pause</Button>
+                <Button variant="danger" size="sm" className="min-h-10" onClick={() => setAction("cancel")}>Cancel</Button>
               </>
             )}
           </div>
         )}
       </div>
       {e && (
-        <dl className="grid gap-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+        <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
           {([["Active campaigns", limit(e.maxActiveCampaigns)], ["Creators per campaign", limit(e.maxCreatorsPerCampaign)], ["Monthly invites", limit(e.monthlyInviteLimit)], ["Private campaigns", e.allowPrivateCampaigns ? "Yes" : "No"]] as const).map(([k, v]) => (
             <div key={k}><dt className="text-xs text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>
           ))}
         </dl>
       )}
-      <ConfirmModal open={action === "pause"} onClose={() => setAction(null)} tone="money" title="Pause subscription?" text="Billing stops while paused. You keep your campaigns, but plan features may be limited." confirmLabel="Pause" loading={pause.isPending} onConfirm={() => pause.mutate(undefined)} />
+      <ConfirmModal open={action === "pause"} onClose={() => setAction(null)} tone="money" title="Pause subscription?" text="You move to the Free plan straight away and aren't renewed while paused. Time you've already paid for isn't added back when you resume. Your campaigns stay." confirmLabel="Pause" loading={pause.isPending} onConfirm={() => pause.mutate(undefined)} />
       <ConfirmModal open={action === "cancel"} onClose={() => setAction(null)} tone="money" danger title="Cancel subscription?" text="You keep the plan until the end of the current period, then move to the free plan." confirmLabel="Cancel plan" loading={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} />
     </Card>
   );
 }
 
 function Plans() {
-  const plans = useApi<{ plans: Plan[] }>("/plans");
+  // Ask only for plans this account can buy: agency plans stay hidden from brands.
+  const { brand } = useAuth();
+  const plans = useApi<{ plans: Plan[] }>("/plans", { accountType: brand?.accountType });
   const ent = useApi<{ entitlements: { planCode: string } }>("/plans/me/entitlements");
   const [interval, setInterval] = useState<"MONTHLY" | "ANNUAL">("MONTHLY");
   const [choice, setChoice] = useState<Plan | null>(null);
@@ -77,10 +80,10 @@ function Plans() {
 
   return (
     <section className="mb-10">
-      <SectionTitle actions={<div className="flex rounded-lg border border-line p-0.5 text-xs">{(["MONTHLY", "ANNUAL"] as const).map((i) => <button key={i} type="button" onClick={() => setInterval(i)} className={`cursor-pointer rounded-md px-3 py-1 ${interval === i ? "bg-ink text-on-ink" : "text-muted"}`}>{humanize(i)}</button>)}</div>}>Plans</SectionTitle>
+      <SectionTitle actions={<div className="flex rounded-lg border border-line p-0.5 text-xs">{(["MONTHLY", "ANNUAL"] as const).map((i) => <button key={i} type="button" onClick={() => setInterval(i)} className={`min-h-10 cursor-pointer rounded-md px-3 py-1 sm:min-h-0 ${interval === i ? "bg-ink text-on-ink" : "text-muted"}`}>{humanize(i)}</button>)}</div>}>Plans</SectionTitle>
       <QueryState query={plans}>
         {({ plans: list }) => (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]">
             {list.map((p) => {
               const price = interval === "MONTHLY" ? p.monthlyPricePaise : p.annualPricePaise;
               const current = ent.data?.entitlements.planCode === p.code;
@@ -91,14 +94,14 @@ function Plans() {
                   <ul className="space-y-1 text-xs">
                     {[`${limit(p.maxActiveCampaigns)} active campaigns`, `${limit(p.maxCreatorsPerCampaign)} creators per campaign`, `${limit(p.monthlyInviteLimit)} invites / month`, p.allowPrivateCampaigns ? "Private campaigns" : null].filter(Boolean).map((t) => <li key={t} className="flex gap-1.5"><Check className="mt-0.5 size-3 shrink-0 text-green-600" />{t}</li>)}
                   </ul>
-                  <div className="mt-auto pt-2">{current ? <Badge tone="blue">Current plan</Badge> : p.isDefaultFree ? null : <Button className="w-full" size="sm" onClick={() => setChoice(p)}>{p.trialDays ? `Try ${p.trialDays} days free` : "Choose plan"}</Button>}</div>
+                  <div className="mt-auto pt-2">{current ? <Badge tone="blue">Current plan</Badge> : p.isDefaultFree ? null : <Button className="min-h-11 w-full" size="sm" onClick={() => setChoice(p)}>{p.trialDays ? `Try ${p.trialDays} days free` : "Choose plan"}</Button>}</div>
                 </Card>
               );
             })}
           </div>
         )}
       </QueryState>
-      <p className="mt-4 text-sm text-muted">Need something bigger? <button type="button" className="cursor-pointer underline" onClick={() => setCustom(true)}>Ask for a custom plan</button>.</p>
+      <p className="mt-4 text-sm text-muted">Need something bigger? <button type="button" className="min-h-10 cursor-pointer underline" onClick={() => setCustom(true)}>Ask for a custom plan</button>.</p>
       {choice && <Checkout plan={choice} interval={interval} onClose={() => setChoice(null)} />}
       {custom && <CustomRequest onClose={() => setCustom(false)} />}
     </section>

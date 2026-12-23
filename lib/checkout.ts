@@ -50,5 +50,9 @@ export async function openCheckout(checkout: GatewayCheckout): Promise<void> {
   }
 }
 
-/** Where the gateway sends the payer back. Cashfree fills in `{order_id}` itself. */
-export const paymentReturnUrl = (kind: "agreement" | "plan") => `${window.location.origin}/payments/return?kind=${kind}&order_id={order_id}`;
+/**
+ * Where the gateway sends the payer back. Cashfree fills in `{order_id}` itself; `from` is the page the payment
+ * started on, so the result page can take the payer back there.
+ */
+export const paymentReturnUrl = (kind: "agreement" | "plan") =>
+  `${window.location.origin}/payments/return?kind=${kind}&from=${encodeURIComponent(window.location.pathname)}&order_id={order_id}`;

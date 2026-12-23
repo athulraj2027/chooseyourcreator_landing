@@ -33,7 +33,7 @@ function Detail({ i }: { i: Invoice }) {
     ["GST", money(i.gstAmountPaise)],
   ];
   return (
-    <div className="mx-auto max-w-2xl">
+    <div className="w-full">
       <PageHeader title="Plan invoice" subtitle={i.billTitle ?? i.targetPlan?.name} actions={<Button variant="ghost" className="print:hidden" onClick={() => window.print()}><Printer className="size-4" /> Print or save</Button>} />
       <Card className="space-y-5">
         <div className="flex items-start justify-between gap-3">

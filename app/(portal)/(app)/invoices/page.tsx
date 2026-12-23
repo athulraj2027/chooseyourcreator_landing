@@ -46,7 +46,7 @@ export default function InvoicesPage() {
   return (
     <RoleGate role="BRAND">
       <PageHeader title="Invoices" subtitle="Everything you've paid, with a receipt for each." />
-      <div role="group" aria-label="Invoice type" className="mb-4 flex rounded-lg border border-line bg-surface p-0.5 text-sm sm:inline-flex">
+      <div role="group" aria-label="Invoice type" className="mb-4 flex rounded-lg border border-line bg-surface p-0.5 text-sm">
         {TABS.map((t) => (
           <button key={t.id} type="button" aria-pressed={tab === t.id} onClick={() => setTab(t.id)} className={cn("min-h-10 flex-1 cursor-pointer rounded-md px-4 font-medium", tab === t.id ? "bg-ink text-on-ink" : "text-muted")}>
             {t.label}
