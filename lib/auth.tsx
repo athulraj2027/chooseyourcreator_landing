@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/components/Toast";
 import { api, ApiError, getTokens, onSessionChange, setTokens, type Tokens } from "./api";
 import { rememberSide, type Side } from "./side";
 import type { BrandProfile, CreatorProfile, Role, User } from "./types";
@@ -50,6 +51,7 @@ async function fetchSession(): Promise<Session> {
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const queryClient = useQueryClient();
+  const toast = useToast();
   const [status, setStatus] = useState<Status>("loading");
   const [session, setSession] = useState<Session | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -104,7 +106,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   );
 
   const startSession = useCallback(
-    async (data: { user: User; tokens: Tokens }, as: Side) => {
+    async (data: { user: User; tokens: Tokens; restored?: boolean }, as: Side) => {
+      // Signing in cancels a pending account deletion, so say so.
+      if (data.restored) toast.success("Welcome back. Your account will not be deleted.");
       setTokens(data.tokens);
       try {
         if (data.user.role !== as && data.user.role !== "ADMIN") {
@@ -118,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         throw error;
       }
     },
-    [adopt],
+    [adopt, toast],
   );
 
   const login = useCallback(
