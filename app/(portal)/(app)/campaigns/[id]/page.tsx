@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Search, Send, Share2, TriangleAlert, Users, XCircle } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Route, Search, Send, Share2, TriangleAlert, Users, XCircle } from "lucide-react";
 import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
@@ -85,6 +85,7 @@ function Summary({ c }: { c: Campaign }) {
     <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-muted">
       <StatusBadge status={c.status} />
       <Badge>{c.visibility === "PUBLIC" ? "Public" : "Private"}</Badge>
+      {c.createdBySupport && <Badge tone="blue">Created by support</Badge>}
       <span className="font-medium text-ink">{c.compensationType === "BARTER" ? "Barter" : formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)} / creator</span>
       <span>{formatDate(c.startDate)} → {formatDate(c.endDate)}</span>
       {c.applicationDeadline && <span>Applications close {formatDate(c.applicationDeadline)}</span>}
@@ -198,6 +199,7 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
         actionsBelow
         actions={
           <>
+            <LinkButton href={`/campaigns/${c.id}/roadmap`} variant="ghost"><Route className="size-4" /> View full roadmap</LinkButton>
             {!["CANCELLED", "COMPLETED"].includes(c.status) && <LinkButton href={`/campaigns/${c.id}/creators`} variant="ghost"><Search className="size-4" /> Find creators</LinkButton>}
             {["DRAFT", "PAUSED"].includes(c.status) && <Button onClick={() => setConfirm("publish")}><Send className="size-4" /> Publish</Button>}
             {c.status === "OPEN" && <Button variant="ghost" onClick={() => setConfirm("pause")}><Pause className="size-4" /> Pause</Button>}
@@ -273,6 +275,7 @@ function Applications({ campaign: c }: { campaign: Campaign }) {
                     </div>
                     <div className="text-right text-sm"><p className="font-medium">{formatMoney(a.proposedRate, a.currency)}</p><p className="text-xs text-muted">asking</p></div>
                     <StatusBadge status={a.status} />
+                    {a.createdBySupport && <Badge tone="blue">Created by support</Badge>}
                   </div>
                   <p className="whitespace-pre-wrap text-sm text-muted">{a.pitch}</p>
                   {!a.meetsCriteria && <Badge tone="amber">Doesn't meet all requirements</Badge>}
@@ -344,6 +347,7 @@ function Invitations({ campaign: c }: { campaign: Campaign }) {
                     <p className="text-xs text-muted">{humanize(i.targetPlatform)} · offered {formatMoney(i.offeredRate, i.currency)} · sent {formatDate(i.createdAt)}</p>
                   </div>
                   <StatusBadge status={i.status} />
+                  {i.createdBySupport && <Badge tone="blue">Created by support</Badge>}
                   {i.status === "PENDING" && <ConfirmButton size="sm" variant="ghost" loading={cancel.isPending} onConfirm={() => cancel.mutate(i.id)} confirm={{ title: "Cancel this invitation?", text: "The creator can no longer accept it.", confirmLabel: "Cancel invitation", tone: "danger" }}>Cancel</ConfirmButton>}
                   {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}
                 </Card>

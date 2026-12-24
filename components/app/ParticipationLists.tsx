@@ -7,7 +7,7 @@ import { MessageButton } from "@/components/app/common";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import type { Column } from "@/components/app/dataview";
-import { Avatar, Button, ConfirmButton, Card, ConfirmModal, Empty, Pagination, QueryState, StatusBadge } from "@/components/ui";
+import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, Empty, Pagination, QueryState, StatusBadge } from "@/components/ui";
 import { api } from "@/lib/api";
 import { formatDate, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -30,7 +30,7 @@ const campaignCell = (c: Application["campaign"], campaignId: string) => (
 function applicationColumns(onWithdraw: (a: Application) => void): Column<Application>[] {
   return [
     { key: "campaign", header: "Campaign", className: "min-w-56", cell: (a) => campaignCell(a.campaign, a.campaignId) },
-    { key: "status", header: "Status", cell: (a) => <StatusBadge status={a.status} /> },
+    { key: "status", header: "Status", cell: (a) => <span className="flex flex-wrap items-center gap-1.5"><StatusBadge status={a.status} />{a.createdBySupport && <Badge tone="blue">Created by support</Badge>}</span> },
     { key: "platform", header: "Platform", cell: (a) => humanize(a.targetPlatform) },
     { key: "rate", header: "Asked", align: "right", cell: (a) => <span className="whitespace-nowrap">{formatMoney(a.proposedRate, a.currency)}</span> },
     { key: "date", header: "Applied", cell: (a) => <span className="whitespace-nowrap text-muted">{formatDate(a.createdAt)}</span> },
@@ -52,7 +52,7 @@ function applicationColumns(onWithdraw: (a: Application) => void): Column<Applic
 function invitationColumns(respond: { isPending: boolean; mutate: (v: { id: string; decision: "ACCEPT" | "DECLINE" }) => void }): Column<Invitation>[] {
   return [
     { key: "campaign", header: "Campaign", className: "min-w-56", cell: (i) => campaignCell(i.campaign as Application["campaign"], i.campaignId) },
-    { key: "status", header: "Status", cell: (i) => <StatusBadge status={i.status} /> },
+    { key: "status", header: "Status", cell: (i) => <span className="flex flex-wrap items-center gap-1.5"><StatusBadge status={i.status} />{i.createdBySupport && <Badge tone="blue">Created by support</Badge>}</span> },
     { key: "platform", header: "Platform", cell: (i) => humanize(i.targetPlatform) },
     { key: "rate", header: "Offered", align: "right", cell: (i) => <span className="whitespace-nowrap">{formatMoney(i.offeredRate, i.currency)}</span> },
     { key: "expires", header: "Expires", cell: (i) => <span className="whitespace-nowrap text-muted">{i.expiresAt ? formatDate(i.expiresAt) : "–"}</span> },
@@ -110,6 +110,7 @@ export function Applications() {
                       <p className="text-xs text-muted">{a.campaign?.brand?.companyName} · {humanize(a.targetPlatform)} · asked {formatMoney(a.proposedRate, a.currency)} · {formatDate(a.createdAt)}</p>
                     </div>
                     <StatusBadge status={a.status} />
+                    {a.createdBySupport && <Badge tone="blue">Created by support</Badge>}
                   </div>
                   {a.reviewNote && <p className="rounded-lg bg-wash p-3 text-sm"><span className="text-xs text-muted">Brand's note: </span>{a.reviewNote}</p>}
                   <div className="flex flex-wrap gap-2">
@@ -166,6 +167,7 @@ export function Invitations() {
                     <p className="text-xs text-muted">{i.campaign?.brand?.companyName} · {humanize(i.targetPlatform)} · offers {formatMoney(i.offeredRate, i.currency)}{i.expiresAt ? ` · expires ${formatDate(i.expiresAt)}` : ""}</p>
                   </div>
                   <StatusBadge status={i.status} />
+                  {i.createdBySupport && <Badge tone="blue">Created by support</Badge>}
                 </div>
                 {i.message && <p className="rounded-lg bg-wash p-3 text-sm">{i.message}</p>}
                 <div className="flex flex-wrap gap-2">

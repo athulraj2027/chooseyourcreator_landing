@@ -84,6 +84,8 @@ export type PlatformQuota = {
 
 export type Campaign = {
   id: string;
+  /** Made by our support team on the owner's behalf. */
+  createdBySupport?: boolean;
   brand?: BrandRef;
   brandId?: string;
   title: string;
@@ -114,6 +116,8 @@ export type Campaign = {
 
 export type Application = {
   id: string;
+  /** Made by our support team on the owner's behalf. */
+  createdBySupport?: boolean;
   campaignId: string;
   creatorId: string;
   targetPlatform: Platform;
@@ -133,6 +137,8 @@ export type Application = {
 
 export type Invitation = {
   id: string;
+  /** Made by our support team on the owner's behalf. */
+  createdBySupport?: boolean;
   campaignId: string;
   creatorId: string;
   targetPlatform: Platform;
