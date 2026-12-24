@@ -175,3 +175,18 @@ details[open]::details-content { height: auto; }
   html { scroll-behavior: auto; }
   details::details-content { transition: none; }
 }
+
+/* Campaign roadmap: the path draws itself, one stage after another. */
+@keyframes rm-pop { from { opacity: 0; transform: scale(0.3); } 70% { transform: scale(1.15); } to { opacity: 1; transform: scale(1); } }
+@keyframes rm-grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes rm-grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes rm-fade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes rm-pulse { 0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pop) 45%, transparent); } 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--pop) 0%, transparent); } }
+.rm-pop { animation: rm-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.rm-pop.rm-pulse { animation: rm-pop 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both, rm-pulse 1.8s ease-in-out 2.4s infinite; }
+.rm-x > .rm-grow { transform-origin: left; animation: rm-grow-x 0.18s linear both; }
+.rm-y > .rm-grow { transform-origin: top; animation: rm-grow-y 0.18s linear both; }
+.rm-fade { animation: rm-fade 0.3s ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .rm-pop, .rm-pop.rm-pulse, .rm-x > .rm-grow, .rm-y > .rm-grow, .rm-fade { animation: none; }
+}

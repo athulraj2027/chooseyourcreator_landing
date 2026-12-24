@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Search, Send, Share2, TriangleAlert, Users, XCircle } from "lucide-react";
+import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Route, Search, Send, Share2, TriangleAlert, Users, XCircle } from "lucide-react";
 import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
@@ -198,6 +198,7 @@ function Owner({ campaign: c }: { campaign: Campaign }) {
         actionsBelow
         actions={
           <>
+            <LinkButton href={`/campaigns/${c.id}/roadmap`} variant="ghost"><Route className="size-4" /> View full roadmap</LinkButton>
             {!["CANCELLED", "COMPLETED"].includes(c.status) && <LinkButton href={`/campaigns/${c.id}/creators`} variant="ghost"><Search className="size-4" /> Find creators</LinkButton>}
             {["DRAFT", "PAUSED"].includes(c.status) && <Button onClick={() => setConfirm("publish")}><Send className="size-4" /> Publish</Button>}
             {c.status === "OPEN" && <Button variant="ghost" onClick={() => setConfirm("pause")}><Pause className="size-4" /> Pause</Button>}
