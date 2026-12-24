@@ -19,7 +19,8 @@ const DECISIONS = [
 export default function CampaignRoadmapPage() {
   const { id } = useParams<{ id: string }>();
   const [run, setRun] = useState(0); // remounting the lines replays the animation
-  const query = useApi<Journey>(`/campaigns/${id}/journey`, undefined, { refetchInterval: 30_000 });
+  const [page, setPage] = useState(1);
+  const query = useApi<Journey>(`/campaigns/${id}/journey`, { page, limit: 50 }, { refetchInterval: 30_000 });
   return (
     <QueryState query={query}>
       {(d) => {
@@ -45,6 +46,15 @@ export default function CampaignRoadmapPage() {
               <SectionTitle>Each creator</SectionTitle>
               {d.items.length === 0 && <Empty title="No one yet" text="Creators show up here once they apply or you invite them." icon={<Users className="size-5" />} />}
               {d.items.map((item, i) => <Lane key={`${item.creator.id}-${item.platform}-${run}`} item={item} campaignId={id} defaultOpen={i === 0} />)}
+              {d.pagination.totalPages > 1 && (
+                <div className="flex items-center justify-between gap-2 text-sm text-muted">
+                  <span>Page {page} of {d.pagination.totalPages}</span>
+                  <span className="flex gap-2">
+                    <Button size="sm" variant="ghost" disabled={page <= 1} onClick={() => setPage(page - 1)}>Previous</Button>
+                    <Button size="sm" variant="ghost" disabled={page >= d.pagination.totalPages} onClick={() => setPage(page + 1)}>Next</Button>
+                  </span>
+                </div>
+              )}
             </div>
           </>
         );
@@ -88,7 +98,7 @@ function Lane({ item, campaignId, defaultOpen }: { item: JourneyItem; campaignId
               <Button key={x.action} size="sm" variant={x.variant} onClick={() => setDecision(x)}>{x.label}</Button>
             ))}
             {item.agreementId && <LinkButton href={`/agreements/${item.agreementId}`} size="sm">Open agreement</LinkButton>}
-            <LinkButton href={`/creators/${item.creator.handle}`} size="sm">View creator</LinkButton>
+            {item.creator.handle && <LinkButton href={`/creators/${item.creator.handle}`} size="sm">View creator</LinkButton>}
           </div>
         </div>
       )}

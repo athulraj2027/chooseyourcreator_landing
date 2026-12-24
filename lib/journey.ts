@@ -18,6 +18,7 @@ export type Journey = {
   campaign: { id: string; title: string; status: string; totalCreatorsNeeded: number };
   totals: { key: string; count: number }[];
   items: JourneyItem[];
+  pagination: { page: number; totalPages: number; total: number };
 };
 
 const LABELS: Record<string, string> = {
