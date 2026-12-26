@@ -111,7 +111,7 @@ export function DataView<T>({
   renderCard,
   columns,
   rowHref,
-  gridClassName = "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
+  gridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3",
 }: {
   items: T[];
   mode: ViewMode;

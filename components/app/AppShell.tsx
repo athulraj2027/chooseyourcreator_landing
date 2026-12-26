@@ -117,7 +117,13 @@ const BRAND_NAV: NavSection[] = [
       { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews" },
     ],
   },
-  { title: "Growth", items: [{ href: "/analytics", label: "Analytics", icon: BarChart3 }] },
+  {
+    title: "Growth",
+    items: [
+      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+      { href: "/social", label: "Social accounts", icon: Share2 },
+    ],
+  },
   {
     title: "Account",
     items: [

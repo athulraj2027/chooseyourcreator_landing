@@ -2,6 +2,7 @@
 
 import { useParams } from "next/navigation";
 import { Globe } from "lucide-react";
+import { BrandSocial } from "@/components/app/BrandSocial";
 import { PlatformBadges } from "@/components/app/common";
 import { FollowButton } from "@/components/app/FollowButton";
 import { PublicReviews } from "@/components/app/reviews";
@@ -33,6 +34,7 @@ export default function BrandProfilePage() {
           </Card>
           {p.description && <Card className="!p-4 sm:!p-5"><p className="whitespace-pre-wrap text-sm leading-6">{p.description}</p></Card>}
           <Card className="!p-4 sm:!p-5"><DefinitionList items={[["Looking for niches", <Tags key="n" values={p.targetNiches} />], ["Countries", p.targetCountries.join(", ")], ["Languages", p.targetLanguages.join(", ")]]} /></Card>
+          <BrandSocial brandId={p.id} />
           <PublicReviews kind="brands" id={p.id} />
         </div>
       )}
