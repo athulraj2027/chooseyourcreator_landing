@@ -1,7 +1,6 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { ExternalLink, Plus, Search, Share2 } from "lucide-react";
 import { DataView, ViewBar, useViewMode, type Column } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
@@ -12,10 +11,8 @@ import { compact, formatDate, humanize } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
 import { startOAuth } from "@/lib/oauth";
 import { useAction, useApi } from "@/lib/query";
-import type { SocialAccount } from "@/lib/types";
-
-/** Platforms creators may connect right now (set NEXT_PUBLIC_SOCIAL_PLATFORMS=YOUTUBE,INSTAGRAM,FACEBOOK to enable more). */
-const ENABLED_PLATFORMS = (process.env.NEXT_PUBLIC_SOCIAL_PLATFORMS ?? "YOUTUBE").split(",").map((p) => p.trim().toUpperCase()).filter(Boolean);
+import { ENABLED_PLATFORMS } from "@/lib/social";
+import type { Platform, SocialAccount } from "@/lib/types";
 
 const STATUSES = ["CONNECTED", "EXPIRED", "REVOKED", "UNVERIFIED"];
 const SORTS = [
@@ -46,11 +43,10 @@ function Metric({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default function SocialPage() {
-  const { role } = useAuth();
-  const router = useRouter();
-  useEffect(() => {
-    if (role && role !== "CREATOR") router.replace("/dashboard");
-  }, [role, router]);
+  const { role, brand } = useAuth();
+  const isBrand = role === "BRAND";
+  // A brand sees the platforms it looks for creators on first.
+  const connectable = [...ENABLED_PLATFORMS].sort((a, b) => Number(!!brand?.targetPlatforms.includes(b as Platform)) - Number(!!brand?.targetPlatforms.includes(a as Platform)));
 
   const { options } = useMeta();
   const [view, setView] = useViewMode("social", "grid");
@@ -66,8 +62,6 @@ export default function SocialPage() {
   const sync = useAction((id: string) => api(`/social/accounts/${id}/sync`, { method: "POST" }), { ...opts, success: "Stats refreshed" });
   const primary = useAction((id: string) => api(`/social/accounts/${id}/primary`, { method: "PATCH" }), { ...opts, success: "Primary account updated" });
   const remove = useAction((id: string) => api(`/social/accounts/${id}`, { method: "DELETE" }), { ...opts, success: "Disconnected" });
-
-  if (role && role !== "CREATOR") return null;
 
   const activeFilters = (platform ? 1 : 0) + (status ? 1 : 0) + (sort !== "platform" ? 1 : 0);
   const resetFilters = () => {
@@ -162,10 +156,14 @@ export default function SocialPage() {
     <>
       <PageHeader
         title="Social accounts"
-        subtitle="Optional, but brands check your reach before approving you. You can connect several accounts per platform and choose which is primary. We only read public stats and never post for you."
+        subtitle={
+          isBrand
+            ? "Optional. If your brand has a channel or page, connect it so creators can see it on your profile. We only read public stats and never post for you."
+            : "Optional, but brands check your reach before approving you. You can connect several accounts per platform and choose which is primary. We only read public stats and never post for you."
+        }
         actions={
           <div className="flex w-full flex-wrap gap-2 sm:w-auto sm:justify-end">
-            {ENABLED_PLATFORMS.map((p) => (
+            {connectable.map((p) => (
               <Button
                 key={p}
                 className="min-h-11 flex-1 sm:flex-none"
@@ -222,7 +220,11 @@ export default function SocialPage() {
           ) : (
             <Empty
               title="No accounts connected"
-              text={`Connect ${ENABLED_PLATFORMS.map(humanize).join(" or ")} to show brands your real follower and engagement numbers.`}
+              text={
+                isBrand
+                  ? `If your brand is on ${connectable.map(humanize).join(" or ")}, connect it to show creators your channel. You can skip this.`
+                  : `Connect ${connectable.map(humanize).join(" or ")} to show brands your real follower and engagement numbers.`
+              }
               icon={<Share2 className="size-5" />}
             />
           )

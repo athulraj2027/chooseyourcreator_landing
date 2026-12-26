@@ -3,8 +3,11 @@
 import { useMemo } from "react";
 import { useTotal } from "@/components/app/common";
 import { useReminderSource, type Reminder } from "@/components/app/Reminders";
+import { useAuth } from "@/lib/auth";
+import { humanize } from "@/lib/format";
 import { useApi, useApiMany } from "@/lib/query";
-import type { Agreement, Application, Campaign, Paged } from "@/lib/types";
+import { ENABLED_PLATFORMS } from "@/lib/social";
+import type { Agreement, Application, Campaign, Paged, SocialAccount } from "@/lib/types";
 
 /** The campaigns whose applicants we count; more than this would mean a request per campaign. */
 const WATCHED_CAMPAIGNS = 8;
@@ -45,5 +48,26 @@ export function BrandReminders() {
     { show: drafts > 0, key: "drafts", title: "Unpublished drafts", text: `${drafts} draft campaign${drafts === 1 ? "" : "s"} not published yet`, href: "/campaigns", cta: "Finish" },
   ].filter((a) => a.show).map(({ key, title, text, href, cta }) => ({ id: `attention:${key}`, title, text, href, cta }));
   useReminderSource("attention", attention);
+
+  // Connecting is optional for brands: ask only about the platforms they look for creators on, or a connection that broke.
+  const { brand } = useAuth();
+  const social = useApi<{ accounts: SocialAccount[] }>("/social/accounts", { limit: 100 }, { refetchInterval: 120_000 });
+  const accounts = social.data?.accounts;
+  const broken = accounts?.some((a) => a.status !== "CONNECTED") ?? false;
+  const missing = accounts?.length === 0 ? ENABLED_PLATFORMS.filter((p) => brand?.targetPlatforms.some((t) => t === p)) : [];
+  const names = missing.map(humanize).join(" or ");
+  useReminderSource("social", broken ? [{
+    id: "social-reconnect",
+    title: "Your social connection needs attention",
+    text: "A connected account stopped working, so creators no longer see it.",
+    href: "/social",
+    cta: "Reconnect",
+  }] : missing.length ? [{
+    id: "social-connect",
+    title: `Is your brand on ${names}?`,
+    text: "Connect it so creators can see it on your profile. This is optional, skip it if you don't have one.",
+    href: "/social",
+    cta: "Connect",
+  }] : []);
   return null;
 }
