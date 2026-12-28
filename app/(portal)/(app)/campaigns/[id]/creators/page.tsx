@@ -257,8 +257,7 @@ function columns(picked: Record<string, MatchingCreator>, canInvite: boolean, fu
 
 /** Sends the invitations for everyone picked: one rate per creator, one shared message. */
 function InviteMany({ campaign: c, chosen, onClose, onSent }: { campaign: Campaign; chosen: MatchingCreator[]; onClose: () => void; onSent: () => void }) {
-  const quotaFor = (platform: string) => c.platformQuotas?.find((q) => q.platform === platform);
-  const [rates, setRates] = useState<Record<string, string>>(() => Object.fromEntries(chosen.map((m) => [m.creator.id, String(quotaFor(m.match.platform)?.budgetMin ?? c.budgetMinPerCreator)])));
+  const [rates, setRates] = useState<Record<string, string>>(() => Object.fromEntries(chosen.map((m) => [m.creator.id, String(c.budgetMinPerCreator)])));
   const [message, setMessage] = useState("");
   const send = useAction(
     () =>

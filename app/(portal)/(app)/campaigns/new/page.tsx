@@ -18,9 +18,9 @@ import { useAction } from "@/lib/query";
 import { focusFirstInvalid } from "@/lib/validate";
 
 /** `formats` maps each ticked deliverable format to how many of it the creator delivers. */
-type Quota = { platform: string; creatorsNeeded: string; budgetMin: string; budgetMax: string; formats: Record<string, number>; instructions: string };
+type Quota = { platform: string; creatorsNeeded: string; formats: Record<string, number>; instructions: string };
 
-const newQuota = (platform: string): Quota => ({ platform, creatorsNeeded: "1", budgetMin: "", budgetMax: "", formats: allFormats(platform), instructions: "" });
+const newQuota = (platform: string): Quota => ({ platform, creatorsNeeded: "1", formats: allFormats(platform), instructions: "" });
 /** How long a new campaign runs unless the brand edits it. */
 const DEFAULT_DAYS = 30;
 const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -73,7 +73,7 @@ function Form() {
   const toast = useToast();
 
   // Anything typed or changed counts: leaving then asks first, so a slip of the back button doesn't lose the form.
-  const dirty = !!(title.trim() || description.trim() || budgetMin || budgetMax || minFollowers || maxFollowers || minAvgViews || minEngagement || deadline || niches.length || step > 0 || quotas.length > 1 || quotas.some((q) => q.budgetMin || q.budgetMax || q.instructions.trim()));
+  const dirty = !!(title.trim() || description.trim() || budgetMin || budgetMax || minFollowers || maxFollowers || minAvgViews || minEngagement || deadline || niches.length || step > 0 || quotas.length > 1 || quotas.some((q) => q.instructions.trim()));
   const guard = useLeaveGuard(dirty);
 
   const create = useAction(
@@ -103,8 +103,6 @@ function Form() {
         platformQuotas: quotas.map((q) => ({
           platform: q.platform,
           creatorsNeeded: Number(q.creatorsNeeded),
-          budgetMin: num(q.budgetMin),
-          budgetMax: num(q.budgetMax),
           deliverables: Object.entries(q.formats).map(([format, quantity]) => ({ format, title: format, quantity, instructions: q.instructions.trim() || undefined })),
         })),
       };
@@ -146,7 +144,6 @@ function Form() {
       const name = options("platforms").find((p) => p.value === q.platform)?.label ?? q.platform;
       if (!(Number(q.creatorsNeeded) >= 1)) e[`platformQuotas.${i}.creatorsNeeded`] = "At least 1.";
       if (Object.keys(q.formats).length === 0) e[`platformQuotas.${i}.deliverables`] = `Tick at least one deliverable for ${name}.`;
-      if (n(q.budgetMin) !== undefined && n(q.budgetMax) !== undefined && Number(q.budgetMin) > Number(q.budgetMax)) e[`platformQuotas.${i}.budgetMin`] = "Minimum is higher than the maximum.";
     });
     return only === undefined ? e : Object.fromEntries(Object.entries(e).filter(([k]) => stepOf(k) === only));
   }
@@ -255,11 +252,9 @@ function Form() {
                   </button>
                 </div>
               )}
-              <div className="grid gap-3 sm:grid-cols-[1fr_8rem_1fr_1fr] sm:items-end">
+              <div className="grid gap-3 sm:grid-cols-[1fr_8rem] sm:items-end">
                 <SelectField required label="Platform" value={q.platform} onChange={(e) => { setQuota(qi, { platform: e.target.value, formats: allFormats(e.target.value) }); clear(`platformQuotas.${qi}.deliverables`); }} options={options("platforms").filter((p) => p.value === q.platform || !usedPlatforms.includes(p.value))} />
                 <CountField required label="Creators" unit="creator" min={1} max={500} initial={1} value={q.creatorsNeeded} onChange={(v) => { setQuota(qi, { creatorsNeeded: v }); clear(`platformQuotas.${qi}.creatorsNeeded`); }} error={fields[`platformQuotas.${qi}.creatorsNeeded`]} />
-                <BudgetField label="Budget min (optional)" optional currency={brand?.currency ?? "INR"} max={q.budgetMax ? Number(q.budgetMax) : undefined} value={q.budgetMin} onChange={(v) => { setQuota(qi, { budgetMin: v }); clear(`platformQuotas.${qi}.budgetMin`); }} error={fields[`platformQuotas.${qi}.budgetMin`]} />
-                <BudgetField label="Budget max (optional)" optional currency={brand?.currency ?? "INR"} min={q.budgetMin ? Number(q.budgetMin) : undefined} value={q.budgetMax} onChange={(v) => setQuota(qi, { budgetMax: v })} />
               </div>
               <FormatPicker platform={q.platform} value={q.formats} onChange={(formats) => { setQuota(qi, { formats }); clear(`platformQuotas.${qi}.deliverables`); }} error={fields[`platformQuotas.${qi}.deliverables`]} />
               <TextField label="Instructions for these deliverables (optional)" value={q.instructions} onChange={(e) => setQuota(qi, { instructions: e.target.value })} maxLength={1000} />

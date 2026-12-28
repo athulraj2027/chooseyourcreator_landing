@@ -77,8 +77,6 @@ export type PlatformQuota = {
   platform: Platform;
   creatorsNeeded: number;
   creatorsAccepted: number;
-  budgetMin: number | null;
-  budgetMax: number | null;
   deliverables: Deliverable[];
 };
 
