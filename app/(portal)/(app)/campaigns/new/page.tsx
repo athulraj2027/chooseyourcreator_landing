@@ -32,9 +32,6 @@ const STEPS = [
 /** Which step a field belongs to, so errors can send the user back to the right page. */
 const stepOf = (key: string) => (/^(platformQuotas|totalCreatorsNeeded)/.test(key) ? 1 : /^(minFollowers|maxFollowers|minAvgViews|minEngagementRate|requiredNiches)/.test(key) ? 2 : 0);
 const num = (s: string) => (s.trim() === "" ? undefined : Number(s));
-/** Everyone is in India and speaks Malayalam for now, so campaigns are created with these and the form does not ask. */
-const DEFAULT_COUNTRIES = ["India"];
-const DEFAULT_LANGUAGES = ["Malayalam"];
 
 export default function NewCampaignPage() {
   return (
@@ -93,8 +90,6 @@ function Form() {
         minAvgViews: num(minAvgViews),
         minEngagementRate: num(minEngagement),
         requiredNiches: niches,
-        requiredCountries: DEFAULT_COUNTRIES,
-        requiredLanguages: DEFAULT_LANGUAGES,
         strictRequirements: strict,
         requireVerifiedSocial: true, // every creator on the platform is verified
         applicationDeadline: deadline ? dateInputToIso(deadline, true) : undefined,
