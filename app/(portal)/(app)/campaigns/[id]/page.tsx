@@ -54,7 +54,6 @@ function Quotas({ c }: { c: Campaign }) {
             <p className="font-medium">{humanize(q.platform)}</p>
             <span className="text-xs text-muted">{q.creatorsAccepted}/{q.creatorsNeeded} creators</span>
           </div>
-          {q.budgetMin != null && <p className="text-sm text-muted">{formatBudget(q.budgetMin, q.budgetMax ?? q.budgetMin, c.currency)} per creator</p>}
           <ul className="mt-2 space-y-1 text-sm">
             {q.deliverables.map((d) => (
               <li key={d.id}>
