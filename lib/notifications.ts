@@ -4,6 +4,7 @@ import type { AppNotification } from "@/lib/types";
 export function notificationTarget(n: AppNotification): string | null {
   const d = n.data ?? {};
   if (typeof d.conversationId === "string") return `/messages/${d.conversationId}`;
+  if (typeof d.chatRequestId === "string") return "/messages";
   if (typeof d.agreementId === "string") return `/agreements/${d.agreementId}`;
   if (typeof d.campaignId === "string") return `/campaigns/${d.campaignId}`;
   if (typeof d.ticketId === "string") return `/support/${d.ticketId}`;

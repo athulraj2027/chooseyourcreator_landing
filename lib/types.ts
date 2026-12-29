@@ -304,6 +304,33 @@ export type Conversation = {
   createdAt: string;
   canSend?: boolean;
   sendBlockedReason?: string | null;
+  /** Only on a single conversation, not the list. */
+  access?: ChatAccess;
+  requestId?: string | null;
+  requestRef?: ChatRef | null;
+};
+
+/** The application or invitation a chat or message request is about. */
+export type ChatRef = { applicationId: string } | { invitationId: string };
+
+export type ChatAccess = "OPEN" | "CLOSED" | "NOT_REQUESTED" | "REQUEST_SENT" | "REQUEST_RECEIVED" | "REQUEST_DECLINED" | "DECLINED_BY_YOU";
+
+export type ChatAccessItem = {
+  applicationId: string | null;
+  invitationId: string | null;
+  access: ChatAccess;
+  requestId: string | null;
+  conversationId: string | null;
+};
+
+export type ChatRequest = {
+  id: string;
+  status: "PENDING" | "APPROVED" | "DECLINED";
+  direction: "incoming" | "outgoing";
+  counterparty: Conversation["counterparty"];
+  /** False once no application or invitation links the two, so it cannot be approved. */
+  isOpen: boolean;
+  createdAt: string;
 };
 
 export type ChatMessage = {

@@ -49,7 +49,7 @@ const FEATURES: Record<LandingSide, { scene: SceneKind; title: string; text: str
     {
       scene: "chat",
       title: "Chat tied to the deal",
-      text: "Talk as soon as someone applies or is invited, away from your personal DMs.",
+      text: "Ask to chat once someone applies or is invited. Talk when it is approved, away from your personal DMs.",
       chips: ["Text", "Voice notes", "Files"],
       wide: false,
       tone: "light",
@@ -99,7 +99,7 @@ const FEATURES: Record<LandingSide, { scene: SceneKind; title: string; text: str
     {
       scene: "chat",
       title: "Chat tied to the deal",
-      text: "Talk as soon as you apply or are invited. Work stays out of your personal DMs.",
+      text: "Ask to chat once you apply or are invited. Talk when it is approved, away from your personal DMs.",
       chips: ["Text", "Voice notes", "Files"],
       wide: false,
       tone: "light",

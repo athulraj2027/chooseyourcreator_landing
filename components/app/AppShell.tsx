@@ -41,6 +41,7 @@ import { Avatar, Button, ConfirmModal, PageSkeleton, Skeleton } from "@/componen
 import { useAuth } from "@/lib/auth";
 import { homePath } from "@/lib/side";
 import { useApi } from "@/lib/query";
+import { useChatRequests } from "@/lib/chat";
 import { cn } from "@/lib/format";
 import type { Role } from "@/lib/types";
 
@@ -253,7 +254,9 @@ function Shell({ children }: { children: React.ReactNode }) {
   const pendingInvites = useApi<{ pagination: { total: number } }>("/campaigns/invitations/mine", { status: "PENDING", limit: 1 }, { enabled: status === "authed" && creatorRole, refetchInterval: 60_000 });
   const pendingReviews = useApi<{ pagination: { total: number } }>("/reviews/pending", { limit: 1 }, { enabled: status === "authed", refetchInterval: 60_000 });
   const chats = useApi<{ items: { unreadCount: number }[] }>("/chat/conversations", { limit: 50 }, { enabled: status === "authed", refetchInterval: 60_000 });
-  const counts: Record<string, number> = { invitations: pendingInvites.data?.pagination.total ?? 0, reviews: pendingReviews.data?.pagination.total ?? 0, messages: (chats.data?.items ?? []).reduce((n, c) => n + (c.unreadCount > 0 ? c.unreadCount : 0), 0) };
+  const requests = useChatRequests("incoming", status === "authed");
+  useReminderSource("chat", (requests.data?.items ?? []).filter((r) => r.isOpen).map((r) => ({ id: `chat-request-${r.id}`, title: "Message request", text: `${r.counterparty.name} would like to message you.`, href: "/messages", cta: "Review" })));
+  const counts: Record<string, number> = { invitations: pendingInvites.data?.pagination.total ?? 0, reviews: pendingReviews.data?.pagination.total ?? 0, messages: (chats.data?.items ?? []).reduce((n, c) => n + (c.unreadCount > 0 ? c.unreadCount : 0), 0) + (requests.data?.pagination.total ?? 0) };
 
   useEffect(() => {
     if (status === "anon") router.replace(`/login?next=${encodeURIComponent(pathname)}`);

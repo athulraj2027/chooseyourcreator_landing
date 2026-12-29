@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Info, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import { Avatar, Button, Empty, ErrorBox, Loading, Spinner } from "@/components/ui";
 import { api, errorMessage, fieldErrors } from "@/lib/api";
+import { useAnswerRequest, useChatRequests, useRequestMessaging } from "@/lib/chat";
 import { cn, formatDateTime, timeAgo } from "@/lib/format";
 import { useRealtime, useRealtimeEvent } from "@/lib/realtime";
 import { useAction, useApi, useInvalidate } from "@/lib/query";
 import { uploadFile } from "@/lib/upload";
-import type { ChatMessage, Conversation, Paged } from "@/lib/types";
+import type { ChatMessage, ChatRequest, Conversation, Paged } from "@/lib/types";
 
 export function Chat({ activeId }: { activeId?: string }) {
   const list = useApi<Paged<Conversation>>("/chat/conversations", { limit: 50 }, { refetchInterval: 30_000 });
@@ -17,8 +19,9 @@ export function Chat({ activeId }: { activeId?: string }) {
     <div className="grid min-h-0 flex-1 bg-surface md:grid-cols-[20rem_1fr]">
       <aside className={cn("min-h-0 flex-col overflow-y-auto border-r border-line", activeId ? "hidden md:flex" : "flex")}>
         <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-pop-soft px-4 py-3.5 text-pop-dark dark:text-pop"><MessageSquare className="size-4" /><span className="text-sm font-semibold">Messages</span></div>
+        <Requests />
         {list.isPending ? <Loading variant="rows" /> : list.error ? <div className="p-3"><ErrorBox error={list.error} onRetry={() => void list.refetch()} /></div> : list.data!.items.length === 0 ? (
-          <p className="p-5 text-sm text-muted">No conversations yet. Start one from an application or invitation.</p>
+          <p className="p-5 text-sm text-muted">No conversations yet. Send a message request from an application or invitation; the chat opens once it is approved.</p>
         ) : (
           list.data!.items.map((c) => (
             <Link key={c.id} href={`/messages/${c.id}`} className={cn("flex items-center gap-3 border-b border-line px-4 py-3 hover:bg-wash", c.id === activeId && "bg-pop-soft/70 shadow-[inset_3px_0_0_var(--pop)]")}>
@@ -38,6 +41,69 @@ export function Chat({ activeId }: { activeId?: string }) {
       <section className={cn("min-h-0 min-w-0 flex-col", activeId ? "flex" : "hidden md:flex")}>
         {activeId ? <Thread key={activeId} id={activeId} /> : <div className="grid flex-1 place-items-center p-6"><Empty title="Select a conversation" icon={<MessageSquare className="size-5" />} /></div>}
       </section>
+    </div>
+  );
+}
+
+/** Message requests waiting on an answer, above the conversations. */
+function Requests() {
+  const incoming = useChatRequests("incoming");
+  const outgoing = useChatRequests("outgoing");
+  const router = useRouter();
+  const answer = useAnswerRequest(({ conversationId }) => { if (conversationId) router.push(`/messages/${conversationId}`); });
+  const items = [...(incoming.data?.items ?? []), ...(outgoing.data?.items ?? [])];
+  if (items.length === 0) return null;
+  const busy = (r: ChatRequest) => answer.isPending && answer.variables?.id === r.id;
+  return (
+    <section aria-label="Message requests" className="border-b border-line bg-wash">
+      <h2 className="px-4 pb-1 pt-3 text-xs font-semibold uppercase tracking-wide text-muted">Message requests</h2>
+      {items.map((r) => (
+        <div key={r.id} className="space-y-2 px-4 py-3">
+          <div className="flex items-center gap-3">
+            <Avatar name={r.counterparty.name} src={r.counterparty.imageUrl} />
+            <div className="min-w-0 flex-1">
+              <Link href={profileHref(r.counterparty)} className="block truncate text-sm font-medium hover:underline">{r.counterparty.name}</Link>
+              <p className="text-xs text-muted">{!r.isOpen ? "No longer open" : r.direction === "incoming" ? "Wants to message you" : "Waiting for approval"}</p>
+            </div>
+          </div>
+          {r.direction === "incoming" && (
+            <div className="grid grid-cols-2 gap-2">
+              <Button variant="ghost" disabled={busy(r)} onClick={() => answer.mutate({ id: r.id, decision: "decline" })} className="min-h-10">Decline</Button>
+              <Button disabled={!r.isOpen} loading={busy(r)} onClick={() => answer.mutate({ id: r.id, decision: "approve" })} className="min-h-10">Approve</Button>
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function profileHref(c: Conversation["counterparty"]) {
+  return c.role === "BRAND" ? `/brands/${c.handle}` : `/creators/${c.handle}`;
+}
+
+/** Stands in for the message box while this person cannot send. */
+function Blocked({ conversation: c }: { conversation: Conversation }) {
+  const ask = useRequestMessaging();
+  const answer = useAnswerRequest();
+  const canAsk = (c.access === "NOT_REQUESTED" || c.access === "DECLINED_BY_YOU") && c.requestRef;
+  const received = c.access === "REQUEST_RECEIVED" && c.requestId;
+  const text = received ? `${c.counterparty.name} would like to message you.`
+    : canAsk ? "Messaging needs approval before either of you can send."
+    : c.access === "REQUEST_SENT" ? "Message request sent. You can write once it is approved."
+    : c.access === "REQUEST_DECLINED" ? "Your message request was declined."
+    : c.sendBlockedReason ?? "You can read this conversation but can't send new messages.";
+  return (
+    <div className="space-y-2 border-t border-line bg-wash px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center">
+      <p className="text-xs text-muted">{text}</p>
+      {received ? (
+        <div className="flex justify-center gap-2">
+          <Button variant="ghost" className="min-h-10" disabled={answer.isPending} onClick={() => answer.mutate({ id: c.requestId!, decision: "decline" })}>Decline</Button>
+          <Button className="min-h-10" loading={answer.isPending} onClick={() => answer.mutate({ id: c.requestId!, decision: "approve" })}>Approve</Button>
+        </div>
+      ) : canAsk ? (
+        <Button className="min-h-10" loading={ask.isPending} onClick={() => ask.mutate(c.requestRef!)}>{c.access === "DECLINED_BY_YOU" ? "Allow messaging" : "Request to message"}</Button>
+      ) : null}
     </div>
   );
 }
@@ -156,7 +222,7 @@ function Thread({ id }: { id: string }) {
         <Link href="/messages" aria-label="Back to conversations" className="grid size-10 place-items-center rounded-full hover:bg-wash md:hidden"><ArrowLeft className="size-5" /></Link>
         <Avatar name={c.counterparty.name} src={c.counterparty.imageUrl} size={34} />
         <div className="min-w-0">
-          <Link href={c.counterparty.role === "BRAND" ? `/brands/${c.counterparty.handle}` : `/creators/${c.counterparty.handle}`} className="block truncate text-sm font-medium hover:underline">{c.counterparty.name}</Link>
+          <Link href={profileHref(c.counterparty)} className="block truncate text-sm font-medium hover:underline">{c.counterparty.name}</Link>
           <p className="text-xs text-muted">{typing ? "typing…" : `@${c.counterparty.handle}`}</p>
         </div>
       </div>
@@ -173,7 +239,7 @@ function Thread({ id }: { id: string }) {
       </div>
 
       {c.canSend === false ? (
-        <p className="border-t border-line bg-wash px-4 py-3 text-center text-xs text-muted">{c.sendBlockedReason ?? "You can read this conversation but can't send new messages."}</p>
+        <Blocked conversation={c} />
       ) : (
         <>
         {messages.some((m) => m.isMine && !m.isDeleted && Date.now() - new Date(m.createdAt).getTime() < EDIT_WINDOW_MS) && (
