@@ -3,6 +3,7 @@
 @theme inline {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-inter-tight), var(--font-geist), sans-serif;
+  --font-hand: var(--font-caveat), cursive;
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
@@ -25,7 +26,6 @@
   --color-chart-6: var(--chart-6);
   --color-backdrop: var(--backdrop);
   --color-on-ink: var(--on-ink);
-  --color-band: var(--band);
 }
 
 @custom-variant dark (&:where(.dark, .dark *));
@@ -55,8 +55,7 @@
   --chart-6: #2f9e5b;
   --backdrop: #f6f6f4;
   --on-ink: #ffffff;
-  /* Full-width dark sections on the public pages: dark in both themes, always with white text. */
-  --band: #111113;
+  --dot: rgb(0 0 0 / 0.16);
   color-scheme: light;
 }
 :root.dark {
@@ -82,10 +81,10 @@
   --chart-6: #4ac47a;
   --backdrop: #121215;
   --on-ink: #111113;
-  --band: #1c1c22;
+  --dot: rgb(255 255 255 / 0.16);
   color-scheme: dark;
 }
-/* Creator signup and sign-in: the primary colour is violet, as on the creators page. */
+/* Creator signup and sign-in: the primary colour is violet. */
 .creator-scope {
   --brand: var(--pop);
   --brand-dark: var(--pop-dark);
@@ -104,12 +103,39 @@ body { @apply bg-paper font-sans text-ink antialiased; }
 @utility btn { @apply relative overflow-hidden inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-4 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand; }
 
 @layer components {
+  .h2 { @apply h-display text-3xl leading-[1.05] sm:text-5xl; }
+  .shell { @apply mx-auto w-full max-w-[1120px]; }
   .btn-primary { @apply btn border-brand-dark bg-brand text-on-ink hover:bg-brand-dark; }
   .btn-ghost { @apply btn border-line bg-surface text-ink shadow-sm hover:bg-wash; }
+  .mark { @apply text-brand underline decoration-brand/40 decoration-2 underline-offset-[6px]; }
   .card { @apply rounded-xl border border-line bg-surface shadow-[0_1px_2px_rgb(0_0_0/0.04)]; }
   /* Forms sit directly on the page background: no card, border or fill. */
   .form-shell { @apply bg-transparent; }
+  .dots {
+    background-image: radial-gradient(var(--dot) 1.2px, transparent 1.2px);
+    background-size: 9px 9px;
+    mask-image: radial-gradient(ellipse 70% 75% at 50% 45%, #000 20%, transparent 100%);
+  }
 }
+
+.ripple {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 9999px;
+  background: currentColor;
+  pointer-events: none;
+}
+
+.nav-link {
+  background: linear-gradient(var(--color-brand), var(--color-brand)) left bottom / 0 2px no-repeat;
+  padding-bottom: 3px;
+  transition: background-size 0.3s, color 0.3s;
+}
+.nav-link:hover, .nav-link:focus-visible { background-size: 100% 2px; }
+.island .nav-link { background-image: linear-gradient(#fff, #fff); }
+.island :focus-visible { outline-color: #fff; }
 
 .lift { transition: translate 0.35s, box-shadow 0.35s, border-color 0.35s; }
 .lift:hover { translate: 0 -6px; border-color: rgb(0 0 0 / 0.35); box-shadow: 0 18px 32px -18px rgb(0 0 0 / 0.45); }
@@ -119,8 +145,40 @@ body { @apply bg-paper font-sans text-ink antialiased; }
 details::details-content { height: 0; overflow: clip; transition: height 0.35s ease, content-visibility 0.35s allow-discrete; }
 details[open]::details-content { height: auto; }
 
+/* Feature cards: cursor spotlight and 3D tilt, driven by CSS variables set in Motion. */
+.spot {
+  position: relative;
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+  transition: transform 0.25s ease-out, box-shadow 0.35s;
+}
+.spot::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgb(128 128 128 / 0.16), transparent 70%);
+  opacity: 0;
+  transition: opacity 0.35s;
+  pointer-events: none;
+}
+.spot:hover { box-shadow: 0 30px 50px -26px rgb(0 0 0 / 0.45); }
+.spot:hover::after { opacity: 1; }
+
+/* Scattered chat screenshots: tilted until you point at, tap or focus one. */
+.shot { position: relative; rotate: var(--tilt); transition: rotate 0.45s cubic-bezier(0.34, 1.56, 0.64, 1), scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.shot-phone { border-radius: 2.4rem; box-shadow: 0 24px 40px -22px rgb(0 0 0 / 0.45); transition: box-shadow 0.45s; }
+@media (hover: hover) {
+  .shot-slot:hover, .shot-slot:has(:focus-visible) { z-index: 10; }
+  .shot-slot:hover .shot, .shot-slot:has(:focus-visible) .shot { rotate: 0deg; scale: 1.12; }
+  .shot-slot:hover .shot-phone { box-shadow: 0 45px 70px -25px rgb(0 0 0 / 0.55); }
+}
+.shot-slot button:focus-visible { outline: 3px solid var(--color-pop); outline-offset: 6px; border-radius: 2rem; }
+/* Keep the page still behind an open screenshot. */
+html:has(dialog[open]) { overflow: hidden; }
+
 @media (prefers-reduced-motion: no-preference) {
   .page-in { animation: page-in 0.28s ease-out; }
+  .pulse { animation: pulse-ring 1.8s ease-out infinite; }
+  .bob { animation: bob 4s ease-in-out infinite; }
   /* Light sweep across the primary buttons. */
   .btn-primary::before {
     content: "";
@@ -135,16 +193,19 @@ details[open]::details-content { height: auto; }
   .pop { animation: pop 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
 }
 
-/* Headline words and the opening block stay hidden until Motion starts them. If it never does, they show after 2.5s. */
-@media (prefers-reduced-motion: no-preference) {
-  .motion-pending [data-hero],
-  .motion-pending [data-word] { visibility: hidden; animation: motion-fallback 0s 2.5s forwards; }
+/* Keep hero text hidden until GSAP takes over; show it anyway if scripts never load. */
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-hero] { opacity: 0; animation: unhide 0s 3s forwards; }
+}
 
+@media (prefers-reduced-motion: no-preference) {
   /* Moving between the brands and creators pages: the old page fades out, the new one rises in. */
   ::view-transition-old(.vt-out) { animation: 180ms ease-in both vt-fade reverse; }
   ::view-transition-new(.vt-in) { animation: 380ms ease-out 120ms both vt-fade, 520ms cubic-bezier(0.2, 0.7, 0.2, 1) 120ms both vt-rise; }
 }
-@keyframes motion-fallback { to { visibility: visible; } }
+@keyframes unhide { to { opacity: 1; visibility: visible; } }
+@keyframes pulse-ring { from { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent); } to { box-shadow: 0 0 0 14px transparent; } }
+@keyframes bob { 50% { translate: 0 -7px; rotate: 1.5deg; } }
 @keyframes vt-fade { from { opacity: 0; } }
 @keyframes vt-rise { from { translate: 0 18px; } }
 

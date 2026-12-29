@@ -26,7 +26,8 @@ We expect almost all users to use the platform on their phone. Phone responsiven
 
 - Each side has its own pages: `/signup/creator|brand`, `/login/creator|brand`, `/forgot-password/creator|brand`, with its own questions and saved draft. People reach them from that side's landing page.
 - No role picker anywhere, and no link from one side's signup or sign-in to the other's. `/login`, `/signup` and `/forgot-password` only redirect (`proxy.ts`): to the side in the `cyc_side` cookie, else to `/`.
-- Wrap these pages in `AuthShell` (`components/auth/`): creators get the violet panel and violet buttons (`creator-scope`), brands the light gray panel and ink buttons, like their landing pages. Shared landing pieces are in `components/landing/`.
+- Wrap these pages in `AuthShell` (`components/auth/`): creators get the violet panel and violet buttons (`creator-scope`), brands the light gray panel and ink buttons.
+- Both landing pages are one design, `components/landing/Landing.tsx`: floating island nav, 3D scenes, chat screenshots, pinned phone preview, steps, features, comparison. Only the words differ (keyed by side in each component), plus prices for brands and the payout calculator for creators. Change the design there so both stay the same.
 - Signing in on the wrong side is refused (`WRONG_ACCOUNT_TYPE` in `lib/auth.tsx`).
 
 ## Commands
