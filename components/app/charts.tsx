@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/format";
 
@@ -87,14 +87,39 @@ export function BarChart({ labels, values, format = String, color = CHART[0], he
 
 export type Series = { name: string; values: number[]; color: string };
 
-/** One or more lines over the same x axis. The first series gets a soft fill. Tap or drag to read values. */
+/**
+ * A smooth curve through every point (monotone cubic). It never swings past the values on either side,
+ * so a flat stretch stays flat and the line cannot dip below zero between two points.
+ */
+function smoothPath(points: [number, number][]) {
+  const slopes = points.slice(1).map(([x1, y1], i) => (y1 - points[i]![1]) / (x1 - points[i]![0]));
+  const tangents = points.map((_, i) => {
+    const before = slopes[i - 1] ?? slopes[i] ?? 0;
+    const after = slopes[i] ?? before;
+    // A peak or a trough is flat; otherwise the harmonic mean keeps the curve from overshooting.
+    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
+  });
+  const f = (v: number) => v.toFixed(2);
+  return points
+    .map(([px, py], i) => {
+      if (!i) return `M${f(px)} ${f(py)}`;
+      const [qx, qy] = points[i - 1]!;
+      const third = (px - qx) / 3;
+      return `C${f(qx + third)} ${f(qy + tangents[i - 1]! * third)} ${f(px - third)} ${f(py - tangents[i]! * third)} ${f(px)} ${f(py)}`;
+    })
+    .join(" ");
+}
+
+/** One or more smooth lines over the same x axis. The first series gets a fading fill. Tap or drag to read values. */
 export function LineChart({ labels, series, format = String, height = 176 }: { labels: string[]; series: Series[]; format?: (n: number) => string; height?: number }) {
   const [picked, setPicked] = useState<number | null>(null);
+  const fillId = useId();
   const n = labels.length;
   const max = Math.max(...series.flatMap((s) => s.values), 0) || 1;
   const x = (i: number) => (n === 1 ? 150 : (i / (n - 1)) * 300);
   const y = (v: number) => 112 - (v / max) * 104;
-  const path = (values: number[]) => values.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const path = (values: number[]) => smoothPath(values.map((v, i) => [x(i), y(v)]));
+  const left = (i: number) => `${n === 1 ? 50 : (i / (n - 1)) * 100}%`;
   const shown = picked ?? n - 1;
   const every = Math.ceil(n / 6);
 
@@ -118,17 +143,22 @@ export function LineChart({ labels, series, format = String, height = 176 }: { l
       <div className="relative touch-pan-y select-none" style={{ height }} onPointerDown={pick} onPointerMove={(e) => e.buttons || e.pointerType === "mouse" ? pick(e) : undefined} onPointerLeave={() => setPicked(null)}>
         <svg viewBox="0 0 300 120" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" role="img" aria-label="Line chart">
           {[8, 34, 60, 86, 112].map((gy) => <line key={gy} x1="0" x2="300" y1={gy} y2={gy} stroke="var(--line)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />)}
-          {series[0] && n > 1 && <path d={`${path(series[0].values)} L300 112 L0 112 Z`} fill={series[0].color} opacity="0.12" />}
+          {series[0] && n > 1 && (
+            <>
+              <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor={series[0].color} stopOpacity="0.32" />
+                <stop offset="100%" stopColor={series[0].color} stopOpacity="0" />
+              </linearGradient>
+              <path d={`${path(series[0].values)} L300 112 L0 112 Z`} fill={`url(#${fillId})`} />
+            </>
+          )}
           {series.map((s) => <path key={s.name} d={path(s.values)} fill="none" stroke={s.color} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
         </svg>
-        {picked !== null && (
-          <>
-            <span aria-hidden className="absolute inset-y-0 w-px bg-ink/25" style={{ left: `${n === 1 ? 50 : (picked / (n - 1)) * 100}%` }} />
-            {series.map((s) => (
-              <span key={s.name} aria-hidden className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface" style={{ left: `${n === 1 ? 50 : (picked / (n - 1)) * 100}%`, top: `${(y(s.values[picked] ?? 0) / 120) * 100}%`, background: s.color }} />
-            ))}
-          </>
-        )}
+        {picked !== null && <span aria-hidden className="absolute inset-y-0 w-px bg-ink/25" style={{ left: left(picked) }} />}
+        {/* A dot on the latest value, which moves to the picked one while reading the chart. */}
+        {n > 0 && series.map((s) => (
+          <span key={s.name} aria-hidden className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface" style={{ left: left(shown), top: `${(y(s.values[shown] ?? 0) / 120) * 100}%`, background: s.color }} />
+        ))}
       </div>
       <div className="mt-1.5 flex text-[10px] text-muted">
         {labels.map((l, i) => <span key={i} className="min-w-0 flex-1 truncate text-center">{i % every === 0 ? l : ""}</span>)}
