@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { MessageButton } from "@/components/app/common";
+import { LivePostModal } from "@/components/app/LivePostModal";
 import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, DefinitionList, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { openCheckout, paymentReturnUrl, type GatewayCheckout } from "@/lib/checkout";
@@ -237,7 +238,6 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
   const [reviewing, setReviewing] = useState<null | "REQUEST_CHANGES" | "REJECT">(null);
   const [note, setNote] = useState("");
   const [liveOpen, setLiveOpen] = useState(false);
-  const [liveUrl, setLiveUrl] = useState("");
   const [history, setHistory] = useState(false);
   const active = a.status === "ACTIVE";
   const refresh = ["/agreements", "/analytics"];
@@ -245,7 +245,6 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
   const review = useAction((v: { decision: string; reviewNote?: string }) => api(`/agreements/${a.id}/deliverables/${d.id}/review`, { method: "POST", body: v }), {
     invalidate: refresh, success: "Review sent", onSuccess: () => { setReviewing(null); setNote(""); },
   });
-  const live = useAction(() => api(`/analytics/deliverables/${d.id}/live-post`, { method: "POST", body: { url: liveUrl.trim() } }), { invalidate: refresh, success: "Post is now being tracked", onSuccess: () => setLiveOpen(false) });
   const sub = d.latestSubmission;
 
   return (
@@ -275,7 +274,7 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
             <Button size="sm" variant="danger" onClick={() => setReviewing("REJECT")}>Reject</Button>
           </>
         )}
-        {!isBrand && d.status === "APPROVED" && <Button size="sm" variant="ghost" onClick={() => setLiveOpen(true)}>Add live post link</Button>}
+        {!isBrand && d.status === "APPROVED" && <Button size="sm" variant="ghost" onClick={() => setLiveOpen(true)}>Add live post</Button>}
         {sub && <Button size="sm" variant="subtle" onClick={() => setHistory(true)}>History</Button>}
       </div>
       {d.status === "SUBMITTED" && d.reviewDueAt && <p className="text-xs text-muted">{isBrand ? "Auto-approves" : "Will auto-approve"} on {formatDate(d.reviewDueAt)} if not reviewed.</p>}
@@ -285,12 +284,7 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
       <Modal open={reviewing !== null} onClose={() => setReviewing(null)} title={reviewing === "REJECT" ? "Reject submission" : "Request changes"} tone={reviewing === "REJECT" ? "danger" : "warning"} footer={<><Button variant="ghost" onClick={() => setReviewing(null)}>Cancel</Button><Button loading={review.isPending} disabled={note.trim().length < 5} onClick={() => reviewing && review.mutate({ decision: reviewing, reviewNote: note.trim() })}>Send</Button></>}>
         <TextAreaField label="What needs to change?" rows={4} value={note} onChange={(e) => setNote(e.target.value)} hint="At least 5 characters. The creator sees this." />
       </Modal>
-      <Modal open={liveOpen} onClose={() => setLiveOpen(false)} title="Add the live post" tone="info" footer={<><Button variant="ghost" onClick={() => setLiveOpen(false)}>Cancel</Button><Button loading={live.isPending} disabled={!liveUrl.trim()} onClick={() => live.mutate(undefined)}>Start tracking</Button></>}>
-        <div className="space-y-3 text-sm">
-          <p className="text-muted">Paste the link to the published post. We'll track its views and engagement for the brand. It must be on one of your connected accounts.</p>
-          <TextField label="Post URL" type="url" value={liveUrl} onChange={(e) => setLiveUrl(e.target.value)} />
-        </div>
-      </Modal>
+      {liveOpen && <LivePostModal deliverableId={d.id} invalidate={refresh} onClose={() => setLiveOpen(false)} />}
     </Card>
   );
 }

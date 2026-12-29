@@ -36,7 +36,7 @@ export default function AnalyticsPage() {
           <FilterSelect label="Sort" value={sort} highlight={sort !== "newest"} options={[{ value: "newest", label: "Newest" }, { value: "views_desc", label: "Most views" }, { value: "likes_desc", label: "Most likes" }]} onChange={(v) => { setSort(v); setPage(1); }} />
         </div>
       </FilterPanel>
-      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={active ? "No posts match" : "No tracked posts yet"} text={active ? "Try removing a filter." : "After a deliverable is approved, the creator adds the live post link and tracking starts."} icon={<BarChart3 className="size-5" />} />}>
+      <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title={active ? "No posts match" : "No tracked posts yet"} text={active ? "Try removing a filter." : "After a deliverable is approved, the creator adds the live post and tracking starts."} icon={<BarChart3 className="size-5" />} />}>
         {(d) => (
           <>
             <p className="mb-3 text-xs text-muted">{d.pagination.total} post{d.pagination.total === 1 ? "" : "s"}</p>
