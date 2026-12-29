@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { CalendarDays, MapPin, Star, Users } from "lucide-react";
-import { Avatar, Badge, Button, StatusBadge, Tags } from "@/components/ui";
+import { Avatar, Badge, Button, LinkButton, Modal, StatusBadge, Tags } from "@/components/ui";
 import { api } from "@/lib/api";
+import { useAnswerRequest, useChatAccess, useRequestMessaging } from "@/lib/chat";
 import { useAction } from "@/lib/query";
 import { compact, daysUntil, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
 import { useApi } from "@/lib/query";
-import type { Agreement, BrandProfile, Campaign, CreatorProfile, Paged } from "@/lib/types";
+import type { Agreement, BrandProfile, Campaign, ChatRef, CreatorProfile, Paged } from "@/lib/types";
 
 /** Total row count of a list endpoint, fetched with `limit=1` so it stays cheap. */
 export function useTotal(path: string, query: Record<string, string | number | undefined> = {}, enabled = true) {
@@ -186,16 +188,57 @@ export function useOpenChat() {
   );
 }
 
+/**
+ * The way into a chat from an application or invitation. Messaging needs the other side's approval first, so depending
+ * on where that stands this asks, waits, answers or opens the chat.
+ */
 export function MessageButton({ applicationId, invitationId, label = "Message" }: { applicationId?: string | undefined; invitationId?: string | undefined; label?: string }) {
+  const ref: ChatRef = applicationId ? { applicationId } : { invitationId: invitationId! };
+  const router = useRouter();
   const open = useOpenChat();
+  const ask = useRequestMessaging();
+  const [answering, setAnswering] = useState(false);
+  const answer = useAnswerRequest(({ conversationId }) => {
+    setAnswering(false);
+    if (conversationId) router.push(`/messages/${conversationId}`);
+  });
+  const { data } = useChatAccess(ref);
+  if (!data) return null;
+  const { access, requestId, conversationId } = data;
+
+  if (access === "OPEN") {
+    return <Button variant="ghost" size="sm" loading={open.isPending} onClick={() => open.mutate(ref)}>{label}</Button>;
+  }
+  if (access === "CLOSED") {
+    return conversationId ? <LinkButton href={`/messages/${conversationId}`} size="sm">View messages</LinkButton> : null;
+  }
+  if (access === "REQUEST_SENT" || access === "REQUEST_DECLINED") {
+    return <Button variant="ghost" size="sm" disabled>{access === "REQUEST_SENT" ? "Message request sent" : "Message request declined"}</Button>;
+  }
+  if (access === "REQUEST_RECEIVED" && requestId) {
+    return (
+      <>
+        <Button size="sm" onClick={() => setAnswering(true)}>Answer message request</Button>
+        <Modal
+          open={answering}
+          onClose={() => setAnswering(false)}
+          tone="info"
+          title="Message request"
+          footer={
+            <>
+              <Button variant="ghost" disabled={answer.isPending} onClick={() => answer.mutate({ id: requestId, decision: "decline" })}>Decline</Button>
+              <Button loading={answer.isPending} onClick={() => answer.mutate({ id: requestId, decision: "approve" })}>Approve</Button>
+            </>
+          }
+        >
+          <p className="text-sm text-muted">They would like to message you. If you approve, you can both send messages.</p>
+        </Modal>
+      </>
+    );
+  }
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      loading={open.isPending}
-      onClick={() => open.mutate(applicationId ? { applicationId } : { invitationId: invitationId! })}
-    >
-      {label}
+    <Button variant="ghost" size="sm" loading={ask.isPending} onClick={() => ask.mutate(ref)}>
+      {access === "DECLINED_BY_YOU" ? "Allow messaging" : "Request to message"}
     </Button>
   );
 }

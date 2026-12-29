@@ -24,7 +24,7 @@ export type Reminder = {
 };
 
 /** Highest priority first. */
-const SOURCES = ["sign", "verify", "social", "attention"] as const;
+const SOURCES = ["sign", "verify", "social", "attention", "chat"] as const;
 export type ReminderSource = (typeof SOURCES)[number];
 
 type Store = { items: Partial<Record<ReminderSource, Reminder[]>>; set: (source: ReminderSource, items: Reminder[]) => void };
