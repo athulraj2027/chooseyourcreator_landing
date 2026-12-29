@@ -4,7 +4,7 @@ import { cn } from "@/lib/format";
 import type { Side } from "@/lib/side";
 
 /**
- * Frame of the signup, sign-in, password and phone pages, in the look of the side's own landing page:
+ * Frame of the signup, sign-in, password and phone pages:
  * creators get the violet panel on the left, brands the light gray one on the right.
  * Nothing here links to the other side: people reach each signup and sign-in from that side's landing page.
  * On phones the panel is a short band on top, and the character stands on the form sheet.

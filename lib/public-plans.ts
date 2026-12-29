@@ -27,6 +27,9 @@ const DEFAULT_FREE_CAMPAIGNS = 2;
 /** How many campaigns a brand may publish on the free plan, in total. */
 export const freeCampaigns = (plans: PublicPlan[]) => plans.find((p) => p.isDefaultFree)?.freeCampaigns ?? DEFAULT_FREE_CAMPAIGNS;
 
+/** The platform's standard commission: the rate of the free plan. */
+export const standardCommission = (plans: PublicPlan[]) => plans.find((p) => p.isDefaultFree)?.commissionBps ?? 500;
+
 const ADS = ["ORGANIC_ONLY", "PAID_ADS_30D", "PAID_ADS_90D"];
 const ALL_RIGHTS = [...ADS, "PERPETUAL_WORLDWIDE", "CUSTOM"];
 
