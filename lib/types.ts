@@ -401,7 +401,12 @@ export type TrackedPost = {
   publishedAt: string | null;
   status: string;
   lastFetchedAt: string | null;
+  nextUpdateAt?: string | null;
+  trackUntil: string;
   needsReconnect: boolean;
+  /** Platform-specific numbers (watch time, ...). Absent when the brand's plan hides them. */
+  extra?: Record<string, number | string | boolean | null> | null;
+  locked?: Partial<Record<"timeseries" | "audience" | "extra", string>>;
   metrics: Record<"views" | "likes" | "comments" | "shares" | "saves" | "reach" | "impressions", number | null>;
 };
 
