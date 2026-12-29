@@ -99,14 +99,25 @@ function CreatorView({ campaign: c }: { campaign: Campaign }) {
   const [applying, setApplying] = useState(false);
   const mine = useApi<Paged<Application>>("/campaigns/applications/mine", { limit: 50 });
   const existing = mine.data?.items.find((a) => a.campaignId === c.id && a.status !== "WITHDRAWN" && a.status !== "REJECTED");
-  const canApply = c.status === "OPEN" && !existing;
+  // An invited creator answers the invitation instead of applying (the API refuses it too).
+  const invites = useApi<Paged<Invitation>>("/campaigns/invitations/mine", { limit: 100 });
+  const invite = invites.data?.items.find((i) => i.campaignId === c.id && (i.status === "ACCEPTED" || (i.status === "PENDING" && (!i.expiresAt || new Date(i.expiresAt) > new Date()))));
+  // Wait for both lists, so Apply never flashes up for someone who turns out to be invited.
+  const canApply = c.status === "OPEN" && !existing && !invite && !mine.isPending && !invites.isPending;
+  const invitedActions = invite && (
+    <>
+      <StatusBadge status={invite.status} />
+      <MessageButton invitationId={invite.id} />
+      {invite.status === "PENDING" && <LinkButton href="/my-work?tab=invitations">Respond to invitation</LinkButton>}
+    </>
+  );
 
   return (
     <>
       <PageHeader
         title={c.title}
         subtitle={c.brand && <Link href={`/brands/${c.brand.handle}`} className="inline-flex items-center gap-2 underline"><Avatar name={c.brand.companyName} src={c.brand.logoUrl} size={20} />{c.brand.companyName}</Link>}
-        actions={existing ? <><StatusBadge status={existing.status} /><MessageButton applicationId={existing.id} /></> : canApply ? <Button onClick={() => setApplying(true)}>Apply</Button> : null}
+        actions={existing ? <><StatusBadge status={existing.status} /><MessageButton applicationId={existing.id} /></> : invite ? invitedActions : canApply ? <Button onClick={() => setApplying(true)}>Apply</Button> : null}
       />
       <Summary c={c} />
       <Overview c={c} />
