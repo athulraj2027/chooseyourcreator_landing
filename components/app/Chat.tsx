@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Info, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Info, Lock, Pencil, Trash2, TriangleAlert } from "lucide-react";
 import { Avatar, Button, Empty, ErrorBox, Loading, Spinner } from "@/components/ui";
 import { api, errorMessage, fieldErrors } from "@/lib/api";
 import { useAnswerRequest, useChatRequests, useRequestMessaging } from "@/lib/chat";
@@ -228,6 +228,7 @@ function Thread({ id }: { id: string }) {
       </div>
 
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto bg-pop-soft/50 px-3 py-4 sm:px-6">
+        <p className="mx-auto mb-3 flex w-fit items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-center text-xs text-muted shadow-sm"><Lock className="size-3.5 shrink-0" />Messages are encrypted</p>
         {latest.isPending ? <Loading variant="rows" /> : (
           <>
             {canMoreOlder && <div className="text-center"><Button variant="subtle" size="sm" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>}
