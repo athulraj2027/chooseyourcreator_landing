@@ -7,7 +7,7 @@ import { Check, MapPin, Send, Star, TriangleAlert, Users } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { DataView, ViewBar, useViewMode, type Column } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
-import { Avatar, Badge, Button, Empty, LinkButton, Modal, PageHeader, Pagination, QueryState, Switch, Tags, TextAreaField, TextField } from "@/components/ui";
+import { BudgetField, Avatar, Badge, Button, Empty, LinkButton, Modal, PageHeader, Pagination, QueryState, Switch, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { compact, formatMoney, humanize } from "@/lib/format";
 import { useAction, useApi } from "@/lib/query";
@@ -292,7 +292,7 @@ function InviteMany({ campaign: c, chosen, onClose, onSent }: { campaign: Campai
                   <span className="block text-xs text-muted">{humanize(m.match.platform)}</span>
                 </span>
               </div>
-              <TextField className="w-32 shrink-0" label={`Rate (${c.currency})`} type="number" inputMode="numeric" min={0} required value={rates[m.creator.id] ?? ""} onChange={(e) => setRates((r) => ({ ...r, [m.creator.id]: e.target.value }))} />
+              <BudgetField className="w-36 shrink-0" label="Rate" currency={c.currency} required value={rates[m.creator.id] ?? ""} onChange={(v) => setRates((r) => ({ ...r, [m.creator.id]: v }))} />
             </div>
           ))}
         </div>

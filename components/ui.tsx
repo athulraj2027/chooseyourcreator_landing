@@ -6,7 +6,7 @@ import { createPortal } from "react-dom";
 import { AlertCircle, ChevronLeft, Eye, EyeOff, ChevronRight, CircleCheck, Info, Loader2, ShieldCheck, TriangleAlert, Wallet, X, type LucideIcon } from "lucide-react";
 import { cn, initials, statusTone, humanize } from "@/lib/format";
 import { errorMessage } from "@/lib/api";
-import { BudgetPicker } from "./BudgetPicker";
+import { BudgetPicker, type Scale } from "./BudgetPicker";
 import { DatePicker } from "./DatePicker";
 import { Dropdown, type DropdownOption } from "./Dropdown";
 import { haptic } from "@/lib/haptics";
@@ -207,6 +207,15 @@ export function CountField({ label, error, hint, className, value, onChange, min
   return (
     <Field label={label} error={error} hint={hint} className={className} required={required}>
       {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} count={{ min, max, initial, unit }} invalid={!!error} />}
+    </Field>
+  );
+}
+
+/** A labelled optional limit on a scroll wheel (followers, average views, engagement %). Values are digit strings, "" for no limit. */
+export function ScaleField({ label, error, hint, className, value, onChange, scale, min, max }: { label?: string; error?: string | undefined; hint?: string; className?: string; value: string; onChange: (value: string) => void; scale: Scale; /** Bounds for a min/max pair: the wheel only offers numbers in this range. */ min?: number | undefined; max?: number | undefined }) {
+  return (
+    <Field label={label} error={error} hint={hint} className={className}>
+      {(id) => <BudgetPicker id={id} label={label} value={value} onChange={onChange} scale={scale} optional invalid={!!error} min={min} max={max} />}
     </Field>
   );
 }
