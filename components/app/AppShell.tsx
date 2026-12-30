@@ -26,6 +26,7 @@ import {
   Share2,
   Star,
   Users,
+  UserX,
   Wallet,
   X,
   type LucideIcon,
@@ -115,6 +116,7 @@ const BRAND_NAV: NavSection[] = [
     title: "Community",
     items: [
       { href: "/followers", label: "Followers", icon: Users },
+      { href: "/not-interested", label: "Not interested", icon: UserX },
       { href: "/reviews", label: "Reviews", icon: Star, badge: "reviews" },
     ],
   },

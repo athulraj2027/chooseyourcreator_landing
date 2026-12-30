@@ -39,6 +39,7 @@ const PRIVATE_PREFIXES = [
   "/support",
   "/feed",
   "/followers",
+  "/not-interested",
   "/referrals",
   "/settings",
   "/social",

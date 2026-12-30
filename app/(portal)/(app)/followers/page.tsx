@@ -2,23 +2,43 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Search, Users } from "lucide-react";
+import { Search, UserMinus, UserX, Users } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { creatorColumns } from "@/components/app/columns";
 import { PlatformBadges } from "@/components/app/common";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
-import { Avatar, Empty, Input, PageHeader, Pagination, QueryState } from "@/components/ui";
+import { NotInterestedModal } from "@/components/app/NotInterestedModal";
+import { Avatar, Button, ConfirmModal, Empty, Input, PageHeader, Pagination, QueryState } from "@/components/ui";
+import { api } from "@/lib/api";
 import { formatDate } from "@/lib/format";
-import { useApi } from "@/lib/query";
+import { useAction, useApi } from "@/lib/query";
 import type { CreatorProfile, Paged } from "@/lib/types";
+
+type Follower = CreatorProfile & { followedAt: string };
 
 export default function FollowersPage() {
   const [view, setView] = useViewMode("followers");
   const [page, setPage] = useState(1);
   const [q, setQ] = useState("");
   const [sort, setSort] = useState("newest");
-  const query = useApi<Paged<CreatorProfile & { followedAt: string }>>("/followers/mine", { q: q.trim(), sort, page, limit: 20 }, { keep: true });
+  const query = useApi<Paged<Follower>>("/followers/mine", { q: q.trim(), sort, page, limit: 20 }, { keep: true });
+  const [removing, setRemoving] = useState<CreatorProfile | null>(null);
+  const [marking, setMarking] = useState<CreatorProfile | null>(null);
+  const remove = useAction((c: CreatorProfile) => api(`/followers/mine/${c.id}`, { method: "DELETE" }), {
+    invalidate: ["/followers"],
+    success: "Follower removed",
+    onSuccess: () => {
+      setRemoving(null);
+      setPage(1);
+    },
+  });
+  const actions = (c: CreatorProfile) => (
+    <div className="flex gap-2">
+      <Button variant="ghost" size="sm" className="min-h-10 flex-1 whitespace-nowrap" onClick={() => setRemoving(c)}><UserMinus className="size-4" />Remove</Button>
+      <Button variant="ghost" size="sm" className="min-h-10 flex-1 whitespace-nowrap" onClick={() => setMarking(c)}><UserX className="size-4" />Not interested</Button>
+    </div>
+  );
   return (
     <RoleGate role="BRAND">
       <PageHeader title="Followers" subtitle="Creators who follow your brand get alerts when you post a campaign." />
@@ -45,22 +65,37 @@ export default function FollowersPage() {
               mode={view}
               getKey={(c) => c.id}
               renderCard={(c) => (
-                <Link href={`/creators/${c.handle}`} className="card lift flex flex-col gap-3 p-5">
-                  <div className="flex items-center gap-3">
+                <div className="card flex flex-col gap-3 p-5">
+                  <Link href={`/creators/${c.handle}`} className="flex items-center gap-3">
                     <Avatar name={c.displayName} src={c.avatarUrl} size={44} />
                     <div className="min-w-0"><p className="truncate font-medium">{c.displayName}</p><p className="truncate text-xs text-muted">@{c.handle}</p></div>
-                  </div>
+                  </Link>
                   <PlatformBadges platforms={c.platforms} />
                   <p className="mt-auto text-xs text-muted">Followed {formatDate(c.followedAt)}</p>
-                </Link>
+                  {actions(c)}
+                </div>
               )}
-              columns={creatorColumns({ header: "Followed", cell: (c) => <span className="whitespace-nowrap text-muted">{formatDate((c as CreatorProfile & { followedAt: string }).followedAt)}</span> })}
+              columns={[
+                ...creatorColumns({ header: "Followed", cell: (c) => <span className="whitespace-nowrap text-muted">{formatDate((c as Follower).followedAt)}</span> }),
+                { key: "actions", header: "", align: "right", cell: actions },
+              ]}
               rowHref={(c) => `/creators/${c.handle}`}
             />
             <Pagination page={d.pagination.page} totalPages={d.pagination.totalPages} onPage={setPage} />
           </>
         )}
       </QueryState>
+      <ConfirmModal
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        onConfirm={() => removing && remove.mutate(removing)}
+        loading={remove.isPending}
+        danger
+        title={`Remove ${removing?.displayName ?? "follower"}?`}
+        text="They stop following you and no longer get alerts for your new campaigns. They can follow you again."
+        confirmLabel="Remove"
+      />
+      {marking && <NotInterestedModal creator={marking} onClose={() => { setMarking(null); setPage(1); }} />}
     </RoleGate>
   );
 }
