@@ -8,7 +8,7 @@ import { useCampaignLimit } from "@/components/app/NewCampaignButton";
 import { useLeaveGuard } from "@/lib/leaveGuard";
 import { FormatPicker, allFormats } from "@/components/app/FormatPicker";
 import { RoleGate } from "@/components/app/AppShell";
-import { BudgetField, Button, Card, ChipSelect, CountField, DateField, FieldError, Modal, PageHeader, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
+import { BudgetField, Button, Card, ChipSelect, CountField, DateField, FieldError, Modal, PageHeader, ScaleField, SectionTitle, SelectField, Switch, TextAreaField, TextField } from "@/components/ui";
 import { useToast } from "@/components/Toast";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
@@ -263,10 +263,10 @@ function Form() {
           <SectionTitle>Who can apply</SectionTitle>
           <p className="-mt-2 text-sm text-muted">Everything here is optional. Leave a field empty for no limit.</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Min followers (optional)" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(minFollowers) > Number(maxFollowers)) setMaxFollowers(minFollowers); }} error={fields.minFollowers} />
-            <TextField label="Max followers (optional)" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(maxFollowers) < Number(minFollowers)) setMinFollowers(maxFollowers); }} error={fields.maxFollowers} />
-            <TextField label="Min avg. views (optional)" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={fields.minAvgViews} />
-            <TextField label="Min engagement % (optional)" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={fields.minEngagementRate} />
+            <ScaleField label="Min followers (optional)" scale="followers" max={maxFollowers ? Number(maxFollowers) : undefined} value={minFollowers} onChange={(v) => { setMinFollowers(v); clear("minFollowers"); }} error={fields.minFollowers} />
+            <ScaleField label="Max followers (optional)" scale="followers" min={minFollowers ? Number(minFollowers) : undefined} value={maxFollowers} onChange={(v) => { setMaxFollowers(v); clear("minFollowers"); }} error={fields.maxFollowers} />
+            <ScaleField label="Min avg. views (optional)" scale="views" value={minAvgViews} onChange={setMinAvgViews} error={fields.minAvgViews} />
+            <ScaleField label="Min engagement % (optional)" scale="engagement" value={minEngagement} onChange={(v) => { setMinEngagement(v); clear("minEngagementRate"); }} error={fields.minEngagementRate} />
           </div>
           <ChipSelect label="Niches (optional)" options={options("niches")} value={niches} onChange={setNiches} max={10} />
           <Switch label="Only creators who meet every requirement can apply" checked={strict} onChange={setStrict} />

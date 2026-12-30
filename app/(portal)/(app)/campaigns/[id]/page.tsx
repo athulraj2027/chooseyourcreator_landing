@@ -10,7 +10,7 @@ import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { useMeta } from "@/lib/meta";
 import { useToast } from "@/components/Toast";
 import { focusFirstInvalid } from "@/lib/validate";
-import { Avatar, Badge, BudgetField, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, LinkButton, Loading, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
+import { Avatar, Badge, BudgetField, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, DateField, DefinitionList, Empty, ErrorBox, LinkButton, Loading, Modal, PageHeader, Pagination, QueryState, ScaleField, SectionTitle, SelectField, StatusBadge, Switch, Tabs, Tags, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { addDaysIso, compact, daysUntil, dateInputToIso, formatBudget, formatDate, formatMoney, humanize } from "@/lib/format";
@@ -180,7 +180,7 @@ function ApplyModal({ campaign: c, open, onClose }: { campaign: Campaign; open: 
             <LinkButton href="/social" size="sm" variant="primary">Connect accounts</LinkButton>
           </div>
         )}
-        <TextField label={`Your rate (${c.currency})`} type="number" min={0} value={rate} onChange={(e) => setRate(e.target.value)} error={fields.proposedRate} hint={`Brand's range: ${formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)}`} />
+        <BudgetField required label="Your rate" currency={c.currency} value={rate} onChange={setRate} error={fields.proposedRate} hint={`Brand's range: ${formatBudget(c.budgetMinPerCreator, c.budgetMaxPerCreator, c.currency)}`} />
         <TextAreaField label="Pitch" rows={5} value={pitch} onChange={(e) => setPitch(e.target.value)} error={fields.pitch} hint="Why you're a good fit. At least 10 characters." />
       </div>
     </Modal>
@@ -547,10 +547,10 @@ function EditModal({ campaign: c, open, onClose }: { campaign: Campaign; open: b
           <SectionTitle>Who can apply</SectionTitle>
           <p className="-mt-2 text-sm text-muted">Everything here is optional. Leave a field empty for no limit.</p>
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField label="Min followers (optional)" type="number" inputMode="numeric" min={0} value={minFollowers} onChange={(e) => { setMinFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(minFollowers) > Number(maxFollowers)) setMaxFollowers(minFollowers); }} error={f.minFollowers} />
-            <TextField label="Max followers (optional)" type="number" inputMode="numeric" min={0} value={maxFollowers} onChange={(e) => { setMaxFollowers(e.target.value); clear("minFollowers"); }} onBlur={() => { if (minFollowers.trim() && maxFollowers.trim() && Number(maxFollowers) < Number(minFollowers)) setMinFollowers(maxFollowers); }} error={f.maxFollowers} />
-            <TextField label="Min avg. views (optional)" type="number" inputMode="numeric" min={0} value={minAvgViews} onChange={(e) => setMinAvgViews(e.target.value)} error={f.minAvgViews} />
-            <TextField label="Min engagement % (optional)" type="number" inputMode="decimal" min={0} max={100} step="0.1" value={minEngagement} onChange={(e) => { setMinEngagement(e.target.value); clear("minEngagementRate"); }} error={f.minEngagementRate} />
+            <ScaleField label="Min followers (optional)" scale="followers" max={maxFollowers ? Number(maxFollowers) : undefined} value={minFollowers} onChange={(v) => { setMinFollowers(v); clear("minFollowers"); }} error={f.minFollowers} />
+            <ScaleField label="Max followers (optional)" scale="followers" min={minFollowers ? Number(minFollowers) : undefined} value={maxFollowers} onChange={(v) => { setMaxFollowers(v); clear("minFollowers"); }} error={f.maxFollowers} />
+            <ScaleField label="Min avg. views (optional)" scale="views" value={minAvgViews} onChange={setMinAvgViews} error={f.minAvgViews} />
+            <ScaleField label="Min engagement % (optional)" scale="engagement" value={minEngagement} onChange={(v) => { setMinEngagement(v); clear("minEngagementRate"); }} error={f.minEngagementRate} />
           </div>
           <ChipSelect label="Niches (optional)" options={options("niches")} value={niches} onChange={setNiches} max={10} />
           <Switch label="Only creators who meet every requirement can apply" checked={strict} onChange={setStrict} />

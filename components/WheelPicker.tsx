@@ -11,15 +11,15 @@ const VISIBLE = 5; // rows on screen; the middle one is selected
  * A slot-machine style number wheel. Scroll, drag, use the arrow keys or click a number:
  * it snaps to one value at a time and the numbers shrink and fade away from the centre.
  */
-export function WheelPicker({ min, max, value, onChange, label, step = 1, format, className, rowHeight = ITEM, textClass = "text-3xl" }: { min: number; max: number; value: number; onChange: (n: number) => void; label: string; /** Distance between two numbers on the wheel (1000 for a budget in thousands). */ step?: number; /** How a number is written on the wheel, e.g. with thousands separators. */ format?: (n: number) => string; /** Replaces the default width (w-40). */ className?: string; /** Height of one row in px (default 52); smaller for a compact wheel. */ rowHeight?: number; /** Text size class for the numbers. */ textClass?: string }) {
+export function WheelPicker({ min = 0, max = 0, values, value, onChange, label, step = 1, format, className, rowHeight = ITEM, textClass = "text-3xl" }: { min?: number; max?: number; /** The exact numbers on the wheel, ascending, when they aren't evenly spaced. Replaces min / max / step. */ values?: number[] | undefined; value: number; onChange: (n: number) => void; label: string; /** Distance between two numbers on the wheel (1000 for a budget in thousands). */ step?: number; /** How a number is written on the wheel, e.g. with thousands separators. */ format?: (n: number) => string; /** Replaces the default width (w-40). */ className?: string; /** Height of one row in px (default 52); smaller for a compact wheel. */ rowHeight?: number; /** Text size class for the numbers. */ textClass?: string }) {
   const item = rowHeight;
   const ref = useRef<HTMLDivElement>(null);
   const items = useRef<(HTMLButtonElement | null)[]>([]);
   const frame = useRef(0);
   const lastScroll = useRef(0);
-  const count = Math.floor((max - min) / step) + 1;
-  const numbers = Array.from({ length: count }, (_, i) => min + i * step);
-  const indexOf = (v: number) => Math.min(count - 1, Math.max(0, Math.round((v - min) / step)));
+  const numbers = values ?? Array.from({ length: Math.floor((max - min) / step) + 1 }, (_, i) => min + i * step);
+  const count = numbers.length;
+  const indexOf = (v: number) => numbers.reduce((best, n, i) => (Math.abs(n - v) < Math.abs(numbers[best]! - v) ? i : best), 0);
 
   const paint = () => {
     const el = ref.current;
@@ -55,7 +55,7 @@ export function WheelPicker({ min, max, value, onChange, label, step = 1, format
       paint();
       const el = ref.current;
       if (!el) return;
-      const next = min + Math.min(count - 1, Math.max(0, Math.round(el.scrollTop / item))) * step;
+      const next = numbers[Math.min(count - 1, Math.max(0, Math.round(el.scrollTop / item)))]!;
       if (next !== value) {
         haptic("tick");
         onChange(next);
@@ -76,8 +76,8 @@ export function WheelPicker({ min, max, value, onChange, label, step = 1, format
         ref={ref}
         role="spinbutton"
         aria-label={label}
-        aria-valuemin={min}
-        aria-valuemax={max}
+        aria-valuemin={numbers[0]}
+        aria-valuemax={numbers[count - 1]}
         aria-valuenow={value}
         tabIndex={0}
         onScroll={onScroll}
