@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Info, Lock, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { ChatAgreements } from "@/components/app/ChatAgreements";
 import { Avatar, Button, Empty, ErrorBox, Loading, Spinner } from "@/components/ui";
 import { api, errorMessage, fieldErrors } from "@/lib/api";
 import { useAnswerRequest, useChatRequests, useRequestMessaging } from "@/lib/chat";
@@ -225,6 +226,7 @@ function Thread({ id }: { id: string }) {
           <Link href={profileHref(c.counterparty)} className="block truncate text-sm font-medium hover:underline">{c.counterparty.name}</Link>
           <p className="text-xs text-muted">{typing ? "typing…" : `@${c.counterparty.handle}`}</p>
         </div>
+        <ChatAgreements conversation={c} />
       </div>
 
       <div className="min-h-0 flex-1 space-y-1 overflow-y-auto bg-pop-soft/50 px-3 py-4 sm:px-6">

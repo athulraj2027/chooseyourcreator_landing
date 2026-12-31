@@ -310,6 +310,24 @@ export type Conversation = {
   requestRef?: ChatRef | null;
 };
 
+/** An application or invitation between the two people in a chat that has no agreement yet. */
+export type ChatPendingDeal = {
+  id: string;
+  campaignId: string;
+  campaignTitle: string;
+  targetPlatform: Platform;
+  status: string;
+  /** What the creator asked for, or what the brand offered. */
+  amount: number;
+  currency: string;
+};
+
+export type ChatDeals = {
+  agreements: Agreement[];
+  applications: ChatPendingDeal[];
+  invitations: ChatPendingDeal[];
+};
+
 /** The application or invitation a chat or message request is about. */
 export type ChatRef = { applicationId: string } | { invitationId: string };
 
