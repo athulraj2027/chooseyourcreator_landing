@@ -17,9 +17,9 @@ import type { ChatMessage, ChatRequest, Conversation, Paged } from "@/lib/types"
 export function Chat({ activeId }: { activeId?: string }) {
   const list = useApi<Paged<Conversation>>("/chat/conversations", { limit: 50 }, { refetchInterval: 30_000 });
   return (
-    <div className="grid min-h-0 flex-1 bg-surface md:grid-cols-[20rem_1fr]">
+    <div className="chat-scope grid min-h-0 flex-1 bg-surface md:grid-cols-[20rem_1fr]">
       <aside className={cn("min-h-0 flex-col overflow-y-auto border-r border-line", activeId ? "hidden md:flex" : "flex")}>
-        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-pop-soft px-4 py-3.5 text-pop-dark dark:text-pop"><MessageSquare className="size-4" /><span className="text-sm font-semibold">Messages</span></div>
+        <div className="sticky top-0 z-10 flex items-center gap-2 border-b border-line bg-pop-soft px-4 py-3.5 text-pop-dark dark:text-ink"><MessageSquare className="size-4" /><span className="text-sm font-semibold">Messages</span></div>
         <Requests />
         {list.isPending ? <Loading variant="rows" /> : list.error ? <div className="p-3"><ErrorBox error={list.error} onRetry={() => void list.refetch()} /></div> : list.data!.items.length === 0 ? (
           <p className="p-5 text-sm text-muted">No conversations yet. Send a message request from an application or invitation; the chat opens once it is approved.</p>
@@ -32,7 +32,7 @@ export function Chat({ activeId }: { activeId?: string }) {
                   <p className="truncate text-sm font-medium">{c.counterparty.name}</p>
                   <span className="shrink-0 text-[11px] text-muted">{timeAgo(c.lastMessage?.createdAt ?? c.createdAt)}</span>
                 </div>
-                <p className={cn("truncate text-xs", c.unreadCount > 0 ? "font-medium text-ink" : "text-muted")}>{c.lastMessage ? c.lastMessage.body || "Attachment" : "No messages yet"}</p>
+                <p className={cn("truncate text-xs", c.unreadCount > 0 ? "font-medium text-ink" : "text-muted")}>{c.lastMessage ? c.lastMessage.preview || "Attachment" : "No messages yet"}</p>
               </div>
               {c.unreadCount > 0 && <span className="grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[10px] font-semibold leading-5 text-white">{c.unreadCount}</span>}
             </Link>
@@ -229,7 +229,7 @@ function Thread({ id }: { id: string }) {
         <ChatAgreements conversation={c} />
       </div>
 
-      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto bg-pop-soft/50 px-3 py-4 sm:px-6">
+      <div className="min-h-0 flex-1 space-y-1 overflow-y-auto bg-backdrop px-3 py-4 sm:px-6">
         <p className="mx-auto mb-3 flex w-fit items-center gap-1.5 rounded-lg border border-line bg-surface px-3 py-1.5 text-center text-xs text-muted shadow-sm"><Lock className="size-3.5 shrink-0" />Messages are encrypted</p>
         {latest.isPending ? <Loading variant="rows" /> : (
           <>
@@ -320,7 +320,7 @@ function Bubble({ m, peerReadAt, onEdit, onDelete }: { m: ChatMessage; peerReadA
             className={cn("shrink-0 items-center rounded-full border border-line bg-surface p-0.5 shadow-md", showActions ? "flex" : "hidden sm:group-hover:flex sm:group-focus-within:flex")}
           >
             {m.type === "TEXT" && (
-              <button type="button" aria-label="Edit message" title="Edit" className="grid size-10 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-pop-soft hover:text-pop-dark sm:size-9" onClick={() => { setOpen(false); onEdit(); }}>
+              <button type="button" aria-label="Edit message" title="Edit" className="grid size-10 cursor-pointer place-items-center rounded-full text-muted transition-colors hover:bg-pop-soft hover:text-pop-dark dark:hover:text-ink sm:size-9" onClick={() => { setOpen(false); onEdit(); }}>
                 <Pencil className="size-4" />
               </button>
             )}

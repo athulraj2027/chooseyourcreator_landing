@@ -90,6 +90,17 @@
   --brand-dark: var(--pop-dark);
   --on-ink: #ffffff;
 }
+/* Chat uses a deep teal in place of violet, which glares behind long runs of text on dark. */
+.chat-scope {
+  --pop: #0f766e;
+  --pop-dark: #115e59;
+  --pop-soft: #e6f4f1;
+}
+:root.dark .chat-scope {
+  --pop: #136f63;
+  --pop-dark: #0f5a50;
+  --pop-soft: #132b28;
+}
 /* Parts that keep their light-theme colours, such as phone screens. */
 @layer base {
   .light-scope { color: var(--ink); }

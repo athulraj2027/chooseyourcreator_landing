@@ -12,7 +12,7 @@ import { humanize } from "@/lib/format";
 import { useApi } from "@/lib/query";
 import type { Agreement, Paged } from "@/lib/types";
 
-const STATUSES = ["PENDING_SIGNATURES", "PENDING_PAYMENT", "ACTIVE", "COMPLETED", "DISPUTED", "CANCELLED", "TERMINATED", "EXPIRED", "REFUNDED"];
+const STATUSES = ["DRAFT", "PENDING_SIGNATURES", "PENDING_PAYMENT", "ACTIVE", "COMPLETED", "DISPUTED", "CANCELLED", "TERMINATED", "EXPIRED", "REFUNDED"];
 
 export default function AgreementsPage() {
   const { role } = useAuth();

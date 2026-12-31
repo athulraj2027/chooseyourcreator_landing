@@ -3,23 +3,22 @@
 import { useState, type ReactNode } from "react";
 import { FileText } from "lucide-react";
 import { InviteModal } from "@/components/app/InviteModal";
-import { TermsModal } from "@/components/app/TermsModal";
-import { Button, ConfirmModal, LinkButton, Modal, QueryState, StatusBadge } from "@/components/ui";
-import { api } from "@/lib/api";
+import { DraftAgreementModal, type DraftRef } from "@/components/app/DraftAgreement";
+import { Button, LinkButton, Modal, QueryState, StatusBadge } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { formatMoney, humanize } from "@/lib/format";
-import { useAction, useApi } from "@/lib/query";
-import type { Agreement, AgreementDetail, ChatDeals, ChatPendingDeal, Conversation, CreatorProfile } from "@/lib/types";
+import { useApi } from "@/lib/query";
+import type { Agreement, AgreementDetail, ChatDeals, Conversation, CreatorProfile } from "@/lib/types";
 
 type Step =
   | { name: "list" }
-  | { name: "create"; application: ChatPendingDeal }
+  | { name: "create"; source: DraftRef }
   | { name: "edit"; agreementId: string }
   | { name: "invite" };
 
 /**
- * The agreement button in a chat header. Brands create (by approving the creator's
- * application, or inviting them), edit and view; creators view. One modal at a time.
+ * The agreement button in a chat header. After bargaining, brands draft the agreement
+ * from an application or invitation, revise it and view it; creators view. One modal at a time.
  */
 export function ChatAgreements({ conversation: c }: { conversation: Conversation }) {
   const { role } = useAuth();
@@ -28,11 +27,6 @@ export function ChatAgreements({ conversation: c }: { conversation: Conversation
   const deals = useApi<ChatDeals>(`/chat/conversations/${c.id}/agreements`, undefined, { enabled: step !== null });
   const list = () => setStep({ name: "list" });
   const close = () => setStep(null);
-
-  const create = useAction(
-    (a: ChatPendingDeal) => api(`/campaigns/${a.campaignId}/applications/${a.id}`, { method: "PATCH", body: { action: "APPROVE" } }),
-    { invalidate: ["/chat", "/campaigns", "/agreements"], success: "Agreement created", onSuccess: list },
-  );
 
   return (
     <>
@@ -62,20 +56,22 @@ export function ChatAgreements({ conversation: c }: { conversation: Conversation
                 {applications.map((a) => (
                   <Item key={a.id} title={a.campaignTitle} detail={`${humanize(a.targetPlatform)} · ${formatMoney(a.amount, a.currency)}`} status={a.status}>
                     {isBrand
-                      ? <Button className="min-h-10" loading={create.isPending && create.variables?.id === a.id} onClick={() => setStep({ name: "create", application: a })}>Create agreement</Button>
-                      : <p className="text-xs text-muted">The agreement is created once the brand approves your application.</p>}
+                      ? <Button className="min-h-10" onClick={() => setStep({ name: "create", source: { applicationId: a.id } })}>Create agreement</Button>
+                      : <p className="text-xs text-muted">Agree the price and deliverables here; the brand then sends you a draft.</p>}
                   </Item>
                 ))}
                 {invitations.map((i) => (
                   <Item key={i.id} title={i.campaignTitle} detail={`${humanize(i.targetPlatform)} · ${formatMoney(i.amount, i.currency)}`} status={i.status}>
                     {isBrand
-                      ? <p className="text-xs text-muted">The agreement is created once the creator accepts your invitation.</p>
-                      : <LinkButton href="/my-work?tab=invitations" className="min-h-10">Respond to invitation</LinkButton>}
+                      ? <Button className="min-h-10" onClick={() => setStep({ name: "create", source: { invitationId: i.id } })}>Create agreement</Button>
+                      : i.status === "PENDING"
+                        ? <LinkButton href="/my-work?tab=invitations" className="min-h-10">Respond to invitation</LinkButton>
+                        : <p className="text-xs text-muted">The brand sends you a draft to approve.</p>}
                   </Item>
                 ))}
                 {agreements.length + applications.length + invitations.length === 0 && (
                   <p className="text-sm text-muted">
-                    {isBrand ? "No agreement yet. Invite this creator to a campaign; the agreement is created when they accept." : "No agreement yet."}
+                    {isBrand ? "No agreement yet. Invite this creator to a campaign, then create the agreement once you have agreed the terms." : "No agreement yet."}
                   </p>
                 )}
               </div>
@@ -84,18 +80,7 @@ export function ChatAgreements({ conversation: c }: { conversation: Conversation
         </Modal>
       )}
 
-      {step?.name === "create" && (
-        <ConfirmModal
-          open
-          onClose={list}
-          tone="success"
-          title="Create the agreement?"
-          text={`This approves the application for ${step.application.campaignTitle} at ${formatMoney(step.application.amount, step.application.currency)} and creates the agreement. You can edit its terms before anyone signs.`}
-          confirmLabel="Create agreement"
-          loading={create.isPending}
-          onConfirm={() => create.mutate(step.application, { onError: list })}
-        />
-      )}
+      {step?.name === "create" && <DraftAgreementModal source={step.source} onClose={list} />}
       {step?.name === "edit" && <EditTerms id={step.agreementId} onClose={list} />}
       {step?.name === "invite" && <Invite handle={c.counterparty.handle} onClose={list} />}
     </>
@@ -108,7 +93,7 @@ function AgreementItem({ a, isBrand, onEdit }: { a: Agreement; isBrand: boolean;
     <Item title={a.campaignTitle} detail={`${a.agreementNumber} · ${amount}`} status={a.status}>
       <div className="grid gap-2 sm:flex">
         <LinkButton href={`/agreements/${a.id}`} className="min-h-10">View agreement</LinkButton>
-        {isBrand && a.status === "PENDING_SIGNATURES" && <Button variant="ghost" className="min-h-10" onClick={onEdit}>Edit terms</Button>}
+        {isBrand && (a.status === "DRAFT" || (a.status === "PENDING_SIGNATURES" && !a.creatorSignedAt)) && <Button variant="ghost" className="min-h-10" onClick={onEdit}>Revise draft</Button>}
       </div>
     </Item>
   );
@@ -132,9 +117,9 @@ function Item({ title, detail, status, children }: { title: string; detail: stri
 function EditTerms({ id, onClose }: { id: string; onClose: () => void }) {
   const query = useApi<{ agreement: AgreementDetail }>(`/agreements/${id}`, undefined, { staleTime: 0 });
   // The form copies the agreement once, so wait for a fresh copy before showing it.
-  if (query.data && !query.isFetching) return <TermsModal a={query.data.agreement} onClose={onClose} />;
+  if (query.data && !query.isFetching) return <DraftAgreementModal agreement={query.data.agreement} onClose={onClose} />;
   return (
-    <Modal open onClose={onClose} title="Edit terms" tone="info">
+    <Modal open onClose={onClose} title="Revise the draft" tone="info">
       <QueryState query={query}>{() => <p className="text-sm text-muted">Loading…</p>}</QueryState>
     </Modal>
   );
