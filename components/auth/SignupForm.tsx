@@ -239,6 +239,11 @@ function Onboarding() {
             <Button type="submit" loading={busy} disabled={accountIncomplete} className="w-full min-h-12 !rounded-full !text-base">
               Create account
             </Button>
+            <p className="text-center text-xs text-muted">
+              By creating an account you agree to our{" "}
+              <Link href="/terms" target="_blank" className="underline">Terms</Link> and{" "}
+              <Link href="/privacy" target="_blank" className="underline">Privacy policy</Link>.
+            </p>
             {googleEnabled && !googleToken && (
               <>
                 <div className="flex items-center gap-3 text-xs text-muted">

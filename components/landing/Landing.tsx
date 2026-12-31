@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowRight, BadgeCheck, Handshake, LogIn, Plus, Sparkles } from "lucide-react";
 import { Fragment, ViewTransition } from "react";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { cn } from "@/lib/format";
 import { Compare } from "./Compare";
@@ -162,6 +163,9 @@ export function Landing({ side, badge, intro, cards, extra, faqs, closing, bps }
                 <p>© {new Date().getFullYear()} ChooseYourCreator</p>
                 <ThemeToggle className="max-sm:hidden" />
               </div>
+            </div>
+            <div className="border-t border-line px-6 py-3 text-sm text-muted sm:px-8">
+              <LegalLinks />
             </div>
           </div>
         </footer>
