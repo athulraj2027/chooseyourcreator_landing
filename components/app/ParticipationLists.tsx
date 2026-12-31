@@ -64,7 +64,7 @@ function invitationColumns(respond: { isPending: boolean; mutate: (v: { id: stri
         <div className="flex justify-end gap-2">
           {i.status === "PENDING" && (
             <>
-              <ConfirmButton size="sm" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "ACCEPT" })} confirm={{ title: "Accept this invitation?", text: "An agreement is created for you and the brand to sign.", confirmLabel: "Accept", tone: "success" }}>Accept</ConfirmButton>
+              <ConfirmButton size="sm" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "ACCEPT" })} confirm={{ title: "Accept this invitation?", text: "The brand then sends you an agreement to approve and sign.", confirmLabel: "Accept", tone: "success" }}>Accept</ConfirmButton>
               <ConfirmButton size="sm" variant="danger" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "DECLINE" })} confirm={{ title: "Decline this invitation?", text: "The brand is told you said no. This can't be undone." }}>Decline</ConfirmButton>
             </>
           )}
@@ -173,7 +173,7 @@ export function Invitations() {
                 <div className="flex flex-wrap gap-2">
                   {i.status === "PENDING" && (
                     <>
-                      <ConfirmButton size="sm" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "ACCEPT" })} confirm={{ title: "Accept this invitation?", text: "An agreement is created for you and the brand to sign.", confirmLabel: "Accept", tone: "success" }}>Accept</ConfirmButton>
+                      <ConfirmButton size="sm" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "ACCEPT" })} confirm={{ title: "Accept this invitation?", text: "The brand then sends you an agreement to approve and sign.", confirmLabel: "Accept", tone: "success" }}>Accept</ConfirmButton>
                       <ConfirmButton size="sm" variant="danger" loading={respond.isPending} onConfirm={() => respond.mutate({ id: i.id, decision: "DECLINE" })} confirm={{ title: "Decline this invitation?", text: "The brand is told you said no. This can't be undone." }}>Decline</ConfirmButton>
                     </>
                   )}

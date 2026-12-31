@@ -151,6 +151,7 @@ export type Invitation = {
 };
 
 export type AgreementStatus =
+  | "DRAFT"
   | "PENDING_SIGNATURES"
   | "PENDING_PAYMENT"
   | "ACTIVE"
@@ -181,6 +182,8 @@ export type Agreement = {
   termsVersion: number;
   deliverablesTotal: number;
   deliverablesApproved: number;
+  creatorApprovedAt: string | null;
+  changeRequestNote: string | null;
   brandSignedAt: string | null;
   creatorSignedAt: string | null;
   paymentDeadlineAt: string | null;
@@ -236,7 +239,13 @@ export type Milestone = {
   releasedAt?: string | null;
 };
 
+/** An agreement between ChooseYourCreator and one party of a deal. */
+export type PlatformTerms = { party: "BRAND" | "CREATOR"; termsVersion: string; title: string; body: string; bodyHash: string; acceptedAt?: string | null };
+
 export type AgreementDetail = Agreement & {
+  sourceId: string;
+  /** Only the viewer's own agreement with the platform. */
+  platformAgreements?: PlatformTerms[];
   barterDescription: string | null;
   exclusivityDays: number;
   exclusivityCategory: string | null;
@@ -298,7 +307,7 @@ export type Payout = {
 export type Conversation = {
   id: string;
   counterparty: { role: Role; userId: string; profileId: string; name: string; handle: string; imageUrl: string | null };
-  lastMessage: { body?: string | null; type?: string; createdAt?: string; isMine?: boolean } | null;
+  lastMessage: { preview?: string | null; type?: string; createdAt?: string; isMine?: boolean } | null;
   unreadCount: number;
   peerLastReadAt: string | null;
   createdAt: string;

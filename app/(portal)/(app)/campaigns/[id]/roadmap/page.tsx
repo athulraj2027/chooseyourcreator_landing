@@ -107,7 +107,7 @@ function Lane({ item, campaignId, defaultOpen }: { item: JourneyItem; campaignId
         onClose={() => setDecision(null)}
         onConfirm={() => decision && review.mutate(decision.action)}
         title={decision ? `${decision.label} ${item.creator.displayName}?` : ""}
-        text={decision?.action === "APPROVE" ? "An agreement is created for both of you to sign." : decision?.action === "REJECT" ? "They are told their application was not accepted." : "They stay on your shortlist until you decide."}
+        text={decision?.action === "APPROVE" ? "They are confirmed. Create the agreement once you have agreed the terms." : decision?.action === "REJECT" ? "They are told their application was not accepted." : "They stay on your shortlist until you decide."}
         confirmLabel={decision?.label ?? "Confirm"}
         danger={decision?.action === "REJECT"}
         loading={review.isPending}

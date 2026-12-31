@@ -6,7 +6,7 @@ import { activeFilterCount, DEFAULT_FILTERS, PERIODS, type DashboardFilters, typ
 import { cn, humanize } from "@/lib/format";
 import { useMeta } from "@/lib/meta";
 
-const AGREEMENT_STATUSES = ["PENDING_SIGNATURES", "PENDING_PAYMENT", "ACTIVE", "COMPLETED", "DISPUTED", "CANCELLED", "TERMINATED", "EXPIRED", "REFUNDED"];
+const AGREEMENT_STATUSES = ["DRAFT", "PENDING_SIGNATURES", "PENDING_PAYMENT", "ACTIVE", "COMPLETED", "DISPUTED", "CANCELLED", "TERMINATED", "EXPIRED", "REFUNDED"];
 
 /** Dashboard filters, collapsed by default. The button names the current period so the page still says what it shows. */
 export function DashboardFilterBar({ value, onChange, campaigns }: { value: DashboardFilters; onChange: (next: DashboardFilters) => void; /** Brands pass their campaigns to get a Campaign filter. */ campaigns?: { value: string; label: string }[] }) {

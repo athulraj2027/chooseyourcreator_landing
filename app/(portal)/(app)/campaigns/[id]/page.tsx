@@ -6,6 +6,7 @@ import { useState } from "react";
 import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Route, Search, Send, Share2, TriangleAlert, Users, XCircle } from "lucide-react";
 import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
+import { CreateAgreementButton } from "@/components/app/CreateAgreementButton";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
 import { useMeta } from "@/lib/meta";
 import { useToast } from "@/components/Toast";
@@ -297,6 +298,7 @@ function Applications({ campaign: c }: { campaign: Campaign }) {
                         <Button size="sm" variant="danger" onClick={() => setNote({ app: a, action: "REJECT" })}>Reject</Button>
                       </>
                     )}
+                    {["APPLIED", "SHORTLISTED", "APPROVED"].includes(a.status) && <CreateAgreementButton campaignId={c.id} creatorId={a.creatorId} platform={a.targetPlatform} source={{ applicationId: a.id }} />}
                     {["APPLIED", "SHORTLISTED", "APPROVED"].includes(a.status) && <MessageButton applicationId={a.id} />}
                   </div>
                 </Card>
@@ -314,7 +316,7 @@ function Applications({ campaign: c }: { campaign: Campaign }) {
         footer={<><Button variant="ghost" onClick={() => setNote(null)}>Cancel</Button><Button loading={review.isPending} onClick={() => note && review.mutate({ id: note.app.id, action: note.action, reviewNote })}>Confirm</Button></>}
       >
         <div className="space-y-3 text-sm">
-          {note?.action === "APPROVE" && <p className="text-muted">Approving creates an agreement for both of you to sign.</p>}
+          {note?.action === "APPROVE" && <p className="text-muted">Approving confirms the creator. Create the agreement once you have agreed the price and deliverables.</p>}
           <TextAreaField label="Note to the creator (optional)" rows={3} value={reviewNote} onChange={(e) => setReviewNote(e.target.value)} />
         </div>
       </Modal>
@@ -359,6 +361,7 @@ function Invitations({ campaign: c }: { campaign: Campaign }) {
                   <StatusBadge status={i.status} />
                   {i.createdBySupport && <Badge tone="blue">Created by support</Badge>}
                   {i.status === "PENDING" && <ConfirmButton size="sm" variant="ghost" loading={cancel.isPending} onConfirm={() => cancel.mutate(i.id)} confirm={{ title: "Cancel this invitation?", text: "The creator can no longer accept it.", confirmLabel: "Cancel invitation", tone: "danger" }}>Cancel</ConfirmButton>}
+                  {["PENDING", "ACCEPTED"].includes(i.status) && <CreateAgreementButton campaignId={c.id} creatorId={i.creatorId} platform={i.targetPlatform} source={{ invitationId: i.id }} />}
                   {["PENDING", "ACCEPTED"].includes(i.status) && <MessageButton invitationId={i.id} />}
                 </Card>
               ))}
@@ -374,7 +377,7 @@ function Invitations({ campaign: c }: { campaign: Campaign }) {
 function CampaignAgreements({ id }: { id: string }) {
   const query = useApi<Paged<Agreement>>(`/agreements/by-campaign/${id}`, { limit: 50 });
   return (
-    <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No agreements yet" text="Approve an applicant to create one." />}>
+    <QueryState query={query} isEmpty={(d) => d.items.length === 0} empty={<Empty title="No agreements yet" text="Create one from an application or invitation." />}>
       {(d) => <div className="space-y-2.5">{d.items.map((a) => <AgreementRow key={a.id} agreement={a} as="BRAND" />)}</div>}
     </QueryState>
   );

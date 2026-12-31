@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { MessageButton } from "@/components/app/common";
 import { LivePostModal } from "@/components/app/LivePostModal";
-import { TermsModal } from "@/components/app/TermsModal";
+import { DraftAgreementModal } from "@/components/app/DraftAgreement";
+import { PlatformTermsText } from "@/components/app/PlatformTerms";
 import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, DefinitionList, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { openCheckout, paymentReturnUrl, type GatewayCheckout } from "@/lib/checkout";
@@ -16,7 +17,7 @@ import { useMeta } from "@/lib/meta";
 import { startOAuth } from "@/lib/oauth";
 import { useAction, useApi } from "@/lib/query";
 import { uploadFile } from "@/lib/upload";
-import type { AgreementDeliverable, AgreementDetail, Address, Submission } from "@/lib/types";
+import type { AgreementDeliverable, AgreementDetail, Address, PlatformTerms, Submission } from "@/lib/types";
 
 export default function AgreementPage() {
   const { id } = useParams<{ id: string }>();
@@ -29,14 +30,18 @@ function Detail({ a }: { a: AgreementDetail }) {
   const { label } = useMeta();
   const isBrand = role === "BRAND";
   const mySigned = isBrand ? a.brandSignedAt : a.creatorSignedAt;
-  // The creator signs first; the brand countersigns.
+  // The brand signs when it sends a draft. Agreements made before drafts have the creator sign first.
   const waitingForCreator = isBrand && !a.creatorSignedAt;
+  const open = a.status === "DRAFT" || a.status === "PENDING_SIGNATURES";
+  const revisable = isBrand && open && !a.creatorSignedAt;
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [disputing, setDisputing] = useState(false);
   const refresh = ["/agreements", "/finance", "/analytics"];
 
-  const sign = useAction(() => api(`/agreements/${a.id}/sign`, { method: "POST", body: { termsHash: a.termsHash, acceptedTerms: true } }), { invalidate: refresh, success: "Signed" });
+  const sign = useAction(() => api(`/agreements/${a.id}/sign`, { method: "POST", body: { termsHash: a.termsHash, acceptedTerms: true, acceptedPlatformTerms: true } }), { invalidate: refresh, success: "Signed both agreements" });
+  const approve = useAction(() => api(`/agreements/${a.id}/approve`, { method: "POST", body: { termsHash: a.termsHash } }), { invalidate: [...refresh, "/chat", "/campaigns"], success: "Draft approved. Now sign it." });
+  const [asking, setAsking] = useState(false);
   const digilocker = useApi<{ account: { verifiedName: string } }>("/digilocker/me", undefined, { enabled: a.status === "PENDING_SIGNATURES" && !mySigned });
   const connectDl = useAction(() => startOAuth("digilocker"), { silent: false });
 
@@ -80,21 +85,43 @@ function Detail({ a }: { a: AgreementDetail }) {
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           {/* Next step */}
+          {a.status === "DRAFT" && (
+            <Card className="space-y-3 !border-pop/40 !bg-pop-soft">
+              <p className="font-medium">
+                {isBrand
+                  ? a.changeRequestNote ? "The creator asked for changes" : "Waiting for the creator to approve your draft"
+                  : a.changeRequestNote ? "Waiting for the brand to revise the draft" : "Review this draft from the brand"}
+              </p>
+              {a.changeRequestNote && <p className="whitespace-pre-wrap break-words text-sm">{a.changeRequestNote}</p>}
+              {!isBrand && !a.changeRequestNote && (
+                <>
+                  <p className="text-sm text-muted">The brand has already signed it. Check the terms and deliverables, then approve it or ask for changes.</p>
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <ConfirmButton loading={approve.isPending} onConfirm={() => approve.mutate(undefined)} confirm={{ title: "Approve this draft?", text: "You agree with these terms and take the place on this campaign. You sign it in the next step.", confirmLabel: "Approve", tone: "success" }}>Approve draft</ConfirmButton>
+                    <Button variant="ghost" onClick={() => setAsking(true)}>Ask for changes</Button>
+                  </div>
+                </>
+              )}
+              {isBrand && a.changeRequestNote && <Button onClick={() => setEditing(true)}>Revise the draft</Button>}
+            </Card>
+          )}
           {a.status === "PENDING_SIGNATURES" && (
             <Card className="space-y-3 !border-pop/40 !bg-pop-soft">
-              <p className="font-medium">{mySigned ? (isBrand ? "Both sides signed" : "Waiting for the brand to countersign") : waitingForCreator ? "Waiting for the creator to sign first" : isBrand ? "The creator has signed. Your turn." : "You sign first. Review the terms, then sign"}</p>
-              {!mySigned && waitingForCreator && <p className="text-sm text-muted">The creator signs first, then you countersign. We'll let you know as soon as they have.</p>}
+              <p className="font-medium">{waitingForCreator ? "Waiting for the creator to sign" : mySigned ? (isBrand ? "Both sides signed" : "Waiting for the brand to countersign") : isBrand ? "The creator has signed. Your turn." : a.brandSignedAt ? "The brand has signed. Sign to finish." : "You sign first. Review the terms, then sign"}</p>
+              {waitingForCreator && <p className="text-sm text-muted">{a.brandSignedAt ? "Your signature is on it. We'll let you know as soon as the creator signs." : "The creator signs first, then you countersign. We'll let you know as soon as they have."}</p>}
               {!mySigned && !waitingForCreator && (
                 <>
                   <p className="text-sm text-muted">Signing uses your DigiLocker identity and locks these exact terms (fingerprint {a.termsHash.slice(0, 10)}…).</p>
+                  <p className="text-sm font-medium">When you sign this, you also sign your agreement with ChooseYourCreator. It is under “Your agreement with ChooseYourCreator” below.</p>
                   {digilocker.isPending ? null : digilocker.data ? (
                     <div className="flex flex-wrap items-center gap-3">
                       <Badge tone="green"><ShieldCheck className="mr-1 size-3" />DigiLocker: {digilocker.data.account.verifiedName}</Badge>
-                      <ConfirmButton loading={sign.isPending} onConfirm={() => sign.mutate(undefined)} confirm={{ title: "Sign this agreement?", text: "You are agreeing to these exact terms, signed with your DigiLocker identity. Signing is binding.", confirmLabel: "Sign", tone: "success" }}>Sign agreement</ConfirmButton>
+                      <ConfirmButton loading={sign.isPending} onConfirm={() => sign.mutate(undefined)} confirm={{ title: "Sign both agreements?", text: `You sign this agreement with ${isBrand ? "the creator" : "the brand"} and your agreement with ChooseYourCreator, using your DigiLocker identity. Signing is binding.`, confirmLabel: "Sign both", tone: "success" }}>Sign agreement</ConfirmButton>
                     </div>
                   ) : (
                     <Button loading={connectDl.isPending} onClick={() => connectDl.mutate(undefined)}>Connect DigiLocker to sign</Button>
                   )}
+                  {!isBrand && <Button variant="ghost" size="sm" className="min-h-10" onClick={() => setAsking(true)}>Ask for changes instead</Button>}
                 </>
               )}
             </Card>
@@ -133,13 +160,15 @@ function Detail({ a }: { a: AgreementDetail }) {
               ]}
             />
             {a.customClauses && <div><p className="text-xs text-muted">Custom clauses</p><p className="mt-1 whitespace-pre-wrap text-sm">{a.customClauses}</p></div>}
-            {a.status === "PENDING_SIGNATURES" && (
+            {open && (
               <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-                {isBrand && <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Edit terms</Button>}
+                {revisable && <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Revise draft</Button>}
                 <Button variant="danger" size="sm" onClick={() => setCancelling(true)}>Cancel agreement</Button>
               </div>
             )}
           </Card>
+
+          <PlatformAgreement a={a} unsigned={open && !mySigned} />
 
           <section>
             <SectionTitle>Deliverables ({a.deliverablesApproved}/{a.deliverablesTotal} approved)</SectionTitle>
@@ -196,8 +225,8 @@ function Detail({ a }: { a: AgreementDetail }) {
           </Card>
           <Card className="space-y-2 text-sm">
             <SectionTitle>Signatures</SectionTitle>
-            <Row k="Creator (signs first)" v={a.creatorSignedAt ? formatDate(a.creatorSignedAt) : "Pending"} />
-            <Row k="Brand" v={a.brandSignedAt ? formatDate(a.brandSignedAt) : a.creatorSignedAt ? "Pending" : "After the creator"} />
+            <Row k="Brand" v={a.brandSignedAt ? formatDate(a.brandSignedAt) : "Pending"} />
+            <Row k="Creator" v={a.creatorSignedAt ? formatDate(a.creatorSignedAt) : a.status === "DRAFT" ? "After approval" : "Pending"} />
             {a.signatures.map((s) => <p key={s.id} className="text-xs text-muted">{s.legalName} ({humanize(s.signerRole)}) · {formatDate(s.signedAt)}</p>)}
           </Card>
           {isBrand && a.status === "ACTIVE" && <ShippingAddress id={a.id} />}
@@ -207,10 +236,39 @@ function Detail({ a }: { a: AgreementDetail }) {
         </aside>
       </div>
 
-      {editing && <TermsModal a={a} onClose={() => setEditing(false)} />}
+      {editing && <DraftAgreementModal agreement={a} onClose={() => setEditing(false)} />}
+      {asking && <ChangesModal id={a.id} onClose={() => setAsking(false)} />}
       {disputing && <DisputeModal a={a} onClose={() => setDisputing(false)} />}
       <CancelModal a={a} open={cancelling} onClose={() => setCancelling(false)} />
     </>
+  );
+}
+
+/** The viewer's own agreement with the platform, kept under the same agreement. */
+function PlatformAgreement({ a, unsigned }: { a: AgreementDetail; unsigned: boolean }) {
+  const [show, setShow] = useState(false);
+  const own = a.platformAgreements?.[0];
+  // Agreements made before drafts have none stored until the party signs, so show the current wording.
+  const current = useApi<{ terms: PlatformTerms }>("/agreements/platform-terms", undefined, { enabled: !own && unsigned });
+  const terms = own ?? current.data?.terms;
+  if (!terms) return null;
+  return (
+    <Card className="space-y-3">
+      <SectionTitle>Your agreement with ChooseYourCreator</SectionTitle>
+      <p className="text-sm text-muted">{terms.acceptedAt ? `Signed by you on ${formatDate(terms.acceptedAt)}.` : "You sign this when you sign the agreement above."}</p>
+      <Button variant="ghost" size="sm" className="min-h-10" onClick={() => setShow((x) => !x)}>{show ? "Hide" : "Read agreement"}</Button>
+      {show && <PlatformTermsText terms={terms} />}
+    </Card>
+  );
+}
+
+function ChangesModal({ id, onClose }: { id: string; onClose: () => void }) {
+  const [note, setNote] = useState("");
+  const send = useAction(() => api(`/agreements/${id}/request-changes`, { method: "POST", body: { note: note.trim() } }), { invalidate: ["/agreements", "/chat"], success: "Sent to the brand", onSuccess: onClose });
+  return (
+    <Modal open onClose={onClose} title="Ask for changes" tone="info" footer={<><Button variant="ghost" onClick={onClose}>Close</Button><Button loading={send.isPending} disabled={note.trim().length < 5} onClick={() => send.mutate(undefined)}>Send</Button></>}>
+      <TextAreaField required label="What should change?" rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} hint="At least 5 characters." />
+    </Modal>
   );
 }
 
