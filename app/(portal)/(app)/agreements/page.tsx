@@ -6,7 +6,7 @@ import { agreementColumns } from "@/components/app/columns";
 import { AgreementCard } from "@/components/app/common";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
-import { Empty, Input, PageHeader, Pagination, QueryState } from "@/components/ui";
+import { Empty, Input, LinkButton, PageHeader, Pagination, QueryState } from "@/components/ui";
 import { useAuth } from "@/lib/auth";
 import { humanize } from "@/lib/format";
 import { useApi } from "@/lib/query";
@@ -25,7 +25,7 @@ export default function AgreementsPage() {
   const query = useApi<Paged<Agreement>>("/agreements/mine", { status, sort, q: q.trim(), page, limit: 10 }, { keep: true });
   return (
     <>
-      <PageHeader title="Agreements" subtitle="Signed terms, deliverables and payments for every collaboration." />
+      <PageHeader title="Agreements" subtitle="Signed terms, deliverables and payments for every collaboration." actions={<LinkButton href="/agreements/templates" variant="ghost">Templates</LinkButton>} />
       <FilterPanel
         active={(status ? 1 : 0) + (sort !== "newest" ? 1 : 0)}
         onClear={() => { setStatus(""); setSort("newest"); setPage(1); }}

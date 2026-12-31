@@ -5,9 +5,9 @@ import { useParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, ShieldCheck } from "lucide-react";
 import { MessageButton } from "@/components/app/common";
+import { AgreementDocument } from "@/components/app/AgreementDocument";
 import { LivePostModal } from "@/components/app/LivePostModal";
 import { DraftAgreementModal } from "@/components/app/DraftAgreement";
-import { PlatformTermsText } from "@/components/app/PlatformTerms";
 import { Avatar, Badge, Button, ConfirmButton, Card, ConfirmModal, DefinitionList, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { openCheckout, paymentReturnUrl, type GatewayCheckout } from "@/lib/checkout";
@@ -17,7 +17,7 @@ import { useMeta } from "@/lib/meta";
 import { startOAuth } from "@/lib/oauth";
 import { useAction, useApi } from "@/lib/query";
 import { uploadFile } from "@/lib/upload";
-import type { AgreementDeliverable, AgreementDetail, Address, PlatformTerms, Submission } from "@/lib/types";
+import type { AgreementDeliverable, AgreementDetail, Address, Submission } from "@/lib/types";
 
 export default function AgreementPage() {
   const { id } = useParams<{ id: string }>();
@@ -27,7 +27,6 @@ export default function AgreementPage() {
 
 function Detail({ a }: { a: AgreementDetail }) {
   const { role, user } = useAuth();
-  const { label } = useMeta();
   const isBrand = role === "BRAND";
   const mySigned = isBrand ? a.brandSignedAt : a.creatorSignedAt;
   // The brand signs when it sends a draft. Agreements made before drafts have the creator sign first.
@@ -37,7 +36,7 @@ function Detail({ a }: { a: AgreementDetail }) {
   const [editing, setEditing] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const [disputing, setDisputing] = useState(false);
-  const refresh = ["/agreements", "/finance", "/analytics"];
+  const refresh = ["/agreements", "/finance", "/analytics", "/chat"];
 
   const sign = useAction(() => api(`/agreements/${a.id}/sign`, { method: "POST", body: { termsHash: a.termsHash, acceptedTerms: true, acceptedPlatformTerms: true } }), { invalidate: refresh, success: "Signed both agreements" });
   const approve = useAction(() => api(`/agreements/${a.id}/approve`, { method: "POST", body: { termsHash: a.termsHash } }), { invalidate: [...refresh, "/chat", "/campaigns"], success: "Draft approved. Now sign it." });
@@ -67,7 +66,6 @@ function Detail({ a }: { a: AgreementDetail }) {
   const other = isBrand ? a.creator : a.brand;
   const otherName = isBrand ? a.creator.displayName : a.brand.companyName;
   const otherImg = isBrand ? a.creator.avatarUrl : a.brand.logoUrl;
-  const barter = a.compensationType === "BARTER";
 
   return (
     <>
@@ -112,7 +110,7 @@ function Detail({ a }: { a: AgreementDetail }) {
               {!mySigned && !waitingForCreator && (
                 <>
                   <p className="text-sm text-muted">Signing uses your DigiLocker identity and locks these exact terms (fingerprint {a.termsHash.slice(0, 10)}…).</p>
-                  <p className="text-sm font-medium">When you sign this, you also sign your agreement with ChooseYourCreator. It is under “Your agreement with ChooseYourCreator” below.</p>
+                  <p className="text-sm font-medium">When you sign this, you also sign your agreement with ChooseYourCreator. It is at the end of the document below.</p>
                   {digilocker.isPending ? null : digilocker.data ? (
                     <div className="flex flex-wrap items-center gap-3">
                       <Badge tone="green"><ShieldCheck className="mr-1 size-3" />DigiLocker: {digilocker.data.account.verifiedName}</Badge>
@@ -143,32 +141,13 @@ function Detail({ a }: { a: AgreementDetail }) {
             </Card>
           )}
 
-          <Card className="space-y-4">
-            <SectionTitle>Terms</SectionTitle>
-            <DefinitionList
-              items={[
-                ["Platform", humanize(a.targetPlatform)],
-                ["Compensation", barter ? "Barter" : formatMoney(a.agreedAmount, a.currency)],
-                ...(barter ? ([["Barter details", a.barterDescription]] as [string, string | null][]) : []),
-                ["Payment schedule", label("agreementPaymentSchedules", a.paymentSchedule)],
-                ["Usage rights", label("agreementUsageRights", a.usageRights)],
-                ["Exclusivity", a.exclusivityDays ? `${a.exclusivityDays} days${a.exclusivityCategory ? ` in ${a.exclusivityCategory}` : ""}` : "None"],
-                ["Revisions per deliverable", a.maxRevisions],
-                ["Auto-approves after", `${a.autoApproveDays} days without review`],
-                ["Runs", `${formatDate(a.startDate)} → ${formatDate(a.endDate)}`],
-                ["Sign by", formatDate(a.signByDeadline)],
-              ]}
-            />
-            {a.customClauses && <div><p className="text-xs text-muted">Custom clauses</p><p className="mt-1 whitespace-pre-wrap text-sm">{a.customClauses}</p></div>}
-            {open && (
-              <div className="flex flex-wrap gap-2 border-t border-line pt-4">
-                {revisable && <Button variant="ghost" size="sm" onClick={() => setEditing(true)}>Revise draft</Button>}
-                <Button variant="danger" size="sm" onClick={() => setCancelling(true)}>Cancel agreement</Button>
-              </div>
-            )}
-          </Card>
-
-          <PlatformAgreement a={a} unsigned={open && !mySigned} />
+          <AgreementDocument a={a} viewer={isBrand ? "BRAND" : "CREATOR"} />
+          {open && (
+            <div className="flex flex-wrap gap-2">
+              {revisable && <Button variant="ghost" size="sm" className="min-h-10" onClick={() => setEditing(true)}>Revise draft</Button>}
+              <Button variant="danger" size="sm" className="min-h-10" onClick={() => setCancelling(true)}>Cancel agreement</Button>
+            </div>
+          )}
 
           <section>
             <SectionTitle>Deliverables ({a.deliverablesApproved}/{a.deliverablesTotal} approved)</SectionTitle>
@@ -177,19 +156,6 @@ function Detail({ a }: { a: AgreementDetail }) {
             </div>
           </section>
 
-          {a.milestones.length > 0 && (
-            <Card className="space-y-3">
-              <SectionTitle>Payment milestones</SectionTitle>
-              <div className="divide-y divide-line text-sm">
-                {a.milestones.map((m) => (
-                  <div key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                    <span>{m.title} <span className="text-muted">({m.percentage}%)</span></span>
-                    <span className="flex items-center gap-3">{formatMoney(m.amount, m.currency)}<StatusBadge status={m.status} /></span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-          )}
           {(a.disputes?.length ?? 0) > 0 && (
             <Card className="space-y-2">
               <SectionTitle>Disputes</SectionTitle>
@@ -208,27 +174,6 @@ function Detail({ a }: { a: AgreementDetail }) {
               </div>
             </div>
           </Card>
-          <Card className="space-y-2 text-sm">
-            <SectionTitle>Money</SectionTitle>
-            {barter ? <p className="text-muted">Barter — no payment through the platform.</p> : isBrand ? (
-              <>
-                <Row k="Creator fee" v={formatMoney(a.agreedAmount, a.currency)} />
-                <Row k="You pay (escrow)" v={formatPaise(a.grossAmountPaise, a.currency)} bold />
-              </>
-            ) : (
-              <>
-                <Row k="Agreed" v={formatMoney(a.agreedAmount, a.currency)} />
-                <Row k={`Platform fee (${bpsToPercent(a.commissionBps)})`} v={`− ${formatPaise(a.platformFeePaise, a.currency)}`} />
-                <Row k="You receive" v={formatPaise(a.creatorNetPaise, a.currency)} bold />
-              </>
-            )}
-          </Card>
-          <Card className="space-y-2 text-sm">
-            <SectionTitle>Signatures</SectionTitle>
-            <Row k="Brand" v={a.brandSignedAt ? formatDate(a.brandSignedAt) : "Pending"} />
-            <Row k="Creator" v={a.creatorSignedAt ? formatDate(a.creatorSignedAt) : a.status === "DRAFT" ? "After approval" : "Pending"} />
-            {a.signatures.map((s) => <p key={s.id} className="text-xs text-muted">{s.legalName} ({humanize(s.signerRole)}) · {formatDate(s.signedAt)}</p>)}
-          </Card>
           {isBrand && a.status === "ACTIVE" && <ShippingAddress id={a.id} />}
           {["ACTIVE", "COMPLETED"].includes(a.status) && <Button variant="danger" className="w-full" onClick={() => setDisputing(true)}>Open a dispute</Button>}
           {a.status === "COMPLETED" && <Link href="/reviews" className="btn-primary w-full">Leave a review</Link>}
@@ -244,24 +189,6 @@ function Detail({ a }: { a: AgreementDetail }) {
   );
 }
 
-/** The viewer's own agreement with the platform, kept under the same agreement. */
-function PlatformAgreement({ a, unsigned }: { a: AgreementDetail; unsigned: boolean }) {
-  const [show, setShow] = useState(false);
-  const own = a.platformAgreements?.[0];
-  // Agreements made before drafts have none stored until the party signs, so show the current wording.
-  const current = useApi<{ terms: PlatformTerms }>("/agreements/platform-terms", undefined, { enabled: !own && unsigned });
-  const terms = own ?? current.data?.terms;
-  if (!terms) return null;
-  return (
-    <Card className="space-y-3">
-      <SectionTitle>Your agreement with ChooseYourCreator</SectionTitle>
-      <p className="text-sm text-muted">{terms.acceptedAt ? `Signed by you on ${formatDate(terms.acceptedAt)}.` : "You sign this when you sign the agreement above."}</p>
-      <Button variant="ghost" size="sm" className="min-h-10" onClick={() => setShow((x) => !x)}>{show ? "Hide" : "Read agreement"}</Button>
-      {show && <PlatformTermsText terms={terms} />}
-    </Card>
-  );
-}
-
 function ChangesModal({ id, onClose }: { id: string; onClose: () => void }) {
   const [note, setNote] = useState("");
   const send = useAction(() => api(`/agreements/${id}/request-changes`, { method: "POST", body: { note: note.trim() } }), { invalidate: ["/agreements", "/chat"], success: "Sent to the brand", onSuccess: onClose });
@@ -270,10 +197,6 @@ function ChangesModal({ id, onClose }: { id: string; onClose: () => void }) {
       <TextAreaField required label="What should change?" rows={4} maxLength={2000} value={note} onChange={(e) => setNote(e.target.value)} hint="At least 5 characters." />
     </Modal>
   );
-}
-
-function Row({ k, v, bold }: { k: string; v: React.ReactNode; bold?: boolean }) {
-  return <div className={`flex justify-between gap-3 ${bold ? "border-t border-line pt-2 font-medium" : ""}`}><span className="text-muted">{k}</span><span>{v}</span></div>;
 }
 
 function ShippingAddress({ id }: { id: string }) {

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Check, CheckCheck, Download, MessageSquare, Paperclip, Send, Info, Lock, Pencil, Trash2, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Download, FileText, Info, Lock, MessageSquare, Paperclip, Pencil, Send, Trash2, TriangleAlert } from "lucide-react";
 import { ChatAgreements } from "@/components/app/ChatAgreements";
 import { Avatar, Button, Empty, ErrorBox, Loading, Spinner } from "@/components/ui";
 import { api, errorMessage, fieldErrors } from "@/lib/api";
@@ -235,7 +235,7 @@ function Thread({ id }: { id: string }) {
           <>
             {canMoreOlder && <div className="text-center"><Button variant="subtle" size="sm" loading={loadingOlder} onClick={() => void loadOlder()}>Load earlier messages</Button></div>}
             {messages.length === 0 && <p className="py-10 text-center text-sm text-muted">Say hello 👋</p>}
-            {messages.map((m) => <Bubble key={m.id} m={m} peerReadAt={c.peerLastReadAt} onEdit={() => { setEditing(m); setText(m.body ?? ""); }} onDelete={() => remove.mutate(m.id)} />)}
+            {messages.map((m) => m.type === "AGREEMENT" ? <AgreementEntry key={m.id} m={m} name={c.counterparty.name} /> : <Bubble key={m.id} m={m} peerReadAt={c.peerLastReadAt} onEdit={() => { setEditing(m); setText(m.body ?? ""); }} onDelete={() => remove.mutate(m.id)} />)}
           </>
         )}
         <div ref={bottom} />
@@ -290,6 +290,23 @@ function useWithinEditWindow(createdAt: string) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [createdAt]);
   return open;
+}
+
+/** "Draft sent" and "signed": a card in the middle of the thread that opens the agreement. */
+function AgreementEntry({ m, name }: { m: ChatMessage; name: string }) {
+  // The server writes "Signed the agreement for …"; say who did it in front.
+  const text = m.body ?? "Updated the agreement";
+  return (
+    <div className="flex justify-center py-2">
+      <Link href={`/agreements/${m.agreementId}`} className="flex w-full max-w-sm items-center gap-3 rounded-xl border border-line bg-surface p-3 shadow-sm hover:border-pop">
+        <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-pop-soft text-pop-dark dark:text-ink"><FileText className="size-5" /></span>
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-sm font-medium">{m.isMine ? "You" : name} {text.charAt(0).toLowerCase() + text.slice(1)}</span>
+          <span className="block text-xs text-muted">{formatDateTime(m.createdAt)} · View agreement</span>
+        </span>
+      </Link>
+    </div>
+  );
 }
 
 function Bubble({ m, peerReadAt, onEdit, onDelete }: { m: ChatMessage; peerReadAt: string | null; onEdit: () => void; onDelete: () => void }) {

@@ -242,8 +242,13 @@ export type Milestone = {
 /** An agreement between ChooseYourCreator and one party of a deal. */
 export type PlatformTerms = { party: "BRAND" | "CREATOR"; termsVersion: string; title: string; body: string; bodyHash: string; acceptedAt?: string | null };
 
+/** Wording with its variables: blank in a template, filled in an agreement. */
+export type AgreementTemplate = { key: "campaign" | "barter" | "brand" | "creator"; version: string; title: string; description: string; body: string };
+export type AgreementText = { title: string; body: string; vars: Record<string, string> };
+
 export type AgreementDetail = Agreement & {
   sourceId: string;
+  document: AgreementText;
   /** Only the viewer's own agreement with the platform. */
   platformAgreements?: PlatformTerms[];
   barterDescription: string | null;
@@ -365,7 +370,9 @@ export type ChatMessage = {
   conversationId: string;
   senderRole: Role;
   isMine: boolean;
-  type: "TEXT" | "IMAGE" | "VOICE" | "FILE";
+  type: "TEXT" | "IMAGE" | "VOICE" | "FILE" | "AGREEMENT";
+  /** Set on an AGREEMENT entry: the server's note that one was sent or signed. */
+  agreementId?: string | null;
   body: string | null;
   attachment: { filename: string; contentType: string; sizeBytes: number; durationSeconds?: number; downloadUrl: string } | null;
   isEdited: boolean;
