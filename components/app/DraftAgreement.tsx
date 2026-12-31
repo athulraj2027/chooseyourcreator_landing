@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { formatsFor } from "@/components/app/FormatPicker";
-import { PlatformTermsText } from "@/components/app/PlatformTerms";
+import { LegalText, Paper } from "@/components/app/LegalText";
 import { Badge, BudgetField, Button, CountField, DateField, Modal, QueryState, SelectField, TextAreaField, TextField } from "@/components/ui";
 import { api, ApiError } from "@/lib/api";
 import { dateInputToIso, humanize } from "@/lib/format";
@@ -11,7 +11,7 @@ import { useMeta } from "@/lib/meta";
 import { startOAuth } from "@/lib/oauth";
 import { useAction, useApi } from "@/lib/query";
 import { useDirty } from "@/lib/useDirty";
-import type { AgreementDetail, PlatformTerms } from "@/lib/types";
+import type { AgreementDetail, AgreementText, PlatformTerms } from "@/lib/types";
 
 export type DraftRef = { applicationId: string } | { invitationId: string };
 
@@ -28,6 +28,8 @@ type Values = {
   maxRevisions: string;
   autoApproveDays: string;
   customClauses: string;
+  productName: string;
+  brandAddress: string;
   startDate: string;
   endDate: string;
   deliverables: Row[];
@@ -64,6 +66,8 @@ function fromDefaults(d: Defaults): Values {
     maxRevisions: "2",
     autoApproveDays: "5",
     customClauses: "",
+    productName: "",
+    brandAddress: "",
     startDate: day(d.startDate),
     endDate,
     deliverables: (d.deliverables.length ? d.deliverables : [{ format: "", title: "", quantity: 1, instructions: null }]).map((x) => ({
@@ -98,6 +102,8 @@ function fromAgreement(a: AgreementDetail): Values {
     maxRevisions: String(a.maxRevisions),
     autoApproveDays: String(a.autoApproveDays),
     customClauses: a.customClauses ?? "",
+    productName: a.document.vars.product ?? "",
+    brandAddress: a.document.vars.brandAddress ?? "",
     startDate: day(a.startDate),
     endDate: day(a.endDate),
     deliverables: [...rows.values()],
@@ -130,12 +136,17 @@ function DraftForm({ title, initial, platform, currency, source, agreement, onCl
   const [v, setV] = useState(initial);
   const [accepted, setAccepted] = useState(false);
   const [reading, setReading] = useState(false);
+  const [preview, setPreview] = useState<{ document: AgreementText; platform: PlatformTerms } | null>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const show = (next: typeof preview) => {
+    setPreview(next);
+    requestAnimationFrame(() => top.current?.scrollIntoView());
+  };
   const dirty = useDirty(v);
   const set = <K extends keyof Values>(key: K, value: Values[K]) => setV((old) => ({ ...old, [key]: value }));
   const setRow = (i: number, patch: Partial<Row>) => setV((old) => ({ ...old, deliverables: old.deliverables.map((r, j) => (j === i ? { ...r, ...patch } : r)) }));
 
   const digilocker = useApi<{ account: { verifiedName: string } }>("/digilocker/me");
-  const terms = useApi<{ terms: PlatformTerms }>("/agreements/platform-terms");
   const connect = useAction(() => startOAuth("digilocker"), { silent: false });
 
   const barter = v.compensationType === "BARTER";
@@ -151,25 +162,32 @@ function DraftForm({ title, initial, platform, currency, source, agreement, onCl
   const order = v.startDate && v.endDate && v.endDate <= v.startDate ? "The end date must be after the start date." : null;
   const outside = v.deliverables.some((r) => r.dueDate && (r.dueDate < v.startDate || r.dueDate > v.endDate));
 
+  const terms = () => ({
+    compensationType: v.compensationType,
+    agreedAmount: barter ? 0 : Number(v.agreedAmount),
+    barterDescription: needsBarter ? v.barterDescription.trim() : null,
+    paymentSchedule: barter ? "BARTER_ONLY" : v.paymentSchedule,
+    usageRights: v.usageRights,
+    exclusivityDays: Number(v.exclusivityDays),
+    exclusivityCategory: v.exclusivityCategory.trim() || null,
+    maxRevisions: Number(v.maxRevisions),
+    autoApproveDays: Number(v.autoApproveDays),
+    customClauses: v.customClauses.trim() || null,
+    startDate: dateInputToIso(v.startDate),
+    endDate: dateInputToIso(v.endDate, true),
+    deliverables: v.deliverables.map((r) => ({ format: r.format, title: r.title.trim(), quantity: Number(r.quantity), instructions: r.instructions.trim() || null, dueDate: dateInputToIso(r.dueDate, true) })),
+    productName: v.productName.trim() || null,
+    brandAddress: v.brandAddress.trim() || null,
+  });
+  // The source is the application or invitation; an agreement being revised carries it as sourceId.
+  const ref = source ?? (agreement!.origin === "APPLICATION" ? { applicationId: agreement!.sourceId } : { invitationId: agreement!.sourceId });
+  const read = useAction(
+    () => api<{ document: AgreementText; platform: PlatformTerms }>("/agreements/drafts/preview", { method: "POST", body: { ...terms(), ...ref } }),
+    { silent: true, onSuccess: show },
+  );
   const save = useAction(
     () => {
-      const body = {
-        compensationType: v.compensationType,
-        agreedAmount: barter ? 0 : Number(v.agreedAmount),
-        barterDescription: needsBarter ? v.barterDescription.trim() : null,
-        paymentSchedule: barter ? "BARTER_ONLY" : v.paymentSchedule,
-        usageRights: v.usageRights,
-        exclusivityDays: Number(v.exclusivityDays),
-        exclusivityCategory: v.exclusivityCategory.trim() || null,
-        maxRevisions: Number(v.maxRevisions),
-        autoApproveDays: Number(v.autoApproveDays),
-        customClauses: v.customClauses.trim() || null,
-        startDate: dateInputToIso(v.startDate),
-        endDate: dateInputToIso(v.endDate, true),
-        deliverables: v.deliverables.map((r) => ({ format: r.format, title: r.title.trim(), quantity: Number(r.quantity), instructions: r.instructions.trim() || null, dueDate: dateInputToIso(r.dueDate, true) })),
-        acceptedTerms: true,
-        acceptedPlatformTerms: true,
-      };
+      const body = { ...terms(), acceptedTerms: true, acceptedPlatformTerms: true };
       return agreement
         ? api(`/agreements/${agreement.id}/draft`, { method: "PUT", body: { ...body, expectedVersion: agreement.version } })
         : api("/agreements/drafts", { method: "POST", body: { ...body, ...source } });
@@ -182,11 +200,9 @@ function DraftForm({ title, initial, platform, currency, source, agreement, onCl
     },
   );
 
-  const hint = !digilocker.data
-    ? "Connect DigiLocker to sign and send."
-    : missing
-      ? "Fill the amount, dates and every deliverable."
-      : order ?? (outside ? "Each due date must fall between the start and end dates." : !accepted ? "Tick the box above to sign." : agreement && !dirty ? "Change something to send a new draft." : null);
+  const hint = preview
+    ? !digilocker.data ? "Connect DigiLocker to sign and send." : !accepted ? "Tick the box above to sign." : null
+    : missing ? "Fill the amount, dates and every deliverable." : order ?? (outside ? "Each due date must fall between the start and end dates." : agreement && !dirty ? "Change something to send a new draft." : null);
 
   return (
     <Modal
@@ -196,12 +212,21 @@ function DraftForm({ title, initial, platform, currency, source, agreement, onCl
       title={title}
       tone="info"
       footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>Close</Button>
-          <Button loading={save.isPending} disabled={hint !== null} onClick={() => save.mutate(undefined)}>Sign &amp; send to creator</Button>
-        </>
+        preview ? (
+          <>
+            <Button variant="ghost" onClick={() => show(null)}>Back to edit</Button>
+            <Button loading={save.isPending} disabled={hint !== null} onClick={() => save.mutate(undefined)}>Sign &amp; send to creator</Button>
+          </>
+        ) : (
+          <>
+            <Button variant="ghost" onClick={onClose}>Close</Button>
+            <Button loading={read.isPending} disabled={hint !== null} onClick={() => read.mutate(undefined)}>Preview agreement</Button>
+          </>
+        )
       }
     >
+      <div ref={top} />
+      {!preview ? (
       <div className="space-y-4">
         {agreement?.changeRequestNote && (
           <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
@@ -255,7 +280,26 @@ function DraftForm({ title, initial, platform, currency, source, agreement, onCl
           <TextAreaField className="sm:col-span-2" label="Custom clauses (optional)" rows={3} maxLength={5000} value={v.customClauses} onChange={(e) => set("customClauses", e.target.value)} />
         </div>
 
-        <div className="space-y-3 border-t border-line pt-4">
+        <div className="grid gap-4 border-t border-line pt-4">
+          <TextField label="Product or service (optional)" maxLength={200} value={v.productName} onChange={(e) => set("productName", e.target.value)} />
+          <TextAreaField label="Your registered office address (optional)" rows={2} maxLength={400} value={v.brandAddress} onChange={(e) => set("brandAddress", e.target.value)} />
+          {read.isError && <p role="alert" className="text-sm text-accent">{read.error instanceof ApiError ? read.error.message : "Could not load the preview."}</p>}
+          {hint && <p className="text-xs text-muted">{hint}</p>}
+        </div>
+      </div>
+      ) : (
+        <div className="space-y-4">
+          <Paper title={preview.document.title} note="Preview, not sent yet">
+            <LegalText body={preview.document.body} />
+          </Paper>
+          <button type="button" className="min-h-10 cursor-pointer text-sm font-medium underline" onClick={() => setReading((x) => !x)}>
+            {reading ? "Hide" : "Read"} your ChooseYourCreator agreement
+          </button>
+          {reading && (
+            <Paper title={preview.platform.title}>
+              <LegalText body={preview.platform.body} />
+            </Paper>
+          )}
           {digilocker.isPending ? null : digilocker.data ? (
             <Badge tone="green"><ShieldCheck className="mr-1 size-3" />DigiLocker: {digilocker.data.account.verifiedName}</Badge>
           ) : (
@@ -265,13 +309,9 @@ function DraftForm({ title, initial, platform, currency, source, agreement, onCl
             <input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-[var(--color-pop)]" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} />
             <span>I sign these terms. I am also signing my own agreement with ChooseYourCreator, which covers this deal.</span>
           </label>
-          <button type="button" className="min-h-10 cursor-pointer text-sm font-medium underline" onClick={() => setReading((x) => !x)}>
-            {reading ? "Hide" : "Read"} the ChooseYourCreator agreement
-          </button>
-          {reading && terms.data && <PlatformTermsText terms={terms.data.terms} />}
           {hint && <p className="text-xs text-muted">{hint}</p>}
         </div>
-      </div>
+      )}
     </Modal>
   );
 }
