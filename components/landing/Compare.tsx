@@ -98,7 +98,7 @@ export function Compare({ side }: { side: LandingSide }) {
               <Mark yes={false} />
               <p className="rounded-3xl rounded-bl-md bg-brand-soft px-5 py-3 text-base text-muted md:rounded-bl-3xl md:rounded-br-md">
                 <span className="sr-only">In the DMs: </span>
-                <span data-strike className="box-decoration-clone bg-[linear-gradient(var(--color-accent),var(--color-accent))] bg-[length:100%_2px] bg-[position:0_55%] bg-no-repeat">
+                <span data-strike className="box-decoration-clone bg-[linear-gradient(var(--accent),var(--accent))] bg-[length:100%_2px] bg-[position:0_55%] bg-no-repeat">
                   {old}
                 </span>
               </p>

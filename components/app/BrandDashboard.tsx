@@ -3,10 +3,13 @@
 import { NewCampaignButton } from "@/components/app/NewCampaignButton";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, CheckCircle2, Eye, FileSignature, Gauge, HandCoins, Heart, Megaphone, PackageCheck, Star, UserCheck, Users, Wallet } from "lucide-react";
-import { BarChart, ChartCard, ChartEmpty, Donut, HBars, Kpi, LineChart, StackedBar, chartColor, type BarRow, type Slice } from "@/components/app/charts";
+import { List, ListItem } from "@astryxdesign/core/List";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { ArrowRight, CheckCircle2, Eye, FileSignature, Gauge, Megaphone, PackageCheck, UserCheck, Users } from "lucide-react";
+import { ChartCard, ChartEmpty, HBars, Kpi, LineChart, Shares, type BarRow, type Slice } from "@/components/app/charts";
+import { AgreementList, DashboardTabs, Deadlines, LeadCard, PLATFORM_COLOR, STATE, agreementColor } from "@/components/app/DashboardParts";
 import { DashboardFilterBar } from "@/components/app/DashboardFilters";
-import { AgreementRow, CampaignCard, useTotal } from "@/components/app/common";
+import { CampaignCard, useTotal } from "@/components/app/common";
 import { Empty, ErrorBox, LinkButton, Loading, SectionTitle } from "@/components/ui";
 import {
   DEFAULT_FILTERS,
@@ -23,24 +26,14 @@ import {
   type DashboardFilters,
   type Range,
 } from "@/lib/dashboard";
-import { compact, daysUntil, formatDate, formatPaise, humanize } from "@/lib/format";
+import { compact, formatPaise, humanize } from "@/lib/format";
 import { useApi, useApiMany } from "@/lib/query";
 import type { Agreement, Application, Campaign, Invitation, Paged, Review, TrackedPost } from "@/lib/types";
 
 type Entitlements = { entitlements: { planName: string; maxActiveCampaigns: number; monthlyInviteLimit: number } };
 type InvitationPage = Paged<Invitation> & { summary?: Partial<Record<Invitation["status"], number>> };
 
-/** Agreement status to a chart colour: teal while running, green when done, amber while waiting, red when it stopped. */
-function statusColor(status: string) {
-  if (status === "ACTIVE") return "var(--chart-2)";
-  if (status === "COMPLETED") return "var(--chart-6)";
-  if (status.startsWith("PENDING")) return "var(--chart-3)";
-  if (status === "DISPUTED") return "var(--chart-5)";
-  return "var(--chart-4)";
-}
-
-const CAMPAIGN_STATUS_COLOR: Record<string, string> = { OPEN: "var(--chart-6)", DRAFT: "var(--chart-3)", PAUSED: "var(--chart-5)", FULL: "var(--chart-2)", COMPLETED: "var(--chart-1)", CANCELLED: "var(--chart-4)" };
-const PLATFORM_COLOR: Record<string, string> = { YOUTUBE: "var(--chart-4)", INSTAGRAM: "var(--chart-1)", FACEBOOK: "var(--chart-5)" };
+const CAMPAIGN_STATUS_COLOR: Record<string, string> = { OPEN: STATE.live, DRAFT: STATE.idle, PAUSED: STATE.waiting, FULL: "var(--chart-2)", COMPLETED: STATE.good, CANCELLED: STATE.stopped };
 
 /** The campaigns whose applicants and invitations we count; more than this would mean a request per campaign. */
 const WATCHED_CAMPAIGNS = 8;
@@ -53,7 +46,6 @@ export function BrandDashboardView() {
   const postsQ = useApi<Paged<TrackedPost>>("/analytics/posts", { limit: 100 });
   const reviewsQ = useApi<Paged<Review>>("/reviews/mine/received", { limit: 100 });
   const planQ = useApi<Entitlements>("/plans/me/entitlements");
-  const pendingReviews = useTotal("/reviews/pending");
   const followers = useTotal("/followers/mine");
   const recentCampaigns = useApi<Paged<Campaign>>("/campaigns/mine", { limit: 3 });
   const recentAgreements = useApi<Paged<Agreement>>("/agreements/mine", { limit: 4 });
@@ -197,10 +189,10 @@ export function BrandDashboardView() {
   const invite = (k: Invitation["status"][]) =>
     sum(invitations.data.filter((x, i) => x && (!filters.campaign || watched[i]?.id === filters.campaign)), (x) => sum(k, (s) => x?.summary?.[s] ?? 0));
   const inviteParts: Slice[] = [
-    { label: "Pending", value: invite(["PENDING"]), color: "var(--chart-3)" },
-    { label: "Accepted", value: invite(["ACCEPTED"]), color: "var(--chart-6)" },
-    { label: "Declined", value: invite(["DECLINED"]), color: "var(--chart-4)" },
-    { label: "Expired / cancelled", value: invite(["EXPIRED", "CANCELLED"]), color: "var(--chart-5)" },
+    { label: "Pending", value: invite(["PENDING"]), color: STATE.waiting },
+    { label: "Accepted", value: invite(["ACCEPTED"]), color: STATE.good },
+    { label: "Declined", value: invite(["DECLINED"]), color: STATE.stopped },
+    { label: "Expired or cancelled", value: invite(["EXPIRED", "CANCELLED"]), color: STATE.idle },
   ];
   const invitesSent = sum(inviteParts, (p) => p.value);
   const answered = inviteParts[1]!.value + inviteParts[2]!.value;
@@ -225,154 +217,132 @@ export function BrandDashboardView() {
         <Loading />
       ) : (
         <>
-          <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label="Spent (funded)" value={money(d.spent)} change={d.spentChange} hint={d.awaitingCount ? `${money(d.awaiting)} waiting for payment` : "Nothing waiting for payment"} icon={<Wallet className="size-4" />} color="var(--chart-1)" />
-            <Kpi label="Campaigns created" value={d.cur.campaigns.length} change={d.campaignsChange} hint={`${d.openCount} open · ${d.draftCount} draft`} icon={<Megaphone className="size-4" />} color="var(--chart-2)" />
-            <Kpi label="Agreements" value={d.cur.agreements.length} change={d.agreementsChange} hint={`${d.active} active · ${d.completed} completed`} icon={<FileSignature className="size-4" />} color="var(--chart-3)" />
-            <Kpi label="Post views" value={compact(d.viewsTotal)} change={d.viewsChange} hint={`${d.cur.posts.length} tracked post${d.cur.posts.length === 1 ? "" : "s"}`} icon={<Eye className="size-4" />} color="var(--chart-5)" />
-            <Kpi label="Creators hired" value={d.creators} hint={d.creators ? `${d.signedRate ?? 0}% of agreements fully signed` : "No agreements in this period"} icon={<UserCheck className="size-4" />} color="var(--chart-4)" />
-            <Kpi label="Cost per 1,000 views" value={d.costPerThousand === null ? "—" : money(d.costPerThousand)} hint={d.costPerThousand === null ? "Needs funded agreements and tracked posts" : "Funded spend ÷ views"} icon={<Gauge className="size-4" />} color="var(--chart-1)" />
-            <Kpi label="Rating" value={d.rating === null ? "—" : d.rating.toFixed(1)} hint={d.rating === null ? "No reviews yet" : `${d.cur.reviews.length} review${d.cur.reviews.length === 1 ? "" : "s"} · ${d.againRate}% would work again`} icon={<Star className="size-4" />} color="var(--chart-3)" />
-            <Kpi label="Delivery progress" value={d.deliveryRate === null ? "—" : `${d.deliveryRate}%`} hint={`${d.deliverablesApproved}/${d.deliverablesTotal} deliverables approved`} icon={<PackageCheck className="size-4" />} color="var(--chart-6)" />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <LeadCard className="lg:col-span-2" label="Spent (funded)" value={money(d.spent)} change={d.spentChange} note={d.awaitingCount ? `${money(d.awaiting)} waiting for payment` : "Nothing waiting for payment"} name="Funded" labels={d.labels} values={d.spendSeries} format={money} empty="No funded agreements in this period." />
+            <Deadlines agreements={d.upcoming} as="BRAND" />
+          </div>
+
+          <section aria-label="Key numbers" className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
+            <Kpi label="Campaigns created" value={d.cur.campaigns.length} change={d.campaignsChange} hint={`${d.openCount} open, ${d.draftCount} draft`} icon={<Megaphone className="size-4" />} />
+            <Kpi label="Agreements" value={d.cur.agreements.length} change={d.agreementsChange} hint={`${d.active} active, ${d.completed} completed`} icon={<FileSignature className="size-4" />} />
+            <Kpi label="Post views" value={compact(d.viewsTotal)} change={d.viewsChange} hint={`${d.cur.posts.length} tracked post${d.cur.posts.length === 1 ? "" : "s"}`} icon={<Eye className="size-4" />} />
+            <Kpi label="Cost per 1,000 views" value={d.costPerThousand === null ? "—" : money(d.costPerThousand)} hint={d.costPerThousand === null ? "Needs funded agreements and tracked posts" : "Funded spend ÷ views"} icon={<Gauge className="size-4" />} />
+            <Kpi label="Creators hired" value={d.creators} hint={d.creators ? `${d.signedRate ?? 0}% of agreements fully signed` : "No agreements in this period"} icon={<UserCheck className="size-4" />} />
+            <Kpi label="Applicants waiting" value={waitingTotal} hint={watched.length ? `Across ${watched.length} open campaign${watched.length === 1 ? "" : "s"}` : "No open campaigns"} icon={<Users className="size-4" />} />
+            <Kpi label="Delivery progress" value={d.deliveryRate === null ? "—" : `${d.deliveryRate}%`} hint={`${d.deliverablesApproved} of ${d.deliverablesTotal} deliverables approved`} icon={<PackageCheck className="size-4" />} />
+            <Kpi label="Open campaigns" value={plan ? `${d.openCount}${unlimited ? "" : ` / ${plan.maxActiveCampaigns}`}` : d.openCount} hint={<>{plan?.planName ?? "Plan"} plan, <Link href="/billing" className="-my-3 inline-block py-3 underline">manage</Link></>} icon={<CheckCircle2 className="size-4" />} />
           </section>
 
-          <div className="grid gap-4 lg:grid-cols-3">
-            <ChartCard className="lg:col-span-2" title="Spend over time" subtitle="Agreements you funded, including the platform fee">
-              {d.spent > 0 ? <BarChart labels={d.labels} values={d.spendSeries} format={money} color="var(--chart-1)" /> : <ChartEmpty text="No funded agreements in this period." />}
-            </ChartCard>
-            <ChartCard title="Spend by platform" subtitle="Funded in this period">
-              {d.platformSpend.length ? (
-                <Donut centerLabel="funded" format={money} slices={d.platformSpend.map(([p, v], i): Slice => ({ label: humanize(p), value: v, color: PLATFORM_COLOR[p] ?? chartColor(i + 2) }))} />
-              ) : (
-                <ChartEmpty text="No funded agreements in this period." />
-              )}
-            </ChartCard>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <ChartCard className="lg:col-span-2" title="Campaign activity" subtitle="Campaigns you created, agreements started and posts that went live">
-              {d.cur.campaigns.length + d.cur.agreements.length + d.cur.posts.length > 0 ? (
-                <LineChart
-                  labels={d.labels}
-                  series={[
-                    { name: "Campaigns", values: d.campaignSeries, color: "var(--chart-1)" },
-                    { name: "Agreements", values: d.agreementSeries, color: "var(--chart-2)" },
-                    { name: "Live posts", values: d.postSeries, color: "var(--chart-3)" },
-                  ]}
-                />
-              ) : (
-                <ChartEmpty text="No campaigns, agreements or posts in this period." />
-              )}
-            </ChartCard>
-            <ChartCard title="Agreements by status">
-              {d.statusCounts.length ? <Donut centerLabel="agreements" slices={d.statusCounts.map(([s, n]): Slice => ({ label: humanize(s), value: n, color: statusColor(s) }))} /> : <ChartEmpty text="No agreements match these filters." />}
-            </ChartCard>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <ChartCard title="Applicants waiting" subtitle="Open campaigns with creators to review">
-              {waiting.length ? (
-                <HBars rows={waiting.slice(0, 5).map((w, i): BarRow => ({ label: w.campaign.title, value: w.count, color: chartColor(i) }))} />
-              ) : (
-                <ChartEmpty text={watched.length ? "Every applicant has an answer." : "No open campaigns."} />
-              )}
-            </ChartCard>
-            <ChartCard title="Invitations" subtitle={invitesSent ? `${invitesSent} sent from your open campaigns${answered ? ` · ${percent(inviteParts[1]!.value, answered)}% accepted` : ""}` : "What happened to your offers"}>
-              {invitesSent ? <StackedBar parts={inviteParts} /> : <ChartEmpty text="No invitations sent from your open campaigns." />}
-            </ChartCard>
-            <ChartCard title="Deadlines" subtitle="Your active agreements, soonest first" className="md:col-span-2 lg:col-span-1">
-              {d.upcoming.length ? (
-                <ul className="space-y-3">
-                  {d.upcoming.map((a) => {
-                    const left = daysUntil(a.endDate);
-                    const pct = a.deliverablesTotal ? Math.round((a.deliverablesApproved / a.deliverablesTotal) * 100) : 0;
-                    return (
-                      <li key={a.id}>
-                        <Link href={`/agreements/${a.id}`} className="block min-h-10 rounded-lg hover:bg-wash">
-                          <div className="flex items-baseline justify-between gap-2 text-sm">
-                            <span className="min-w-0 truncate font-medium">{a.campaignTitle} · {a.creator.displayName}</span>
-                            <span className={left !== null && left < 0 ? "shrink-0 text-xs text-accent" : "shrink-0 text-xs text-muted"}>{left === null ? "" : left < 0 ? `${-left}d overdue` : left === 0 ? "Due today" : `${left}d left`}</span>
-                          </div>
-                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-wash ring-1 ring-line"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--chart-2)" }} /></div>
-                          <p className="mt-0.5 text-xs text-muted">{a.deliverablesApproved}/{a.deliverablesTotal} deliverables · ends {formatDate(a.endDate)}</p>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <ChartEmpty text="No active agreements." />
-              )}
-            </ChartCard>
-          </div>
-
-          <div className="grid gap-4 lg:grid-cols-3">
-            <ChartCard className="lg:col-span-2" title="Post performance" subtitle="Views and likes of the posts creators published, by publish date">
-              {d.cur.posts.length ? (
-                <LineChart labels={d.labels} format={compact as (n: number) => string} series={[{ name: "Views", values: d.viewSeries, color: "var(--chart-5)" }, { name: "Likes", values: d.likeSeries, color: "var(--chart-4)" }]} />
-              ) : (
-                <ChartEmpty text="No tracked posts yet. Creators add the live link after you approve a deliverable." />
-              )}
-            </ChartCard>
-            <ChartCard title="Engagement mix" subtitle="Across the posts above">
-              {d.engagementMix.some((r) => r.value > 0) ? <HBars rows={d.engagementMix.map((r, i): BarRow => ({ ...r, color: chartColor(i + 1) }))} format={compact} /> : <ChartEmpty text="No engagement recorded yet." />}
-            </ChartCard>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <ChartCard title="Top creators by views" subtitle="Posts published in this period">
-              {d.topCreators.length ? <HBars rows={d.topCreators.map(([label, value], i): BarRow => ({ label, value, color: chartColor(i) }))} format={compact} /> : <ChartEmpty text="No post views in this period." />}
-            </ChartCard>
-            <ChartCard title="Top campaigns by spend" subtitle="Funded in this period">
-              {d.topSpend.length ? <HBars rows={d.topSpend.map(([label, value], i): BarRow => ({ label, value, color: chartColor(i) }))} format={money} /> : <ChartEmpty text="No funded agreements in this period." />}
-            </ChartCard>
-            <ChartCard title="Top campaigns by views" subtitle="Posts published in this period" className="md:col-span-2 lg:col-span-1">
-              {d.topCampaignViews.length ? <HBars rows={d.topCampaignViews.map(([label, value], i): BarRow => ({ label, value, color: chartColor(i + 3) }))} format={compact} /> : <ChartEmpty text="No post views in this period." />}
-            </ChartCard>
-          </div>
-
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            <ChartCard title="Campaigns by status" subtitle="Created in this period">
-              {d.campaignStatus.length ? <Donut centerLabel="campaigns" slices={d.campaignStatus.map(([s, n]): Slice => ({ label: humanize(s), value: n, color: CAMPAIGN_STATUS_COLOR[s] ?? chartColor(0) }))} /> : <ChartEmpty text="No campaigns created in this period." />}
-            </ChartCard>
-            <ChartCard title="Creator slots filled" subtitle="Open and full campaigns, accepted of needed">
-              {d.slots.length ? (
-                <ul className="space-y-3">
-                  {d.slots.map((c) => {
-                    const pct = c.totalCreatorsNeeded ? Math.round((c.totalCreatorsAccepted / c.totalCreatorsNeeded) * 100) : 0;
-                    return (
-                      <li key={c.id}>
-                        <Link href={`/campaigns/${c.id}`} className="block min-h-10 rounded-lg hover:bg-wash">
-                          <div className="flex items-baseline justify-between gap-2 text-sm">
-                            <span className="min-w-0 truncate font-medium">{c.title}</span>
-                            <span className="shrink-0 text-xs text-muted">{c.totalCreatorsAccepted}/{c.totalCreatorsNeeded}</span>
-                          </div>
-                          <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-wash ring-1 ring-line"><div className="h-full rounded-full" style={{ width: `${pct}%`, background: "var(--chart-6)" }} /></div>
-                        </Link>
-                      </li>
-                    );
-                  })}
-                </ul>
-              ) : (
-                <ChartEmpty text="No open campaigns." />
-              )}
-            </ChartCard>
-            <ChartCard title="Ratings from creators" subtitle={d.rating === null ? undefined : `${d.rating.toFixed(1)} average from ${d.cur.reviews.length} review${d.cur.reviews.length === 1 ? "" : "s"}`} className="md:col-span-2 lg:col-span-1">
-              {d.cur.reviews.length ? <HBars rows={d.ratingCounts.map((r): BarRow => ({ label: `${r.n} star${r.n === 1 ? "" : "s"}`, value: r.count, color: r.n >= 4 ? "var(--chart-6)" : r.n === 3 ? "var(--chart-3)" : "var(--chart-4)" }))} /> : <ChartEmpty text="No reviews in this period." />}
-            </ChartCard>
-          </div>
-
-          <section aria-label="More numbers" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi label="Followers" value={followers.total ?? "–"} hint={<Link href="/followers" className="underline">See creators</Link>} icon={<Heart className="size-4" />} color="var(--chart-4)" />
-            <Kpi label="Applicants waiting" value={waitingTotal} hint={watched.length ? `Across ${watched.length} open campaign${watched.length === 1 ? "" : "s"}` : "No open campaigns"} icon={<Users className="size-4" />} color="var(--chart-5)" />
-            <Kpi label="Open campaigns" value={plan ? `${d.openCount}${unlimited ? "" : ` / ${plan.maxActiveCampaigns}`}` : d.openCount} hint={<>{plan?.planName ?? "Plan"} plan · <Link href="/billing" className="underline">Manage</Link></>} icon={<CheckCircle2 className="size-4" />} color="var(--chart-6)" />
-            <Kpi label="Avg deal value" value={d.avgDeal === null ? "—" : money(d.avgDeal)} hint={`${d.cur.agreements.length} agreement${d.cur.agreements.length === 1 ? "" : "s"} in this period`} icon={<HandCoins className="size-4" />} color="var(--chart-1)" />
-          </section>
+          <DashboardTabs
+            tabs={[
+              {
+                id: "campaigns",
+                label: "Campaigns",
+                content: (
+                  <>
+                    <div className="grid gap-4 lg:grid-cols-3">
+                      <ChartCard className="lg:col-span-2" title="Campaign activity" subtitle="Campaigns you created, agreements started and posts that went live">
+                        {d.cur.campaigns.length + d.cur.agreements.length + d.cur.posts.length > 0 ? (
+                          <LineChart
+                            labels={d.labels}
+                            series={[
+                              { name: "Campaigns", values: d.campaignSeries, color: "var(--chart-1)" },
+                              { name: "Agreements", values: d.agreementSeries, color: "var(--chart-2)" },
+                              { name: "Live posts", values: d.postSeries, color: "var(--chart-3)" },
+                            ]}
+                          />
+                        ) : (
+                          <ChartEmpty text="No campaigns, agreements or posts in this period." />
+                        )}
+                      </ChartCard>
+                      <ChartCard title="Agreements by status">
+                        {d.statusCounts.length ? <Shares totalLabel="agreements" slices={d.statusCounts.map(([s, n]): Slice => ({ label: humanize(s), value: n, color: agreementColor(s) }))} /> : <ChartEmpty text="No agreements match these filters." />}
+                      </ChartCard>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <ChartCard title="Applicants waiting" subtitle="Open campaigns with creators to review">
+                        {waiting.length ? <HBars rows={waiting.slice(0, 5).map((w): BarRow => ({ label: w.campaign.title, value: w.count }))} /> : <ChartEmpty text={watched.length ? "Every applicant has an answer." : "No open campaigns."} />}
+                      </ChartCard>
+                      <ChartCard title="Invitations" subtitle={answered ? `${percent(inviteParts[1]!.value, answered)}% of answered offers were accepted` : "What happened to your offers"}>
+                        {invitesSent ? <Shares totalLabel="sent from your open campaigns" slices={inviteParts} /> : <ChartEmpty text="No invitations sent from your open campaigns." />}
+                      </ChartCard>
+                      <ChartCard title="Creator slots filled" subtitle="Open and full campaigns, accepted of needed">
+                        {d.slots.length ? (
+                          <List hasDividers edge="outset">
+                            {d.slots.map((c) => (
+                              <ListItem
+                                key={c.id}
+                                href={`/campaigns/${c.id}`}
+                                label={c.title}
+                                description={<ProgressBar label="Slots filled" value={c.totalCreatorsAccepted} max={c.totalCreatorsNeeded || 1} hasValueLabel formatValueLabel={() => `${c.totalCreatorsAccepted} of ${c.totalCreatorsNeeded}`} />}
+                              />
+                            ))}
+                          </List>
+                        ) : (
+                          <ChartEmpty text="No open campaigns." />
+                        )}
+                      </ChartCard>
+                      <ChartCard title="Campaigns by status" subtitle="Created in this period">
+                        {d.campaignStatus.length ? <Shares totalLabel="campaigns" slices={d.campaignStatus.map(([s, n]): Slice => ({ label: humanize(s), value: n, color: CAMPAIGN_STATUS_COLOR[s] ?? STATE.idle }))} /> : <ChartEmpty text="No campaigns created in this period." />}
+                      </ChartCard>
+                    </div>
+                  </>
+                ),
+              },
+              {
+                id: "spend",
+                label: "Spend",
+                content: (
+                  <>
+                    <div className="grid gap-4 md:grid-cols-2">
+                      <ChartCard title="Spend by platform" subtitle="Funded in this period, including the platform fee">
+                        {d.platformSpend.length ? <Shares totalLabel="funded" format={money} slices={d.platformSpend.map(([p, v]): Slice => ({ label: humanize(p), value: v, color: PLATFORM_COLOR[p] ?? "var(--chart-2)" }))} /> : <ChartEmpty text="No funded agreements in this period." />}
+                      </ChartCard>
+                      <ChartCard title="Top campaigns by spend" subtitle={d.avgDeal === null ? "Funded in this period" : `Average deal ${money(d.avgDeal)} across ${d.cur.agreements.length} agreement${d.cur.agreements.length === 1 ? "" : "s"}`}>
+                        {d.topSpend.length ? <HBars rows={d.topSpend.map(([label, value]): BarRow => ({ label, value }))} format={money} /> : <ChartEmpty text="No funded agreements in this period." />}
+                      </ChartCard>
+                    </div>
+                  </>
+                ),
+              },
+              {
+                id: "results",
+                label: "Results",
+                content: (
+                  <>
+                    <div className="grid gap-4 lg:grid-cols-3">
+                      <ChartCard className="lg:col-span-2" title="Post performance" subtitle="Views and likes of the posts creators published, by publish date">
+                        {d.cur.posts.length ? (
+                          <LineChart labels={d.labels} format={compact} series={[{ name: "Views", values: d.viewSeries, color: "var(--chart-1)" }, { name: "Likes", values: d.likeSeries, color: "var(--chart-2)" }]} />
+                        ) : (
+                          <ChartEmpty text="No tracked posts yet. Creators add the live link after you approve a deliverable." />
+                        )}
+                      </ChartCard>
+                      <ChartCard title="Engagement mix" subtitle="Across those posts">
+                        {d.engagementMix.some((r) => r.value > 0) ? <HBars rows={d.engagementMix} format={compact} /> : <ChartEmpty text="No engagement recorded yet." />}
+                      </ChartCard>
+                    </div>
+                    <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                      <ChartCard title="Top creators by views" subtitle="Posts published in this period">
+                        {d.topCreators.length ? <HBars rows={d.topCreators.map(([label, value]): BarRow => ({ label, value }))} format={compact} /> : <ChartEmpty text="No post views in this period." />}
+                      </ChartCard>
+                      <ChartCard title="Top campaigns by views" subtitle="Posts published in this period">
+                        {d.topCampaignViews.length ? <HBars rows={d.topCampaignViews.map(([label, value]): BarRow => ({ label, value }))} format={compact} /> : <ChartEmpty text="No post views in this period." />}
+                      </ChartCard>
+                      <ChartCard className="md:col-span-2 lg:col-span-1" title="Ratings from creators" subtitle={d.rating === null ? undefined : `${d.rating.toFixed(1)} average from ${d.cur.reviews.length} review${d.cur.reviews.length === 1 ? "" : "s"}, ${d.againRate}% would work again`} actions={<Link href="/followers" className="inline-flex min-h-10 shrink-0 items-center text-xs underline">{followers.total ?? "–"} followers</Link>}>
+                        {d.cur.reviews.length ? <HBars rows={d.ratingCounts.map((r): BarRow => ({ label: `${r.n} star${r.n === 1 ? "" : "s"}`, value: r.count }))} /> : <ChartEmpty text="No reviews in this period." />}
+                      </ChartCard>
+                    </div>
+                  </>
+                ),
+              },
+            ]}
+          />
         </>
       )}
 
       <section>
-        <SectionTitle actions={<Link href="/campaigns" className="text-xs underline">All campaigns</Link>}>Your campaigns</SectionTitle>
+        <SectionTitle actions={<Link href="/campaigns" className="inline-flex min-h-10 items-center gap-1 text-xs underline">All campaigns</Link>}>Your campaigns</SectionTitle>
         {recentCampaigns.isPending ? <Loading variant="rows" /> : recentCampaigns.data?.items.length ? (
           <div className="grid gap-3 md:grid-cols-3">{recentCampaigns.data.items.map((c) => <CampaignCard key={c.id} campaign={c} />)}</div>
         ) : (
@@ -380,9 +350,9 @@ export function BrandDashboardView() {
         )}
       </section>
       <section>
-        <SectionTitle actions={<Link href="/agreements" className="flex items-center gap-1 text-xs underline">All agreements <ArrowRight className="size-3" /></Link>}>Recent agreements</SectionTitle>
+        <SectionTitle actions={<Link href="/agreements" className="inline-flex min-h-10 items-center gap-1 text-xs underline">All agreements <ArrowRight className="size-3" /></Link>}>Recent agreements</SectionTitle>
         {recentAgreements.isPending ? <Loading variant="rows" /> : recentAgreements.data?.items.length ? (
-          <div className="space-y-2.5">{recentAgreements.data.items.map((a) => <AgreementRow key={a.id} agreement={a} as="BRAND" />)}</div>
+          <AgreementList agreements={recentAgreements.data.items} as="BRAND" />
         ) : (
           <p className="text-sm text-muted">Agreements appear when you approve an applicant or a creator accepts your invite.</p>
         )}

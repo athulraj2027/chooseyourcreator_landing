@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { BarChart3, CalendarDays, Coins, Eye, FileText, Gauge, Heart, MessageCircle, Pause, Pencil, Route, Search, Send, Share2, TriangleAlert, Users, XCircle } from "lucide-react";
-import { ChartCard, ChartEmpty, Donut, HBars, Kpi, chartColor, type BarRow, type Slice } from "@/components/app/charts";
+import { ChartCard, ChartEmpty, HBars, Kpi, Shares, chartColor, type BarRow, type Slice } from "@/components/app/charts";
 import { AgreementRow, MessageButton } from "@/components/app/common";
 import { CreateAgreementButton } from "@/components/app/CreateAgreementButton";
 import { FilterPanel, FilterSelect } from "@/components/app/filters";
@@ -408,10 +408,10 @@ function Results({ id }: { id: string }) {
       </section>
       <div className="grid gap-4 md:grid-cols-2">
         <ChartCard title="Views by platform">
-          {byPlatform.some((p) => p.views > 0) ? <Donut centerLabel="views" format={compact} slices={byPlatform.map((p, i): Slice => ({ label: humanize(p.platform), value: p.views, color: chartColor(i) }))} /> : <ChartEmpty text="No views yet." />}
+          {byPlatform.some((p) => p.views > 0) ? <Shares totalLabel="views" format={compact} slices={byPlatform.map((p, i): Slice => ({ label: humanize(p.platform), value: p.views, color: chartColor(i) }))} /> : <ChartEmpty text="No views yet." />}
         </ChartCard>
         <ChartCard title="Views by creator">
-          {byCreator.some((p) => p.views > 0) ? <HBars format={compact} rows={byCreator.map((p, i): BarRow => ({ label: names.get(p.creatorId ?? "") ?? `Creator ${i + 1}`, value: p.views, color: chartColor(i) }))} /> : <ChartEmpty text="No views yet." />}
+          {byCreator.some((p) => p.views > 0) ? <HBars format={compact} rows={byCreator.map((p, i): BarRow => ({ label: names.get(p.creatorId ?? "") ?? `Creator ${i + 1}`, value: p.views }))} /> : <ChartEmpty text="No views yet." />}
         </ChartCard>
       </div>
       {topPosts.length > 0 && (
