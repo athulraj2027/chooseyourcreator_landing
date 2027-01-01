@@ -4,13 +4,15 @@ import Image from "next/image";
 import { needsVerification } from "@/lib/verification";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { LinkProvider } from "@astryxdesign/core/Link";
+import { SideNav, SideNavItem, SideNavSection } from "@astryxdesign/core/SideNav";
 import {
   BarChart3,
   Briefcase,
   Building2,
   ArrowLeft,
-  ChevronDown,
   CreditCard,
   FileSignature,
   Gift,
@@ -152,86 +154,44 @@ function NavLinks({ sections, counts, onNavigate }: { sections: NavSection[]; co
   const pathname = usePathname();
   const currentTab = useSearchParams().get("tab");
   const [expanded, setExpanded] = useState<Record<string, boolean>>({});
+  const count = (n: number) => (n > 0 ? { endContent: <Badge variant="error" label={n > 99 ? "99+" : n} aria-label={`${n} waiting`} /> } : {});
+  const item = ({ href, label, icon: Icon, children, badge }: NavItem) => {
+    const active = pathname === href || pathname.startsWith(`${href}/`);
+    const waiting = badge ? counts[badge] ?? 0 : 0;
+    if (!children) return <SideNavItem key={href} href={href} label={label} icon={Icon} isSelected={active} onClick={() => onNavigate?.()} className="min-h-10" {...count(waiting)} />;
+    const open = expanded[href] ?? active;
+    // Only the page being shown highlights a sub-option; with no valid ?tab= that page shows the first one.
+    const activeTab = !active ? null : children.some((c) => c.tab === currentTab) ? currentTab : children[0]!.tab;
+    return (
+      <SideNavItem key={href} label={label} icon={Icon} className="min-h-10" collapsible={{ isCollapsed: !open, onCollapsedChange: (collapsed) => setExpanded((e) => ({ ...e, [href]: !collapsed })) }} {...count(open ? 0 : waiting)}>
+        {children.map((c) => <SideNavItem key={c.tab} href={`${href}?tab=${c.tab}`} label={c.label} isSelected={activeTab === c.tab} onClick={() => onNavigate?.()} className="min-h-10" {...count(c.badge ? counts[c.badge] ?? 0 : 0)} />)}
+      </SideNavItem>
+    );
+  };
   return (
-    <nav className="flex flex-col gap-4">
-      {sections.map((section, i) => (
-        <div key={section.title ?? i} className="flex flex-col gap-0.5">
-          {section.title && (
-            <div className="flex items-center gap-2 px-3 pb-1 pt-1">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted/80">{section.title}</p>
-              <span aria-hidden className="h-px flex-1 bg-line" />
-            </div>
-          )}
-      {section.items.map(({ href, label, icon: Icon, children, badge }) => {
-        const active = pathname === href || pathname.startsWith(`${href}/`);
-        const rowCount = badge ? counts[badge] ?? 0 : 0;
-        const dot = rowCount > 0 && <span aria-label={`${rowCount} waiting`} className="ml-auto grid min-w-5 place-items-center rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-5 text-white">{rowCount > 99 ? "99+" : rowCount}</span>;
-        const rowClass = cn(
-          "flex min-h-10 items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-          active && !children ? "bg-ink text-on-ink" : active ? "text-ink" : "text-muted hover:bg-wash hover:text-ink",
-        );
-        if (!children) {
-          return (
-            <Link key={href} href={href} onClick={onNavigate} aria-current={active ? "page" : undefined} className={rowClass}>
-              <Icon className="size-4 shrink-0" />
-              {label}
-              {dot}
-            </Link>
-          );
-        }
-        const open = expanded[href] ?? active;
-        // Only the page being shown highlights a sub-option; with no valid ?tab= that page shows the first one.
-        const activeTab = !active ? null : children.some((c) => c.tab === currentTab) ? currentTab : children[0]!.tab;
-        return (
-          <div key={href}>
-            <button
-              type="button"
-              aria-expanded={open}
-              onClick={() => setExpanded((e) => ({ ...e, [href]: !open }))}
-              className={cn(rowClass, "w-full cursor-pointer text-left", active && "bg-wash")}
-            >
-              <Icon className="size-4 shrink-0" />
-              <span className="flex-1">{label}</span>
-              {!open && dot}
-              <ChevronDown className={cn("size-4 shrink-0 transition-transform", open && "rotate-180")} />
-            </button>
-            {open && (
-              <div className="ml-5 mt-0.5 flex flex-col gap-0.5 border-l border-line pl-2">
-                {children.map((c) => {
-                  const here = activeTab === c.tab;
-                  const n = c.badge ? counts[c.badge] ?? 0 : 0;
-                  return (
-                    <Link
-                      key={c.tab}
-                      href={`${href}?tab=${c.tab}`}
-                      onClick={onNavigate}
-                      aria-current={here ? "page" : undefined}
-                      className={cn(
-                        "flex min-h-10 items-center gap-2 rounded-lg px-3 py-1.5 text-sm transition-colors",
-                        here ? "bg-ink font-medium text-on-ink" : "text-muted hover:bg-wash hover:text-ink",
-                      )}
-                    >
-                      <span className="flex-1">{c.label}</span>
-                      {n > 0 && <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold leading-4 text-white">{n}</span>}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        );
-      })}
-        </div>
-      ))}
-    </nav>
+    <>
+      {sections.map((section, i) => (section.title ? <SideNavSection key={section.title} title={section.title}>{section.items.map(item)}</SideNavSection> : <Fragment key={i}>{section.items.map(item)}</Fragment>))}
+    </>
   );
+}
+
+/** Puts this side's colours (globals.css) on <html>, where modals and menus rendered outside the page see them too. */
+function useScheme(role: Role | null) {
+  useLayoutEffect(() => {
+    if (!role) return;
+    const scheme = role === "BRAND" ? "scheme-brand" : "scheme-creator";
+    document.documentElement.classList.add(scheme);
+    return () => document.documentElement.classList.remove(scheme);
+  }, [role]);
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <RemindersProvider>
-      <Shell>{children}</Shell>
-    </RemindersProvider>
+    <LinkProvider component={Link}>
+      <RemindersProvider>
+        <Shell>{children}</Shell>
+      </RemindersProvider>
+    </LinkProvider>
   );
 }
 
@@ -247,6 +207,7 @@ function Shell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const [confirmOut, setConfirmOut] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  useScheme(role);
   const pathname = usePathname();
   const [drawer, setDrawer] = useState(false);
 
@@ -320,12 +281,10 @@ function Shell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-svh lg:grid lg:grid-cols-[15rem_1fr] print:!block">
-      <aside className="sticky top-0 hidden h-svh flex-col gap-5 border-r border-line bg-canvas p-4 lg:flex print:!hidden">
-        <Logo />
-        <div className="no-scrollbar -mx-1 flex-1 overflow-y-auto px-1">
+      <aside className="sticky top-0 hidden h-svh flex-col border-r border-line bg-canvas lg:flex print:!hidden">
+        <SideNav aria-label="Main" className="h-full w-full bg-canvas [&_*]:[scrollbar-width:none]" header={<div className="px-2 py-3"><Logo /></div>} footer={account}>
           <Suspense><NavLinks sections={sections} counts={counts} /></Suspense>
-        </div>
-        {account}
+        </SideNav>
       </aside>
 
       <div className={cn("flex min-w-0 flex-col bg-backdrop", flush ? "h-svh" : "min-h-svh")}>
@@ -371,10 +330,9 @@ function Shell({ children }: { children: React.ReactNode }) {
               <X className="size-4" />
             </button>
           </div>
-          <div className="no-scrollbar flex-1 overflow-y-auto">
+          <SideNav aria-label="Main" className="-mx-2 min-h-0 w-auto flex-1 bg-canvas [&_*]:[scrollbar-width:none]" footer={account}>
             <Suspense><NavLinks sections={sections} counts={counts} onNavigate={() => setDrawer(false)} /></Suspense>
-          </div>
-          {account}
+          </SideNav>
         </div>
       </div>
 

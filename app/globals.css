@@ -1,4 +1,10 @@
+/* Astryx (components) sits between Tailwind's base and its utilities. This line must stay above the imports. */
+@layer reset, theme, base, astryx-base, astryx-theme, components, utilities;
+
 @import "tailwindcss";
+@import "@astryxdesign/core/reset.css";
+@import "@astryxdesign/core/astryx.css";
+@import "@astryxdesign/charts/charts.css";
 
 @theme inline {
   --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
@@ -18,6 +24,9 @@
   --color-paper: var(--paper);
   --color-surface: var(--surface);
   --color-canvas: var(--canvas);
+  --color-good: var(--good);
+  --color-warn: var(--warn);
+  --color-bad: var(--accent);
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
   --color-chart-3: var(--chart-3);
@@ -48,11 +57,14 @@
   --canvas: #eef0f5;
   /* Data colours: violet is the brand's pop colour, the rest sit beside it at a similar weight. */
   --chart-1: #5b47f5;
-  --chart-2: #0e9f8e;
-  --chart-3: #e59a0b;
-  --chart-4: #e5484d;
+  --chart-2: #0b9a86;
+  --chart-3: #c47a00;
+  --chart-4: #d6336c;
   --chart-5: #2b87d9;
-  --chart-6: #2f9e5b;
+  --chart-6: #4f9426;
+  /* State colours, kept apart from the data colours: done, waiting. Stopped is --accent. */
+  --good: #15803d;
+  --warn: #a35c00;
   --backdrop: #f6f6f4;
   --on-ink: #ffffff;
   --dot: rgb(0 0 0 / 0.16);
@@ -74,16 +86,125 @@
   --surface: #141418;
   --canvas: #09090c;
   --chart-1: #8b7dff;
-  --chart-2: #2dc5b2;
-  --chart-3: #f5b73d;
-  --chart-4: #ff7377;
-  --chart-5: #5aa9f0;
-  --chart-6: #4ac47a;
+  --chart-2: #1fa893;
+  --chart-3: #c98a1a;
+  --chart-4: #e0567f;
+  --chart-5: #3d8fd6;
+  --chart-6: #5f9f3a;
+  --good: #4ac47a;
+  --warn: #f0b13c;
   --backdrop: #121215;
   --on-ink: #111113;
   --dot: rgb(255 255 255 / 0.16);
   color-scheme: dark;
 }
+/*
+ * Colour schemes of the signed-in app, one per side. AppShell puts the class on <html>, so modals and menus drawn
+ * outside the page follow it too. Chart colours are checked for colour blindness and contrast on both themes:
+ * re-check them as a set before changing one.
+ */
+:root.scheme-creator {
+  --ink: #1b1530;
+  --muted: #655f78;
+  --line: #e3ddf2;
+  --wash: #f8f6fd;
+  --brand: #5b47f5;
+  --brand-dark: #3d29c9;
+  --brand-soft: #efecff;
+  --on-ink: #ffffff;
+  --canvas: #efebfb;
+  --backdrop: #f7f5fd;
+}
+:root.dark.scheme-creator {
+  --ink: #f2effa;
+  --muted: #a8a2bb;
+  --line: #2f2a40;
+  --wash: #1e1b2a;
+  --brand: #6d5bff;
+  --brand-dark: #5541ea;
+  --brand-soft: #272145;
+  --pop-soft: #272145;
+  --on-ink: #ffffff;
+  --paper: #100e17;
+  --surface: #17151f;
+  --canvas: #0c0a12;
+  --backdrop: #100e17;
+}
+:root.scheme-brand {
+  --ink: #0e2326;
+  --muted: #56686a;
+  --line: #d7e4e2;
+  --wash: #f4f9f8;
+  --brand: #0b7468;
+  --brand-dark: #085a51;
+  --brand-soft: #dff2ee;
+  --on-ink: #ffffff;
+  --pop: #0b7468;
+  --pop-dark: #085a51;
+  --pop-soft: #dff2ee;
+  --canvas: #e6f0ee;
+  --backdrop: #f3f8f7;
+  --chart-1: #008a7c;
+  --chart-2: #6b4fd8;
+}
+:root.dark.scheme-brand {
+  --ink: #e9f3f2;
+  --muted: #9bb0b0;
+  --line: #24383a;
+  --wash: #182425;
+  --brand: #12796d;
+  --brand-dark: #0d6359;
+  --brand-soft: #12322f;
+  --on-ink: #ffffff;
+  --pop: #12796d;
+  --pop-dark: #0d6359;
+  --pop-soft: #12322f;
+  --paper: #0c1213;
+  --surface: #121a1b;
+  --canvas: #080d0e;
+  --backdrop: #0c1213;
+  --chart-1: #1aaa9a;
+  --chart-2: #8f7bea;
+}
+
+/* Astryx reads its own token names: point them at ours, so its components follow the scheme and the theme. */
+:root {
+  --color-accent: var(--pop);
+  --color-accent-muted: var(--pop-soft);
+  --color-on-accent: #ffffff;
+  --color-text-accent: var(--pop-text);
+  --color-icon-accent: var(--pop-text);
+  --color-background-body: var(--backdrop);
+  --color-background-surface: var(--surface);
+  --color-background-card: var(--surface);
+  --color-background-popover: var(--surface);
+  --color-background-muted: var(--wash);
+  --color-neutral: color-mix(in srgb, var(--pop) 13%, transparent);
+  --color-overlay-hover: color-mix(in srgb, var(--pop) 7%, transparent);
+  --color-overlay-pressed: color-mix(in srgb, var(--pop) 12%, transparent);
+  --color-text-primary: var(--ink);
+  --color-text-secondary: var(--muted);
+  --color-icon-primary: var(--ink);
+  --color-icon-secondary: var(--muted);
+  --color-border: var(--line);
+  --color-track: color-mix(in srgb, var(--pop) 12%, var(--surface));
+  --color-success: var(--good);
+  --color-text-success: var(--good);
+  --color-on-success-muted: var(--good);
+  --color-text-warning: var(--warn);
+  --color-on-warning-muted: var(--warn);
+  --color-error: var(--accent);
+  --color-text-error: var(--accent);
+  --color-on-error-muted: var(--accent);
+  --font-family-body: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-family-heading: var(--font-inter-tight), var(--font-geist), sans-serif;
+  /* The highlight colour as text: the fill is too dark to read on dark backgrounds. */
+  --pop-text: var(--pop-dark);
+}
+:root.dark { --pop-text: #b3a8ff; }
+:root.dark.scheme-brand { --pop-text: #5fd0c0; }
+/* The pop colours are button fills; as text on a dark surface they are too dim, so text uses the lighter step. */
+:root.dark:is(.scheme-creator, .scheme-brand) :is(.text-pop, .text-pop-dark) { color: var(--pop-text); }
 /* Creator signup and sign-in: the primary colour is violet. */
 .creator-scope {
   --brand: var(--pop);

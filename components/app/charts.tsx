@@ -1,278 +1,220 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
-import { ArrowDownRight, ArrowUpRight } from "lucide-react";
-import { cn } from "@/lib/format";
+import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
+import { ArrowDown, ArrowUp } from "lucide-react";
+import { Badge } from "@astryxdesign/core/Badge";
+import { Card } from "@astryxdesign/core/Card";
+import { EmptyState } from "@astryxdesign/core/EmptyState";
+import { Heading } from "@astryxdesign/core/Heading";
+import { HStack } from "@astryxdesign/core/HStack";
+import { ProgressBar } from "@astryxdesign/core/ProgressBar";
+import { Text } from "@astryxdesign/core/Text";
+import { VStack } from "@astryxdesign/core/VStack";
+import { Chart, ChartAxis, ChartGrid, area, bar, line } from "@astryxdesign/charts";
+import { compact } from "@/lib/format";
 
-/** Series colours, defined in globals.css so they follow the light and dark themes. */
+const shortRupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", notation: "compact", maximumFractionDigits: 1 });
+
+/**
+ * Dashboard pieces, all built from Astryx components (@astryxdesign/core and /charts). This file only adapts our data
+ * to them, so every page that shows numbers looks the same.
+ */
+
+/** Series colours, defined in globals.css so they follow the scheme (creator, brand) and the light and dark themes. */
 export const CHART = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)", "var(--chart-6)"] as const;
 export const chartColor = (i: number) => CHART[i % CHART.length]!;
 
 // ---- frames ------------------------------------------------------------------------------------
 
-export function ChartCard({ title, subtitle, actions, className, children }: { title: string; subtitle?: string; actions?: ReactNode; className?: string; children: ReactNode }) {
+export function ChartCard({ title, subtitle, actions, className, children }: { title: string; subtitle?: string | undefined; actions?: ReactNode; className?: string; children: ReactNode }) {
   return (
-    <section className={cn("card min-w-0 p-4 sm:p-5", className)}>
-      <div className="mb-4 flex items-start justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="text-sm font-semibold">{title}</h3>
-          {subtitle && <p className="mt-0.5 text-xs text-muted">{subtitle}</p>}
-        </div>
-        {actions}
-      </div>
-      {children}
-    </section>
+    <Card padding={4} className={className ? `min-w-0 ${className}` : "min-w-0"}>
+      <VStack gap={4}>
+        <HStack gap={2} justify="between" align="start">
+          <VStack gap={0.5} className="min-w-0">
+            <Heading level={4} accessibilityLevel={3}>{title}</Heading>
+            {subtitle && <Text type="supporting" color="secondary" as="p">{subtitle}</Text>}
+          </VStack>
+          {actions}
+        </HStack>
+        {children}
+      </VStack>
+    </Card>
   );
 }
 
 export function ChartEmpty({ text = "No data for these filters yet." }: { text?: string }) {
-  return <p className="grid min-h-32 place-items-center rounded-lg border border-dashed border-line px-4 text-center text-sm text-muted">{text}</p>;
+  return <EmptyState isCompact title="Nothing to show yet" description={text} headingLevel={4} className="min-h-32" />;
 }
 
 /** Up / down change against the previous period. */
 export function Delta({ value }: { value: number | null }) {
   if (value === null) return null;
   const up = value >= 0;
-  const Icon = up ? ArrowUpRight : ArrowDownRight;
-  return (
-    <span className={cn("inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-medium", up ? "bg-green-500/12 text-green-700 dark:text-green-400" : "bg-accent/12 text-accent")}>
-      <Icon className="size-3" />
-      {Math.abs(value)}%
-    </span>
-  );
+  return <Badge variant={up ? "green" : "red"} icon={up ? <ArrowUp className="size-3" /> : <ArrowDown className="size-3" />} label={`${Math.abs(value)}%`} aria-label={`${up ? "Up" : "Down"} ${Math.abs(value)}% on the previous period`} />;
 }
 
-// ---- bar chart ---------------------------------------------------------------------------------
-
-/** Vertical bars. Tap (or hover) a bar to read its exact value, so nothing depends on hover. */
-export function BarChart({ labels, values, format = String, color = CHART[0], height = 176 }: { labels: string[]; values: number[]; format?: (n: number) => string; color?: string; height?: number }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const max = Math.max(...values, 0) || 1;
-  const shown = picked ?? values.length - 1;
-  const every = Math.ceil(values.length / 6);
-  return (
-    <div>
-      <p className="mb-2 min-h-5 text-xs text-muted" aria-live="polite">
-        {labels[shown]} · <b className="text-sm text-ink">{format(values[shown] ?? 0)}</b>
-      </p>
-      <div className="relative" style={{ height }}>
-        {[0, 1, 2, 3].map((i) => <span key={i} aria-hidden className="absolute inset-x-0 border-t border-dashed border-line" style={{ top: `${i * 33.33}%` }} />)}
-        <div className="absolute inset-0 flex items-end gap-1">
-          {values.map((v, i) => (
-            <button
-              key={i}
-              type="button"
-              aria-label={`${labels[i]}: ${format(v)}`}
-              onClick={() => setPicked(i === picked ? null : i)}
-              onMouseEnter={() => setPicked(i)}
-              onMouseLeave={() => setPicked(null)}
-              className="group flex h-full min-w-0 flex-1 cursor-pointer items-end"
-            >
-              <span
-                className={cn("block w-full rounded-t-md transition-opacity", i === shown ? "opacity-100" : "opacity-55 group-hover:opacity-80")}
-                style={{ height: `${v > 0 ? Math.max((v / max) * 100, 3) : 0}%`, background: color }}
-              />
-            </button>
-          ))}
-        </div>
-      </div>
-      <div className="mt-1.5 flex gap-1 text-[10px] text-muted">
-        {labels.map((l, i) => <span key={i} className="min-w-0 flex-1 truncate text-center">{i % every === 0 ? l : ""}</span>)}
-      </div>
-    </div>
-  );
-}
-
-// ---- line / area chart -------------------------------------------------------------------------
+// ---- charts over time --------------------------------------------------------------------------
 
 export type Series = { name: string; values: number[]; color: string };
 
 /**
- * A smooth curve through every point (monotone cubic). It never swings past the values on either side,
- * so a flat stretch stays flat and the line cannot dip below zero between two points.
+ * Astryx charts show their tooltip while a pointer moves over them, so a plain tap shows nothing. This turns a tap into
+ * that movement, and keeps the tooltip open after the finger lifts, until the next tap somewhere else.
  */
-function smoothPath(points: [number, number][]) {
-  const slopes = points.slice(1).map(([x1, y1], i) => (y1 - points[i]![1]) / (x1 - points[i]![0]));
-  const tangents = points.map((_, i) => {
-    const before = slopes[i - 1] ?? slopes[i] ?? 0;
-    const after = slopes[i] ?? before;
-    // A peak or a trough is flat; otherwise the harmonic mean keeps the curve from overshooting.
-    return before * after <= 0 ? 0 : (2 * before * after) / (before + after);
-  });
-  const f = (v: number) => v.toFixed(2);
-  return points
-    .map(([px, py], i) => {
-      if (!i) return `M${f(px)} ${f(py)}`;
-      const [qx, qy] = points[i - 1]!;
-      const third = (px - qx) / 3;
-      return `C${f(qx + third)} ${f(qy + tangents[i - 1]! * third)} ${f(px - third)} ${f(py - tangents[i]! * third)} ${f(px)} ${f(py)}`;
-    })
-    .join(" ");
+function useTapTooltip() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = ref.current;
+    if (!box) return;
+    let shownOn: Element | null = null;
+    const send = (type: "pointermove" | "pointerout", to: Element, at?: PointerEvent) =>
+      to.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: at ? "touch" : "mouse", clientX: at?.clientX ?? 0, clientY: at?.clientY ?? 0 }));
+    const down = (e: PointerEvent) => {
+      const target = e.target as Element;
+      if (e.pointerType === "touch" && box.contains(target)) {
+        shownOn = target;
+        send("pointermove", target, e);
+      } else if (shownOn) {
+        send("pointerout", shownOn);
+        shownOn = null;
+      }
+    };
+    // Lifting the finger counts as leaving the chart, which would close the tooltip at once.
+    const out = (e: PointerEvent) => e.pointerType === "touch" && e.stopPropagation();
+    document.addEventListener("pointerdown", down);
+    box.addEventListener("pointerout", out);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      box.removeEventListener("pointerout", out);
+    };
+  }, []);
+  return ref;
 }
 
-/** One or more smooth lines over the same x axis. The first series gets a fading fill. Tap or drag to read values. */
-export function LineChart({ labels, series, format = String, height = 176 }: { labels: string[]; series: Series[]; format?: (n: number) => string; height?: number }) {
-  const [picked, setPicked] = useState<number | null>(null);
-  const fillId = useId();
-  const n = labels.length;
-  const max = Math.max(...series.flatMap((s) => s.values), 0) || 1;
-  const x = (i: number) => (n === 1 ? 150 : (i / (n - 1)) * 300);
-  const y = (v: number) => 112 - (v / max) * 104;
-  const path = (values: number[]) => smoothPath(values.map((v, i) => [x(i), y(v)]));
-  const left = (i: number) => `${n === 1 ? 50 : (i / (n - 1)) * 100}%`;
-  const shown = picked ?? n - 1;
-  const every = Math.ceil(n / 6);
-
-  const pick = (e: React.PointerEvent<HTMLDivElement>) => {
-    const box = e.currentTarget.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (e.clientX - box.left) / box.width));
-    setPicked(Math.round(ratio * (n - 1)));
-  };
-
+/** Shared frame: rows are keyed by position because two buckets may carry the same label. */
+function TimeChart({ labels, series, kind, format, height }: { labels: string[]; series: Series[]; kind: "bar" | "line" | "area"; format: (n: number) => string; height: number }) {
+  const data = labels.map((_, i) => ({ x: String(i), ...Object.fromEntries(series.map((s, k) => [`s${k}`, s.values[i] ?? 0])) }));
+  const label = (v: unknown) => labels[Number(v)] ?? "";
+  // "31 Dec, 12:21 pm" is too long for the axis: show the day, or the time when every point is from one day.
+  const days = new Set(labels.map((l) => l.split(", ")[0]));
+  const short = (v: unknown) => { const [day = "", time] = label(v).split(", "); return time && days.size === 1 ? time : day; };
+  const top = Math.max(0, ...series.flatMap((s) => s.values));
+  // Small counts get whole-number ticks only.
+  const ticks = Math.min(4, Math.max(1, Math.floor(top)));
+  const box = useTapTooltip();
   return (
-    <div>
-      <div className="mb-2 flex min-h-5 flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted" aria-live="polite">
-        <span>{labels[shown]}</span>
-        {series.map((s) => (
-          <span key={s.name} className="inline-flex items-center gap-1.5">
-            <i className="size-2 rounded-full" style={{ background: s.color }} />
-            {s.name} <b className="text-sm text-ink">{format(s.values[shown] ?? 0)}</b>
-          </span>
-        ))}
-      </div>
-      <div className="relative touch-pan-y select-none" style={{ height }} onPointerDown={pick} onPointerMove={(e) => e.buttons || e.pointerType === "mouse" ? pick(e) : undefined} onPointerLeave={() => setPicked(null)}>
-        <svg viewBox="0 0 300 120" preserveAspectRatio="none" className="absolute inset-0 size-full overflow-visible" role="img" aria-label="Line chart">
-          {[8, 34, 60, 86, 112].map((gy) => <line key={gy} x1="0" x2="300" y1={gy} y2={gy} stroke="var(--line)" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />)}
-          {series[0] && n > 1 && (
-            <>
-              <linearGradient id={fillId} x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor={series[0].color} stopOpacity="0.32" />
-                <stop offset="100%" stopColor={series[0].color} stopOpacity="0" />
-              </linearGradient>
-              <path d={`${path(series[0].values)} L300 112 L0 112 Z`} fill={`url(#${fillId})`} />
-            </>
-          )}
-          {series.map((s) => <path key={s.name} d={path(s.values)} fill="none" stroke={s.color} strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />)}
-        </svg>
-        {picked !== null && <span aria-hidden className="absolute inset-y-0 w-px bg-ink/25" style={{ left: left(picked) }} />}
-        {/* A dot on the latest value, which moves to the picked one while reading the chart. */}
-        {n > 0 && series.map((s) => (
-          <span key={s.name} aria-hidden className="absolute size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-surface" style={{ left: left(shown), top: `${(y(s.values[shown] ?? 0) / 120) * 100}%`, background: s.color }} />
-        ))}
-      </div>
-      <div className="mt-1.5 flex text-[10px] text-muted">
-        {labels.map((l, i) => <span key={i} className="min-w-0 flex-1 truncate text-center">{i % every === 0 ? l : ""}</span>)}
-      </div>
+    <div ref={box} className="touch-pan-y">
+    <Chart
+      data={data}
+      xKey="x"
+      formatXValue={label}
+      height={height}
+      aria-label={series.map((s) => s.name).join(", ")}
+      series={series.map((s, k) => {
+        const options = { color: s.color, label: s.name, formatValue: (v: unknown) => format(Number(v ?? 0)) };
+        if (kind === "bar") return bar(`s${k}`, options);
+        return kind === "area" ? area(`s${k}`, { ...options, curve: "monotone", gradient: true, stroke: true }) : line(`s${k}`, { ...options, curve: "monotone", strokeWidth: 2, dots: labels.length <= 14 });
+      })}
+      // Always from zero, with a little room so the highest point is not cut.
+      yDomain={[0, top === 0 ? 1 : top * 1.08]}
+      margin={{ right: 12 }}
+      grid={<ChartGrid horizontal tickCount={ticks} />}
+      axes={
+        <>
+          <ChartAxis position="bottom" formatTick={short} maxTicks={labels.length > 14 ? 4 : undefined} />
+          <ChartAxis position="left" tickCount={ticks} formatTick={(v) => axisNumber(Number(v), format)} />
+        </>
+      }
+      legend={series.length > 1 ? { position: "top" } : false}
+      tooltip
+    />
     </div>
   );
 }
 
-// ---- donut -------------------------------------------------------------------------------------
+/** Axis ticks stay short: ₹1,20,000 reads ₹1.2L. The tooltip has the exact value. */
+function axisNumber(v: number, format: (n: number) => string) {
+  const sample = format(100);
+  // Money is held in paise, so format(100) is one rupee.
+  return sample.startsWith("₹") ? shortRupees.format(v / 100) : sample.endsWith("%") ? format(v) : compact(v);
+}
+
+/** Vertical bars. Tap or hover a bar to read its exact value. */
+export function BarChart({ labels, values, name = "Total", format = String, color = CHART[0], height = 240 }: { labels: string[]; values: number[]; name?: string; format?: (n: number) => string; color?: string; height?: number }) {
+  return <TimeChart kind="bar" labels={labels} series={[{ name, values, color }]} format={format} height={height} />;
+}
+
+/** One measure as a filled line: the lead chart of a dashboard. */
+export function AreaChart({ labels, values, name, format = String, color = CHART[0], height = 240 }: { labels: string[]; values: number[]; name: string; format?: (n: number) => string; color?: string; height?: number }) {
+  return <TimeChart kind="area" labels={labels} series={[{ name, values, color }]} format={format} height={height} />;
+}
+
+/** One or more lines over the same axis. Tap or hover to read every series at that point. */
+export function LineChart({ labels, series, format = String, height = 240 }: { labels: string[]; series: Series[]; format?: (n: number) => string; height?: number }) {
+  return <TimeChart kind="line" labels={labels} series={series} format={format} height={height} />;
+}
+
+// ---- comparisons -------------------------------------------------------------------------------
+
+/** An Astryx progress bar filled with a data colour instead of the accent. */
+function DataBar({ label, value, max, color, text }: { label: string; value: number; max: number; color: string; text: string }) {
+  return <ProgressBar label={label} value={value} max={max || 1} hasValueLabel formatValueLabel={() => text} style={{ "--color-accent": color } as CSSProperties} />;
+}
 
 export type Slice = { label: string; value: number; color?: string };
 
-/** Share of a whole, with the legend beside it (below on a phone). */
-export function Donut({ slices, centerLabel, format = String }: { slices: Slice[]; centerLabel: string; format?: (n: number) => string }) {
+/** Parts of a whole: the total, then each part with its share. */
+export function Shares({ slices, totalLabel, format = String }: { slices: Slice[]; totalLabel: string; format?: (n: number) => string }) {
   const total = slices.reduce((n, s) => n + s.value, 0);
-  const R = 15.915;
-  let offset = 25; // start at 12 o'clock
+  if (!total) return <ChartEmpty />;
   return (
-    <div className="flex flex-col items-center gap-4 sm:flex-row">
-      <div className="relative size-36 shrink-0">
-        <svg viewBox="0 0 42 42" className="size-full -rotate-0" role="img" aria-label={`${centerLabel}: ${total}`}>
-          <circle cx="21" cy="21" r={R} fill="none" stroke="var(--line)" strokeWidth="5" />
-          {slices.map((s, i) => {
-            const len = total ? (s.value / total) * 100 : 0;
-            const el = <circle key={s.label} cx="21" cy="21" r={R} fill="none" stroke={s.color ?? chartColor(i)} strokeWidth="5" strokeDasharray={`${Math.max(len - 0.6, 0)} ${100 - Math.max(len - 0.6, 0)}`} strokeDashoffset={offset} />;
-            offset -= len;
-            return el;
-          })}
-        </svg>
-        <div className="absolute inset-0 grid place-items-center text-center">
-          <div>
-            <p className="h-display max-w-[5.5rem] truncate text-lg leading-none">{format(total)}</p>
-            <p className="mt-1 text-[11px] text-muted">{centerLabel}</p>
-          </div>
-        </div>
-      </div>
-      <ul className="w-full min-w-0 flex-1 space-y-1.5 text-sm">
-        {slices.map((s, i) => (
-          <li key={s.label} className="flex items-center gap-2">
-            <i className="size-2.5 shrink-0 rounded-full" style={{ background: s.color ?? chartColor(i) }} />
-            <span className="min-w-0 flex-1 truncate">{s.label}</span>
-            <span className="font-medium tabular-nums">{format(s.value)}</span>
-            <span className="w-9 text-right text-xs tabular-nums text-muted">{total ? Math.round((s.value / total) * 100) : 0}%</span>
-          </li>
-        ))}
-      </ul>
-    </div>
+    <VStack gap={4}>
+      <HStack gap={2} align="end">
+        <Heading level={2} type="display-3" accessibilityLevel={4}>{format(total)}</Heading>
+        <Text type="supporting" color="secondary">{totalLabel}</Text>
+      </HStack>
+      <VStack gap={3}>
+        {slices.map((s, i) => <DataBar key={s.label} label={s.label} value={s.value} max={total} color={s.color ?? chartColor(i)} text={`${format(s.value)} (${Math.round((s.value / total) * 100)}%)`} />)}
+      </VStack>
+    </VStack>
   );
 }
-
-// ---- horizontal bars ---------------------------------------------------------------------------
 
 export type BarRow = { label: string; value: number; hint?: ReactNode; color?: string };
 
-/** Ranked rows with a proportional bar. Good for funnels, top lists and platform splits. */
+/** Ranked rows against the largest one. One measure is one colour, so only pass `color` when it means something. */
 export function HBars({ rows, format = String }: { rows: BarRow[]; format?: (n: number) => string }) {
-  const max = Math.max(...rows.map((r) => r.value), 0) || 1;
+  const max = Math.max(...rows.map((r) => r.value), 0);
   return (
-    <ul className="space-y-3">
+    <VStack gap={3}>
       {rows.map((r, i) => (
-        <li key={r.label}>
-          <div className="mb-1 flex items-baseline justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate">{r.label}</span>
-            <span className="shrink-0 font-medium tabular-nums">{format(r.value)}</span>
-          </div>
-          <div className="h-2.5 overflow-hidden rounded-full bg-wash ring-1 ring-line">
-            <div className="h-full rounded-full transition-[width] duration-500" style={{ width: `${r.value > 0 ? Math.max((r.value / max) * 100, 2) : 0}%`, background: r.color ?? chartColor(i) }} />
-          </div>
-          {r.hint && <p className="mt-0.5 text-xs text-muted">{r.hint}</p>}
-        </li>
+        <VStack key={`${r.label}-${i}`} gap={1}>
+          <DataBar label={r.label} value={r.value} max={max} color={r.color ?? CHART[0]} text={format(r.value)} />
+          {r.hint && <Text type="supporting" color="secondary">{r.hint}</Text>}
+        </VStack>
       ))}
-    </ul>
-  );
-}
-
-// ---- stacked bar -------------------------------------------------------------------------------
-
-/** A single bar split into outcomes, with a legend. */
-export function StackedBar({ parts }: { parts: Slice[] }) {
-  const total = parts.reduce((n, p) => n + p.value, 0);
-  if (!total) return <ChartEmpty />;
-  return (
-    <div>
-      <div className="flex h-4 overflow-hidden rounded-full bg-wash ring-1 ring-line" role="img" aria-label={parts.map((p) => `${p.label} ${p.value}`).join(", ")}>
-        {parts.map((p, i) => p.value > 0 && <span key={p.label} style={{ width: `${(p.value / total) * 100}%`, background: p.color ?? chartColor(i) }} />)}
-      </div>
-      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
-        {parts.map((p, i) => (
-          <li key={p.label} className="flex items-center gap-2">
-            <i className="size-2.5 shrink-0 rounded-full" style={{ background: p.color ?? chartColor(i) }} />
-            <span className="min-w-0 flex-1 truncate text-muted">{p.label}</span>
-            <b className="tabular-nums">{p.value}</b>
-          </li>
-        ))}
-      </ul>
-    </div>
+    </VStack>
   );
 }
 
 // ---- KPI tile ----------------------------------------------------------------------------------
 
-/** A number box with a coloured icon chip, an optional change badge and a one-line hint. */
-export function Kpi({ label, value, hint, icon, color = CHART[0], change }: { label: string; value: ReactNode; hint?: ReactNode; icon: ReactNode; color?: string; change?: number | null | undefined }) {
+/** A number with its label, an optional change against the previous period and a one-line hint. */
+export function Kpi({ label, value, hint, icon, change }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode; change?: number | null | undefined; /** No longer painted: the accent is kept for actions and data. */ color?: string }) {
   return (
-    <div className="card min-w-0 p-3.5 sm:p-4">
-      <div className="flex items-center gap-2.5">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg text-white" style={{ background: color }}>{icon}</span>
-        <p className="min-w-0 flex-1 text-xs leading-tight text-muted">{label}</p>
-      </div>
-      <div className="mt-2.5 flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <p className="h-display truncate text-[22px] leading-none sm:text-2xl">{value}</p>
-        {change !== undefined && <Delta value={change} />}
-      </div>
-      {hint && <p className="mt-1.5 line-clamp-2 text-xs text-muted">{hint}</p>}
-    </div>
+    <Card padding={4} className="min-w-0">
+      <VStack gap={1}>
+        <HStack gap={2} align="center" className="text-muted">
+          {icon}
+          <Text type="supporting" color="secondary" className="min-w-0">{label}</Text>
+        </HStack>
+        <HStack gap={2} align="center" wrap="wrap">
+          <Heading level={3} type="display-3" accessibilityLevel={3} className="tabular-nums">{value}</Heading>
+          {change !== undefined && <Delta value={change} />}
+        </HStack>
+        {hint && <Text type="supporting" color="secondary" maxLines={2} hasTruncateTooltip={false}>{hint}</Text>}
+      </VStack>
+    </Card>
   );
 }

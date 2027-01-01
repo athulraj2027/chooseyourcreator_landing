@@ -13,7 +13,7 @@ export default function DashboardPage() {
       <PageHeader
         title={`Hi, ${name.split(" ")[0] ?? name}`}
         subtitle={role === "BRAND" ? "Here's where your campaigns stand." : "Here's what needs your attention."}
-        actions={role === "BRAND" ? <NewCampaignButton /> : <LinkButton variant="primary" href="/campaigns">Find campaigns</LinkButton>}
+        actions={role === "BRAND" ? <NewCampaignButton className="min-h-11" /> : <LinkButton variant="primary" href="/campaigns" className="min-h-11">Find campaigns</LinkButton>}
       />
       {role === "BRAND" ? <BrandDashboardView /> : <CreatorDashboard />}
     </>
