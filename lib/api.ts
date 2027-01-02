@@ -63,7 +63,7 @@ export function fieldErrors(error: unknown): Record<string, string> {
 }
 
 export function errorMessage(error: unknown): string {
-  if (error instanceof ApiError && error.status === 429 && !/before requesting/i.test(error.message)) return "Too many requests. Please wait a moment and try again.";
+  if (error instanceof ApiError && error.status === 429 && !/before requesting|upload/i.test(error.message)) return "Too many requests. Please wait a moment and try again.";
   if (error instanceof ApiError && error.code === "VALIDATION_ERROR") return "Please check the highlighted fields and try again.";
   if (error instanceof ApiError) return error.message;
   if (error instanceof Error) return error.message;
@@ -155,10 +155,40 @@ export function setStepUpHandler(handler: (() => Promise<void>) | null) {
 
 let refreshing: Promise<boolean> | null = null;
 
+/** Whose token it is. Only used to tell two accounts apart, never to trust anything. */
+function subject(token: string): string | null {
+  try {
+    return JSON.parse(atob(token.split(".")[1]!.replace(/-/g, "+").replace(/_/g, "/"))).sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Tabs share localStorage but each keeps its own copy: pick up a session another tab has renewed. */
+function adoptStored(): "adopted" | "other-account" | "unchanged" {
+  let stored: Tokens | null = null;
+  try {
+    stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Tokens | null;
+  } catch {
+    return "unchanged";
+  }
+  if (!stored || !tokens || stored.refreshToken === tokens.refreshToken) return "unchanged";
+  if (subject(stored.accessToken) !== subject(tokens.accessToken)) {
+    // Another account signed in on this browser: start over as that one, sending nothing more as this one.
+    window.location.reload();
+    return "other-account";
+  }
+  tokens = stored;
+  return "adopted";
+}
+
 /** Exchanges the refresh token. Resolves false (and clears the session) when it is no longer valid. */
 export function refreshSession(): Promise<boolean> {
   load();
   if (!tokens) return Promise.resolve(false);
+  // Sending a refresh token that another tab has already used would end the session.
+  const found = refreshing ? "unchanged" : adoptStored();
+  if (found !== "unchanged") return Promise.resolve(found === "adopted");
   refreshing ??= (async () => {
     try {
       const res = await fetch(`${API_URL}/api/v1/auth/refresh`, {
@@ -172,7 +202,11 @@ export function refreshSession(): Promise<boolean> {
         return true;
       }
       // Only a definite rejection ends the session; a flaky network should not log people out.
-      if (res.status === 401 || res.status === 403) setTokens(null);
+      if (res.status === 401 || res.status === 403) {
+        const since = adoptStored(); // another tab may have renewed it while we were asking
+        if (since !== "unchanged") return since === "adopted";
+        setTokens(null);
+      }
       return false;
     } catch {
       return false;
@@ -181,6 +215,23 @@ export function refreshSession(): Promise<boolean> {
     }
   })();
   return refreshing;
+}
+
+/**
+ * For a call that revokes this session and answers with a new one (changing the password). Requests
+ * that get a 401 while it runs wait for the new tokens instead of refreshing with the revoked ones.
+ */
+export async function replaceSession(path: string, body: unknown): Promise<void> {
+  await refreshSession(); // a fresh access token, so a 401 from this call is about what was sent
+  let done: (ok: boolean) => void = () => {};
+  refreshing = new Promise<boolean>((resolve) => (done = resolve));
+  try {
+    const { tokens: next } = await api<{ tokens: Tokens }>(path, { method: "POST", body, refresh: false });
+    setTokens(next);
+  } finally {
+    refreshing = null;
+    done(!!tokens);
+  }
 }
 
 // ---- requests ------------------------------------------------------------------------------
@@ -193,6 +244,8 @@ export type ApiOptions = {
   query?: Record<string, QueryValue>;
   /** Send the Authorization header (default true). */
   auth?: boolean;
+  /** Refresh and retry on a 401 (default true). */
+  refresh?: boolean;
   /** Makes retries of create/checkout calls safe. */
   idempotencyKey?: string;
   signal?: AbortSignal;
@@ -232,7 +285,7 @@ export async function api<T = unknown>(path: string, opts: ApiOptions = {}): Pro
   let res: Response;
   try {
     res = await send(path, opts);
-    if (res.status === 401 && opts.auth !== false && tokens && (await refreshSession())) {
+    if (res.status === 401 && opts.auth !== false && opts.refresh !== false && tokens && (await refreshSession())) {
       res = await send(path, opts);
     }
   } catch (error) {

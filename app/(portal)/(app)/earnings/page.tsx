@@ -6,9 +6,9 @@ import { Landmark, Plus, ShieldCheck, Wallet } from "lucide-react";
 import { RoleGate } from "@/components/app/AppShell";
 import { DataView, ViewBar, useViewMode } from "@/components/app/dataview";
 import { Badge, Button, Card, ConfirmModal, Empty, ErrorBox, Modal, PageHeader, Pagination, QueryState, SectionTitle, SelectField, Stat, StatusBadge, Switch, TextField } from "@/components/ui";
-import { api, fieldErrors, newIdempotencyKey } from "@/lib/api";
+import { api, ApiError, fieldErrors, newIdempotencyKey } from "@/lib/api";
 import { formatDate, formatDateTime, formatPaise } from "@/lib/format";
-import { useAction, useApi } from "@/lib/query";
+import { useAction, useApi, useInvalidate } from "@/lib/query";
 import type { BankAccount, Paged, Payout } from "@/lib/types";
 
 export default function EarningsPage() {
@@ -27,7 +27,22 @@ function Payouts() {
   const [claiming, setClaiming] = useState<Payout | null>(null);
   const [mode, setMode] = useState("IMPS");
   const query = useApi<Paged<Payout>>("/finance/payouts/mine", { page, limit: 10 }, { keep: true });
-  const claim = useAction((id: string) => api(`/finance/payouts/${id}/claim`, { method: "POST", body: { transferMode: mode } }), { invalidate: ["/finance"], success: "Payout on its way", onSuccess: () => setClaiming(null) });
+  const invalidate = useInvalidate();
+  const claim = useAction(
+    async (id: string) => {
+      try {
+        return await api(`/finance/payouts/${id}/claim`, { method: "POST", body: { transferMode: mode } });
+      } catch (error) {
+        // 409: it was already paid or is still on its way, so there is nothing left to claim.
+        if (error instanceof ApiError && error.status === 409) setClaiming(null);
+        throw error;
+      } finally {
+        // A refused claim can still have changed the payout.
+        invalidate("/finance");
+      }
+    },
+    { success: "Payout on its way", onSuccess: () => setClaiming(null) },
+  );
 
   return (
     <section className="mb-10">

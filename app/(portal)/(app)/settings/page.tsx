@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Camera, CheckCircle2, Clapperboard, Globe, KeyRound, Languages, Mail, MapPin, MonitorSmartphone, Pencil, Plus, ShieldCheck, Trash2, UserRound, Wallet } from "lucide-react";
 import { Avatar, Badge, Button, ConfirmButton, Card, ChipSelect, ConfirmModal, Empty, Modal, PageHeader, QueryState, SectionTitle, SelectField, StatusBadge, Switch, Tabs, TextAreaField, TextField } from "@/components/ui";
-import { api, fieldErrors } from "@/lib/api";
+import { api, fieldErrors, replaceSession } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useToast } from "@/components/Toast";
 import { compact, formatDate, formatDateTime, humanize } from "@/lib/format";
@@ -437,7 +437,7 @@ function Security() {
 function ChangePassword() {
   const [cur, setCur] = useState("");
   const [next, setNext] = useState("");
-  const change = useAction(() => api("/auth/password/change", { method: "POST", body: { currentPassword: cur, newPassword: next } }), { success: "Password changed. Other devices were signed out.", onSuccess: () => { setCur(""); setNext(""); } });
+  const change = useAction(() => replaceSession("/auth/password/change", { currentPassword: cur, newPassword: next }), { success: "Password changed. Other devices were signed out.", onSuccess: () => { setCur(""); setNext(""); } });
   const f = fieldErrors(change.error);
   return (
     <Panel icon={<KeyRound />} title="Change password" text="You'll be signed out of your other devices.">
