@@ -29,11 +29,9 @@ export default function BillingPage() {
 function Current() {
   const sub = useApi<Sub>("/subscriptions/me");
   const ent = useApi<{ entitlements: Plan & { planName: string; freeTrial: { allowance: number; remaining: number } | null } }>("/plans/me/entitlements");
-  const [action, setAction] = useState<null | "cancel" | "pause">(null);
+  const [confirming, setConfirming] = useState(false);
   const opts = { invalidate: ["/subscriptions", "/plans"] };
-  const pause = useAction(() => api("/subscriptions/me/pause", { method: "POST", body: {} }), { ...opts, success: "Subscription paused", onSuccess: () => setAction(null) });
-  const resume = useAction(() => api("/subscriptions/me/resume", { method: "POST" }), { ...opts, success: "Subscription resumed" });
-  const cancel = useAction(() => api("/subscriptions/me/cancel", { method: "POST", body: { immediate: false } }), { ...opts, success: "Will cancel at the end of the period", onSuccess: () => setAction(null) });
+  const cancel = useAction(() => api("/subscriptions/me/cancel", { method: "POST", body: { immediate: false } }), { ...opts, success: "Will cancel at the end of the period", onSuccess: () => setConfirming(false) });
   const s = sub.data?.subscription;
   const e = ent.data?.entitlements;
 
@@ -45,16 +43,7 @@ function Current() {
           <p className="h-display text-2xl">{e?.planName ?? "…"} {s && <StatusBadge status={s.status} />}</p>
           {s?.currentPeriodEnd && <p className="text-xs text-muted">{s.cancelAtPeriodEnd ? "Ends" : "Renews"} {formatDate(s.currentPeriodEnd)}</p>}
         </div>
-        {s && (
-          <div className="flex gap-2">
-            {s.status === "PAUSED" || s.cancelAtPeriodEnd ? <Button variant="ghost" size="sm" className="min-h-10" loading={resume.isPending} onClick={() => resume.mutate(undefined)}>Resume</Button> : (
-              <>
-                <Button variant="ghost" size="sm" className="min-h-10" onClick={() => setAction("pause")}>Pause</Button>
-                <Button variant="danger" size="sm" className="min-h-10" onClick={() => setAction("cancel")}>Cancel</Button>
-              </>
-            )}
-          </div>
-        )}
+        {s && !s.cancelAtPeriodEnd && <Button variant="danger" size="sm" className="min-h-10" onClick={() => setConfirming(true)}>Cancel</Button>}
       </div>
       {e && (
         <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
@@ -63,8 +52,7 @@ function Current() {
           ))}
         </dl>
       )}
-      <ConfirmModal open={action === "pause"} onClose={() => setAction(null)} tone="money" title="Pause subscription?" text="You move to the Free plan straight away and aren't renewed while paused. Time you've already paid for isn't added back when you resume. Your campaigns stay." confirmLabel="Pause" loading={pause.isPending} onConfirm={() => pause.mutate(undefined)} />
-      <ConfirmModal open={action === "cancel"} onClose={() => setAction(null)} tone="money" danger title="Cancel subscription?" text="You keep the plan until the end of the current period, then move to the free plan." confirmLabel="Cancel plan" loading={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} />
+      <ConfirmModal open={confirming} onClose={() => setConfirming(false)} tone="money" danger title="Cancel subscription?" text="You keep the plan until the end of the current period, then move to the free plan." confirmLabel="Cancel plan" loading={cancel.isPending} onConfirm={() => cancel.mutate(undefined)} />
     </Card>
   );
 }
@@ -108,14 +96,14 @@ function Plans() {
   );
 }
 
-type Preview = { totalAmountPaise?: number; gstAmountPaise?: number; prorationCreditPaise?: number; recommendedBillingMode?: string };
+type Preview = { totalAmountPaise?: number; gstAmountPaise?: number; prorationCreditPaise?: number };
 
 function Checkout({ plan, interval, onClose }: { plan: Plan; interval: string; onClose: () => void }) {
   const pv = useAction(() => api<Preview>("/subscriptions/upgrade-preview", { method: "POST", body: { planCode: plan.code, billingInterval: interval } }), { silent: true });
   const [trial, setTrial] = useState(false);
   const go = useAction(
     async () => {
-      const r = await api<{ mode: string; checkout?: GatewayCheckout }>("/subscriptions/checkout", { method: "POST", body: { planCode: plan.code, billingInterval: interval, billingMode: "INVOICE_ORDER", useTrial: trial, returnUrl: paymentReturnUrl("plan") }, idempotencyKey: newIdempotencyKey() });
+      const r = await api<{ mode: string; checkout?: GatewayCheckout }>("/subscriptions/checkout", { method: "POST", body: { planCode: plan.code, billingInterval: interval, useTrial: trial, returnUrl: paymentReturnUrl("plan") }, idempotencyKey: newIdempotencyKey() });
       if (r.checkout) await openCheckout(r.checkout);
       return r;
     },
