@@ -159,7 +159,12 @@ function Detail({ a }: { a: AgreementDetail }) {
           {(a.disputes?.length ?? 0) > 0 && (
             <Card className="space-y-2">
               <SectionTitle>Disputes</SectionTitle>
-              {a.disputes!.map((d) => <div key={d.id} className="text-sm"><StatusBadge status={d.status} /> <span className="ml-2">{humanize(d.reasonCode)} — {d.description}</span></div>)}
+              {a.disputes!.map((d) => (
+                <div key={d.id} className="text-sm">
+                  <StatusBadge status={d.status} /> <span className="ml-2">{humanize(d.reasonCode)} — {d.description}</span>
+                  {d.evidenceUrls.length > 0 && <DisputeEvidence agreementId={a.id} disputeId={d.id} />}
+                </div>
+              ))}
             </Card>
           )}
         </div>
@@ -241,7 +246,7 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
       {sub && (
         <div className="rounded-lg bg-wash p-3 text-sm">
           <p className="text-xs text-muted">Round {sub.round} · {formatDate(sub.createdAt)}</p>
-          {sub.contentUrl && <a href={sub.contentUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 break-all underline">{sub.contentUrl}<ExternalLink className="size-3 shrink-0" /></a>}
+          {sub.contentUrl?.startsWith("s3://") ? <LatestUpload a={a} d={d} id={sub.id} /> : sub.contentUrl && <FileLink href={sub.contentUrl}>{sub.contentUrl}</FileLink>}
           {sub.captionText && <p className="mt-1">{sub.captionText}</p>}
           {sub.reviewNote && <p className="mt-2 text-xs"><span className="text-muted">Review: </span>{humanize(sub.reviewDecision)} — {sub.reviewNote}</p>}
         </div>
@@ -267,6 +272,36 @@ function Deliverable({ agreement: a, d, isBrand }: { agreement: AgreementDetail;
       </Modal>
       {liveOpen && <LivePostModal deliverableId={d.id} invalidate={refresh} onClose={() => setLiveOpen(false)} />}
     </Card>
+  );
+}
+
+// Download links expire after a few minutes, so anything showing one fetches again before that.
+const LINK_REFRESH_MS = 4 * 60_000;
+
+function useSubmissions(a: AgreementDetail, d: AgreementDeliverable) {
+  return useApi<{ submissions: Submission[] }>(`/agreements/${a.id}/deliverables/${d.id}/submissions`, undefined, { refetchInterval: LINK_REFRESH_MS, staleTime: 0 });
+}
+
+function FileLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return <a href={href} target="_blank" rel="noopener noreferrer" className="flex min-h-10 items-center gap-1 break-all underline">{children}<ExternalLink className="size-3 shrink-0" /></a>;
+}
+
+function LatestUpload({ a, d, id }: { a: AgreementDetail; d: AgreementDeliverable; id: string }) {
+  const q = useSubmissions(a, d);
+  const url = q.data?.submissions.find((s) => s.id === id)?.signedDownloadUrl;
+  if (url) return <FileLink href={url}>Open uploaded file</FileLink>;
+  return <p className="text-muted">{q.isError ? "The file link could not be loaded. Reload the page to try again." : "Loading file…"}</p>;
+}
+
+function DisputeEvidence({ agreementId, disputeId }: { agreementId: string; disputeId: string }) {
+  const q = useApi<{ links: string[]; files: { filename: string; url: string }[] }>(`/agreements/${agreementId}/disputes/${disputeId}/evidence`, undefined, { refetchInterval: LINK_REFRESH_MS, staleTime: 0 });
+  if (q.isError) return <p className="text-muted">The evidence could not be loaded. Reload the page to try again.</p>;
+  if (!q.data) return <p className="text-muted">Loading evidence…</p>;
+  return (
+    <div>
+      {q.data.links.map((url) => <FileLink key={url} href={url}>{url}</FileLink>)}
+      {q.data.files.map((f) => <FileLink key={f.url} href={f.url}>{f.filename}</FileLink>)}
+    </div>
   );
 }
 
@@ -305,7 +340,7 @@ function SubmitModal({ a, d, onClose }: { a: AgreementDetail; d: AgreementDelive
 }
 
 function History({ a, d, onClose }: { a: AgreementDetail; d: AgreementDeliverable; onClose: () => void }) {
-  const q = useApi<{ submissions: Submission[] }>(`/agreements/${a.id}/deliverables/${d.id}/submissions`);
+  const q = useSubmissions(a, d);
   return (
     <Modal open onClose={onClose} title="Submission history" wide>
       <QueryState query={q}>
@@ -314,7 +349,7 @@ function History({ a, d, onClose }: { a: AgreementDetail; d: AgreementDeliverabl
             {submissions.map((s) => (
               <div key={s.id} className="rounded-lg border border-line p-3">
                 <div className="flex justify-between"><span className="font-medium">Round {s.round}</span><StatusBadge status={s.reviewDecision} /></div>
-                {s.contentUrl && <a href={s.contentUrl} target="_blank" rel="noopener noreferrer" className="break-all underline">{s.contentUrl}</a>}
+                {s.signedDownloadUrl ? <FileLink href={s.signedDownloadUrl}>Open uploaded file</FileLink> : s.contentUrl && <FileLink href={s.contentUrl}>{s.contentUrl}</FileLink>}
                 {s.captionText && <p className="mt-1 text-muted">{s.captionText}</p>}
                 {s.reviewNote && <p className="mt-1">Review: {s.reviewNote}</p>}
               </div>
