@@ -218,6 +218,8 @@ export type Submission = {
   round: number;
   submissionType: string;
   contentUrl: string | null;
+  /** Short-lived link to an uploaded file. Only the submissions list returns it. */
+  signedDownloadUrl?: string;
   thumbnailUrl: string | null;
   captionText: string | null;
   creatorNotes: string | null;
@@ -264,7 +266,7 @@ export type AgreementDetail = Agreement & {
   signatures: { id: string; signerRole: string; legalName: string; signedAt: string; signerOrganization: string | null }[];
   deliverables: AgreementDeliverable[];
   milestones: Milestone[];
-  disputes?: { id: string; reasonCode: string; description: string; status: string; createdAt: string }[];
+  disputes?: { id: string; reasonCode: string; description: string; status: string; createdAt: string; evidenceUrls: string[] }[];
 };
 
 export type SocialAccount = {
