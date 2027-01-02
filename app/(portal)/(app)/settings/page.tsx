@@ -277,7 +277,7 @@ function Panel({ icon, title, text, action, tone, className, children }: { icon:
 // ---- social / digilocker ------------------------------------------------------------------
 
 function DigiLocker() {
-  const query = useApi<{ account: { verifiedName: string; maskedIdentifier: string; verifiedAt: string } }>("/digilocker/me");
+  const query = useApi<{ account: { verifiedName: string; aadhaarVerified: boolean; verifiedAt: string } }>("/digilocker/me");
   const connect = useAction(() => startOAuth("digilocker"));
   const [confirm, setConfirm] = useState(false);
   const disconnect = useAction(() => api("/digilocker/me", { method: "DELETE" }), { invalidate: ["/digilocker"], success: "Disconnected", onSuccess: () => setConfirm(false) });
@@ -292,7 +292,7 @@ function DigiLocker() {
         {query.isPending ? null : query.data ? (
           <dl className="grid gap-4 sm:grid-cols-3">
             <div><dt className="text-xs font-medium text-muted">Verified name</dt><dd className="mt-0.5 text-sm font-medium">{query.data.account.verifiedName}</dd></div>
-            <div><dt className="text-xs font-medium text-muted">Identifier</dt><dd className="mt-0.5 text-sm font-medium">{query.data.account.maskedIdentifier}</dd></div>
+            <div><dt className="text-xs font-medium text-muted">Aadhaar</dt><dd className="mt-0.5"><Badge tone={query.data.account.aadhaarVerified ? "green" : "gray"}>{query.data.account.aadhaarVerified ? "Aadhaar verified" : "Not checked"}</Badge></dd></div>
             <div><dt className="text-xs font-medium text-muted">Verified on</dt><dd className="mt-0.5 flex items-center gap-1.5 text-sm font-medium"><CheckCircle2 className="size-4 text-green-600" />{formatDate(query.data.account.verifiedAt)}</dd></div>
           </dl>
         ) : <p className="text-sm text-muted">Not connected yet. You need it to sign agreements.</p>}
