@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
-import { ErrorBox, LinkButton, Loading } from "@/components/ui";
-import { api } from "@/lib/api";
+import { Button, ErrorBox, LinkButton, Loading } from "@/components/ui";
+import { api, ApiError } from "@/lib/api";
 import { humanize } from "@/lib/format";
 import { takeOAuthContext } from "@/lib/oauth";
 import { useInvalidate } from "@/lib/query";
@@ -25,6 +25,8 @@ export default function OAuthCallbackPage() {
   const [back, setBack] = useState("/social");
   const [done, setDone] = useState<string | null>(null);
   const ran = useRef(false);
+  // Set when this browser is not signed in as the person who started the connection.
+  const [ask, setAsk] = useState<{ platform: string; account: string; go: () => void } | null>(null);
 
   useEffect(() => {
     if (ran.current) return;
@@ -56,14 +58,27 @@ export default function OAuthCallbackPage() {
       return;
     }
 
-    api<{ platform: string; handle: string | null }>("/social/connect/callback", { method: "POST", body: { code, state }, auth: false })
-      .then((result) => {
-        invalidate("/social");
-        // Same browser as the one that started it: carry on where the creator was.
-        if (ctx?.back) router.replace(ctx.back);
-        else setDone(`${humanize(result.platform)}${result.handle ? ` · @${result.handle}` : ""}`);
-      })
-      .catch(setError);
+    const send = (confirm: boolean | undefined, auth: boolean) =>
+      api<{ platform: string; handle: string | null; confirmationRequired?: boolean; account?: string }>("/social/connect/callback", {
+        method: "POST",
+        body: { code, state, confirm },
+        auth,
+      });
+    const finish = (confirm?: boolean) =>
+      send(confirm, true)
+        // A dead sign-in in this browser must not block the connection: finish signed out.
+        .catch((e) => (e instanceof ApiError && e.status === 401 ? send(confirm, false) : Promise.reject(e)))
+        .then((result) => {
+          if (result.confirmationRequired) {
+            return setAsk({ platform: humanize(result.platform), account: result.account ?? "", go: () => (setAsk(null), void finish(true)) });
+          }
+          invalidate("/social");
+          // Same browser as the one that started it: carry on where the creator was.
+          if (ctx?.back) router.replace(ctx.back);
+          else setDone(`${humanize(result.platform)}${result.handle ? ` · @${result.handle}` : ""}`);
+        })
+        .catch(setError);
+    void finish();
   }, [router, invalidate]);
 
   if (error) {
@@ -71,6 +86,16 @@ export default function OAuthCallbackPage() {
       <div className="mx-auto max-w-md space-y-4 px-4 py-16">
         <ErrorBox error={error} />
         <Link href={back} className="btn-ghost">Back to the app</Link>
+      </div>
+    );
+  }
+  if (ask) {
+    return (
+      <div className="mx-auto max-w-md space-y-4 px-4 py-16 text-center">
+        <h1 className="h-display text-xl">Connect your {ask.platform}?</h1>
+        <p className="text-sm text-muted">It will be linked to the ChooseYourCreator account <strong className="text-ink">{ask.account}</strong>. Continue only if that account is yours.</p>
+        <Button className="w-full" onClick={ask.go}>Connect</Button>
+        <Link href={back} className="btn-ghost w-full">Cancel</Link>
       </div>
     );
   }
