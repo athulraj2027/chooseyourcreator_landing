@@ -57,7 +57,10 @@ function Matches() {
   const clear = () => { setSort("followers_desc"); setIncludeNear(false); setCity(""); setLanguage(""); setMinRating(""); r(); };
 
   const remaining = query.data?.invites.remaining ?? null; // null: unlimited
-  const canInvite = query.data?.campaign.canInvite ?? false;
+  const [openedAt] = useState(() => Date.now());
+  // The API's canInvite only looks at the status; it also refuses a campaign past its end date.
+  const ended = !!c && new Date(c.endDate).getTime() <= openedAt;
+  const canInvite = (query.data?.campaign.canInvite ?? false) && !ended;
   const chosen = Object.values(picked);
   const room = Math.min(MAX_PER_SEND, remaining ?? MAX_PER_SEND);
   const toggle = (m: MatchingCreator) =>
@@ -79,7 +82,11 @@ function Matches() {
         <div className="mb-6 flex flex-col gap-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm sm:flex-row sm:items-center">
           <TriangleAlert className="size-5 shrink-0 text-amber-600" />
           <p className="flex-1">
-            <span className="font-medium">Publish to invite.</span> This campaign is {query.data.campaign.status.toLowerCase()}. You can look through the matches now, and invite them once it is published.
+            {ended ? (
+              <><span className="font-medium">This campaign has ended.</span> You can look through the matches, but you can&apos;t invite anyone to it.</>
+            ) : (
+              <><span className="font-medium">Publish to invite.</span> This campaign is {query.data.campaign.status.toLowerCase()}. You can look through the matches now, and invite them once it is published.</>
+            )}
           </p>
           <LinkButton href={`/campaigns/${id}`} variant="ghost">Go to campaign</LinkButton>
         </div>

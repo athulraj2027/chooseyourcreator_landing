@@ -386,7 +386,7 @@ function DisputeModal({ a, onClose }: { a: AgreementDetail; onClose: () => void 
         <p className="text-sm text-muted">Pending and due payments are frozen until support resolves it. Try chatting first.</p>
         <SelectField label="Reason" value={reason} onChange={(e) => setReason(e.target.value)} options={options("disputeReasons")} />
         <TextAreaField label="What happened?" rows={5} value={text} onChange={(e) => setText(e.target.value)} error={f.description} hint="At least 20 characters." />
-        <TextField label="Evidence link (optional)" type="url" value={evidence} onChange={(e) => setEvidence(e.target.value)} />
+        <TextField label="Evidence link (optional)" type="url" value={evidence} onChange={(e) => setEvidence(e.target.value)} error={f["evidenceUrls.0"]} />
       </div>
     </Modal>
   );

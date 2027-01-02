@@ -15,7 +15,9 @@ export function InviteModal({ creator, onClose }: { creator: CreatorProfile; onC
   const [rate, setRate] = useState("");
   const [message, setMessage] = useState("");
 
-  const items = campaigns.data?.items ?? [];
+  const [openedAt] = useState(() => Date.now());
+  // An ended campaign stays OPEN but takes no more invitations.
+  const items = (campaigns.data?.items ?? []).filter((c) => new Date(c.endDate).getTime() > openedAt);
   const campaign = items.find((c) => c.id === campaignId);
   const platforms = (campaign?.platformQuotas?.map((q) => q.platform) ?? []).filter((p) => creator.platforms.includes(p));
 
@@ -34,7 +36,7 @@ export function InviteModal({ creator, onClose }: { creator: CreatorProfile; onC
     <Modal open onClose={onClose} tone="success" title={`Invite ${creator.displayName}`} footer={<><Button variant="ghost" onClick={onClose}>Cancel</Button><Button loading={send.isPending} disabled={!campaignId || !platform || !rate} onClick={() => send.mutate(undefined)}>Send invitation</Button></>}>
       <div className="space-y-4">
         {campaigns.data && items.length === 0 ? (
-          <p className="text-sm text-muted">You need an open campaign to invite creators. <Link href="/campaigns/new" className="underline">Create one</Link>.</p>
+          <p className="text-sm text-muted">You need an open campaign that hasn't ended to invite creators. <Link href="/campaigns/new" className="underline">Create one</Link>.</p>
         ) : (
           <>
             <SelectField label="Campaign" value={campaignId} placeholder="Choose a campaign" onChange={(e) => { setCampaignId(e.target.value); setPlatform(""); const c = items.find((x) => x.id === e.target.value); if (c) setRate(String(c.budgetMinPerCreator)); }} options={items.map((c) => ({ value: c.id, label: c.title }))} />
